@@ -2,10 +2,12 @@
 
 Self-hosted MCP server for notes that look good. Models (Claude, Claude Code, later ChatGPT) write
 Markdown with a small set of component blocks; Minne renders them with a consistent design; every
-conversation leaves a *thread* you can find again. Design: `../minne-arch.md` and the review in
-`../minne-design-review.md` (read-only references outside this repo).
+conversation leaves a *thread* you can find again. Design: `docs/minne-arch.md` and the review in
+`docs/minne-design-review.md` (v1 of the architecture page; decisions since then are below and in `docs/notes.md`).
 
 Multi-tenant from day one (users own spaces), personal tool first, maybe open source later.
+Implementation notes that the design pages do not cover, and the plan for real login, are in
+`docs/notes.md`; build/publish/deploy is in `docs/deploy.md`.
 
 ## Stack
 
