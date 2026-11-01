@@ -1,0 +1,95 @@
+import { parse as parseDotenv } from "dotenv";
+import { existsSync, readFileSync } from "fs";
+import { join } from "path";
+
+// The repo-root .env is the single source of configuration for every package;
+// load it before anything reads process.env so `npm run start:dev -w @minne/api`
+// works from any directory. Real environment variables still win, but a variable
+// that is present yet EMPTY in the shell (common on hosted workspaces, e.g.
+// OPENAI_API_KEY="") must not shadow the .env value — dotenv's default would.
+const dotenvPath = join(__dirname, "..", "..", "..", ".env");
+if (existsSync(dotenvPath)) {
+  for (const [key, value] of Object.entries(parseDotenv(readFileSync(dotenvPath, "utf8")))) {
+    if (process.env[key] === undefined || process.env[key] === "") process.env[key] = value;
+  }
+}
+
+import "reflect-metadata";
+import { Logger, ValidationPipe } from "@nestjs/common";
+import { NestFactory } from "@nestjs/core";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
+import cookieParser from "cookie-parser";
+import { AppModule } from "./app.module";
+import { ConfigService } from "./config/config.service";
+import { MCP_RESOURCE_PATH } from "./mcp/mcp-resource";
+import { OAuthProvider } from "./oauth/oauth-provider";
+import { createSpaFallback } from "./spa-fallback";
+
+async function bootstrap() {
+  const logger = new Logger("Bootstrap");
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: process.env.NODE_ENV === "production" ? ["error", "warn", "log"] : ["error", "warn", "log", "debug"],
+  });
+  app.enableShutdownHooks();
+
+  const config = app.get(ConfigService);
+
+  app.setGlobalPrefix("api");
+  app.use(cookieParser());
+
+  // Production serves the built SPA from the same origin (the image copies
+  // frontend/dist next to packages/). Dev uses the Vite server instead.
+  const frontendPath = join(__dirname, "..", "..", "..", "frontend", "dist");
+  if (config.isProduction) {
+    app.useStaticAssets(frontendPath, { prefix: "/", index: false, maxAge: "1h" });
+  }
+  // Notes can be long; the default 100 kB JSON limit is too small for a full-text PUT.
+  app.useBodyParser("json", { limit: "5mb" });
+
+  // The Vite dev server proxies /api, so CORS only matters when the frontend is
+  // served from another origin. Cookie auth means never a wildcard.
+  app.enableCors({ origin: [config.frontendBaseUrl, config.apiOrigin], credentials: true });
+
+  // OAuth 2.1 authorization server for MCP clients: RFC 8414 AS metadata, RFC 9728
+  // protected-resource metadata (incl. the /api/mcp-suffixed variant), RFC 7591
+  // dynamic client registration, /authorize, /token, /revoke. Must live at the
+  // origin root (.well-known cannot be under /api) and be mounted before init().
+  // SDK 1.30 reads MCP_DANGEROUSLY_ALLOW_INSECURE_ISSUER_URL when the router module
+  // first loads, so set it before the dynamic import: http issuers are fine in dev.
+  process.env.MCP_DANGEROUSLY_ALLOW_INSECURE_ISSUER_URL = config.isProduction ? "false" : "true";
+  const { mcpAuthRouter } = await import("@modelcontextprotocol/sdk/server/auth/router.js");
+  app.use(
+    mcpAuthRouter({
+      provider: app.get(OAuthProvider),
+      issuerUrl: new URL(config.apiOrigin),
+      resourceServerUrl: new URL(MCP_RESOURCE_PATH, config.apiOrigin),
+      scopesSupported: [],
+    })
+  );
+
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+
+  if (!config.isProduction) {
+    const document = SwaggerModule.createDocument(
+      app,
+      new DocumentBuilder()
+        .setTitle("Minne API")
+        .setVersion("0.1")
+        .addCookieAuth("access_token")
+        .addBearerAuth({ type: "http", scheme: "bearer", bearerFormat: "mn_…" }, "api-token")
+        .build()
+    );
+    SwaggerModule.setup("docs", app, document);
+  }
+
+  // Must sit ahead of Nest's router and 404 handler, hence before init().
+  if (config.isProduction) app.use(createSpaFallback(frontendPath));
+
+  await app.init();
+  await app.listen(config.port);
+  logger.log(`Minne API listening on http://localhost:${config.port} (${config.nodeEnv}, auth=${config.authMode})`);
+  logger.log(`Public origin: ${config.apiOrigin}; MCP endpoint: ${config.apiOrigin}${MCP_RESOURCE_PATH}`);
+}
+
+bootstrap();

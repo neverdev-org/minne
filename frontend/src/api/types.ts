@@ -1,0 +1,185 @@
+import type { Block, OutlineItem } from "@/lib/blocks";
+
+export interface User {
+  id: string;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  authMode: "dev" | "github" | string;
+}
+
+export interface Space {
+  id: string;
+  name: string;
+  slug?: string;
+  description?: string | null;
+  createdAt?: string;
+  /** Present on GET /spaces/:id ("Space + counts"). */
+  noteCount?: number;
+  threadCount?: number;
+  counts?: { notes?: number; threads?: number };
+}
+
+export interface NoteSummary {
+  id: string;
+  spaceId?: string;
+  title: string | null;
+  parentId?: string | null;
+  position?: number;
+  updatedAt: string;
+  updatedByClient: string | null;
+  version: number;
+  snippet?: string | null;
+}
+
+export interface NoteTreeNode {
+  id: string;
+  title: string | null;
+  parentId: string | null;
+  position: number;
+  updatedAt: string;
+  children: NoteTreeNode[];
+}
+
+export interface NoteRef {
+  id: string;
+  title: string | null;
+}
+
+export interface NoteLink {
+  /** Resolved target note; null when the wikilink target does not exist (yet). */
+  noteId?: string | null;
+  id?: string | null;
+  title?: string | null;
+  targetTitle?: string | null;
+}
+
+export interface NoteChild extends NoteRef {
+  updatedAt?: string;
+}
+
+export interface Note {
+  id: string;
+  spaceId: string;
+  parentId: string | null;
+  position: number;
+  title: string | null;
+  markdown: string;
+  blocks: Block[];
+  outline: OutlineItem[];
+  version: number;
+  backlinks: NoteLink[];
+  links: NoteLink[];
+  breadcrumbs?: NoteRef[];
+  children?: NoteChild[];
+  errors?: { blockId: string; message: string }[];
+  updatedAt: string;
+  updatedByClient: string | null;
+  createdAt?: string;
+}
+
+export interface NoteVersion {
+  id: string;
+  noteId: string;
+  version: number;
+  diff: string;
+  clientId: string | null;
+  threadId?: string | null;
+  userId?: string;
+  createdAt: string;
+}
+
+export type ThreadAction = "created" | "patched" | "read";
+
+export interface ThreadNoteEntry {
+  noteId: string;
+  title?: string | null;
+  action: ThreadAction;
+  at: string;
+}
+
+export interface Thread {
+  id: string;
+  spaceId: string;
+  clientId: string | null;
+  clientName: string | null;
+  title: string | null;
+  summary: string | null;
+  decisions: string[] | null;
+  startedAt: string;
+  lastWriteAt: string;
+  /** Note summaries touched by the thread (list + detail). */
+  notes?: (NoteSummary & { action?: ThreadAction; at?: string; actions?: { action: ThreadAction; at: string }[] })[];
+  /** Per-note actions (detail). */
+  actions?: ThreadNoteEntry[];
+}
+
+export interface SearchHit {
+  noteId: string;
+  title: string | null;
+  blockId: string | null;
+  snippet: string;
+  score: number;
+}
+
+export interface RecentPayload {
+  threads: Thread[];
+  notes: NoteSummary[];
+}
+
+export interface ApiToken {
+  id: string;
+  name: string;
+  kind: "pat" | "oauth";
+  clientId?: string | null;
+  clientName?: string | null;
+  expiresAt?: string | null;
+  lastUsedAt?: string | null;
+  revokedAt?: string | null;
+  createdAt: string;
+}
+
+export interface CreatedToken {
+  token: ApiToken;
+  plaintext: string;
+}
+
+export interface Share {
+  id: string;
+  noteId?: string;
+  url?: string;
+  oneTime: boolean;
+  expiresAt?: string | null;
+  usedAt?: string | null;
+  revokedAt?: string | null;
+  createdAt: string;
+}
+
+/** Payload of GET /api/share/:token — a note render payload (subset of Note). */
+export interface SharedNote {
+  id?: string;
+  title: string | null;
+  blocks: Block[];
+  outline?: OutlineItem[];
+  updatedAt?: string;
+  updatedByClient?: string | null;
+  version?: number;
+}
+
+export interface OAuthRequest {
+  id: string;
+  clientName: string;
+  redirectOrigin: string;
+  scopes?: string[];
+  expiresAt?: string;
+}
+
+export interface OAuthDecision {
+  redirectTo: string;
+}
+
+export interface StaleConflict {
+  error: string;
+  version: number;
+  markdown: string;
+}

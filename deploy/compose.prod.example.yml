@@ -1,0 +1,46 @@
+# Example production layer. Copy this file, .env.prod.example and (optionally) secrets/
+# into a directory OUTSIDE the repo (e.g. ../minne-prod) and deploy with
+#   just deploy v1.0.0 ../minne-prod prod
+# which runs: docker --context prod compose --project-directory ../minne-prod \
+#   -f compose.yml -f ../minne-prod/compose.prod.yml up -d
+#
+# This example assumes caddy-docker-proxy (https://github.com/lucaslorentz/caddy-docker-proxy)
+# on an external `caddy` network. With a plain Caddyfile instead, drop the labels and add
+#   minne.example.com { reverse_proxy minne-api-1:4300 }
+services:
+  api:
+    networks:
+      - default
+      - caddy
+    labels:
+      caddy: ${PUBLIC_HOST}
+      caddy.reverse_proxy: "{{upstreams 4300}}"
+      # Long MCP calls (embedding a big note) can take a while.
+      caddy.reverse_proxy.transport: http
+      caddy.reverse_proxy.transport.read_timeout: 120s
+    # Docker secrets instead of plaintext in .env: every *_FILE variable is read at boot.
+    # secrets:
+    #   - openai_api_key
+    # environment:
+    #   OPENAI_API_KEY_FILE: /run/secrets/openai_api_key
+
+  db:
+    # Nightly logical backup hook for offen/docker-volume-backup, same pattern as the agent stack.
+    labels:
+      docker-volume-backup.exec-label: minne-database
+      docker-volume-backup.exec-pre-backup: >-
+        sh -c 'set -e; pg_dump -U minne -Fc minne > /backup/minne.dump.tmp; test -s /backup/minne.dump.tmp; mv /backup/minne.dump.tmp /backup/minne.dump'
+      docker-volume-backup.exec-post-backup: sh -c 'rm -f /backup/minne.dump /backup/minne.dump.tmp'
+    volumes:
+      - db-dump:/backup
+
+networks:
+  caddy:
+    external: true
+
+volumes:
+  db-dump:
+
+# secrets:
+#   openai_api_key:
+#     file: ./secrets/openai_api_key

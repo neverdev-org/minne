@@ -1,0 +1,45 @@
+import { Column, CreatedAt, DataType, ForeignKey, Model, Table, UpdatedAt } from "sequelize-typescript";
+import { Space } from "../spaces/space.model";
+import { User } from "../auth/user.model";
+
+/** One conversation's worth of writes from one client. */
+@Table({ tableName: "threads", underscored: true })
+export class Thread extends Model {
+  @Column({ type: DataType.UUID, defaultValue: DataType.UUIDV4, primaryKey: true })
+  declare id: string;
+
+  @ForeignKey(() => Space)
+  @Column({ type: DataType.UUID, allowNull: false })
+  declare spaceId: string;
+
+  @ForeignKey(() => User)
+  @Column({ type: DataType.UUID, allowNull: false })
+  declare userId: string;
+
+  @Column({ type: DataType.STRING, allowNull: false })
+  declare clientId: string;
+
+  @Column({ type: DataType.STRING, allowNull: false })
+  declare clientName: string;
+
+  @Column({ type: DataType.STRING, allowNull: true })
+  declare title: string | null;
+
+  @Column({ type: DataType.TEXT, allowNull: true })
+  declare summary: string | null;
+
+  @Column({ type: DataType.JSONB, allowNull: true })
+  declare decisions: unknown[] | null;
+
+  @Column({ type: DataType.DATE, allowNull: false, defaultValue: DataType.NOW })
+  declare startedAt: Date;
+
+  @Column({ type: DataType.DATE, allowNull: false, defaultValue: DataType.NOW })
+  declare lastWriteAt: Date;
+
+  @CreatedAt
+  declare createdAt: Date;
+
+  @UpdatedAt
+  declare updatedAt: Date;
+}

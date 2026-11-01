@@ -1,0 +1,31 @@
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import path from "path";
+import tailwindcss from "@tailwindcss/vite";
+
+const apiProxy = { target: "http://localhost:4301", changeOrigin: true };
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  base: "/",
+  resolve: {
+    alias: { "@": path.resolve(__dirname, "./src") },
+  },
+  server: {
+    host: "0.0.0.0",
+    port: 4300,
+    // Reached through the Coder port-forward hostname in dev; accept any host.
+    allowedHosts: true,
+    proxy: {
+      "/api": apiProxy,
+      // The OAuth authorization server mounts at the API's origin root, not under /api.
+      "/.well-known": apiProxy,
+      "/register": apiProxy,
+      "/authorize": apiProxy,
+      "/token": apiProxy,
+      "/revoke": apiProxy,
+      "/docs": apiProxy,
+    },
+  },
+  build: { outDir: "dist", sourcemap: true },
+});
