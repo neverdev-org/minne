@@ -1,0 +1,64 @@
+# Build, publish, deploy
+
+The same layout as the agent repo: one image, a GitHub release builds and pushes it, and a
+compose layer outside the repo deploys it with `just deploy`.
+
+## Image
+
+`Dockerfile` builds core, API and frontend from the workspace root (Node 24) and ships a runtime
+image with only the API's production dependencies plus `frontend/dist`. The API serves the SPA in
+production, so a single container answers `/`, `/api/*`, `/api/mcp` and the OAuth endpoints at the
+origin root. `APP_VERSION` is baked in as a build arg and reported by `GET /api/health`.
+
+Local build and boot:
+
+```bash
+./docker.sh build            # minne:<package.json version>
+docker compose up -d --build api migrate   # dev override: http://localhost:4302
+```
+
+## Publish
+
+Publishing a GitHub release (`release: published`) runs `.github/workflows/release.yml`, which
+builds the image from the release tag and pushes it as `<REGISTRY_HOST>/minne:<tag>` and
+`:stable` (`stable` only moves on non-prerelease releases). Configure the repository:
+
+- environment `publish`
+- variable `REGISTRY_HOST`
+- secrets `REGISTRY_USERNAME`, `REGISTRY_PASSWORD`
+
+`workflow_dispatch` with a `tag` input builds and pushes that tag without touching `stable`.
+Pull requests run `.github/workflows/pr-verify.yml` (build, tests, image build).
+
+Manual publish from a laptop: `REGISTRY_HOST=registry.example.com ./docker.sh build push`.
+
+## Deploy
+
+`compose.yml` is the environment-neutral stack (api, migrate, db). The prod layer lives in a
+directory outside the repo, for example `../minne-prod`:
+
+```
+minne-prod/
+  compose.prod.yml   # from deploy/compose.prod.example.yml (Caddy labels, network, backups)
+  .env               # from deploy/.env.prod.example
+  secrets/           # optional *_FILE secrets
+```
+
+Then, with a Docker context named `prod` pointing at the VPS:
+
+```bash
+just deploy v1.0.0 ../minne-prod prod
+```
+
+That pulls the tagged image, runs migrations (the `migrate` service gates `api`), and recreates
+the API. Rollback is the same command with an older tag. Preview the merged config with
+`docker --context prod compose --project-directory ../minne-prod -f compose.yml -f ../minne-prod/compose.prod.yml config`.
+
+Notes:
+
+- `API_BASE_URL` and `FRONTEND_BASE_URL` must both be the public https origin; the OAuth issuer and
+  the MCP resource URL are derived from it, and production refuses an http issuer.
+- `AUTH_MODE=dev` means one fixed user, so keep a public instance behind Caddy auth or a tailnet
+  until GitHub/Matrix login is added.
+- Embeddings: point `OPENAI_BASE_URL`/`EMBED_MODEL` at a local model; the vector column adapts to the
+  model's size on first use.

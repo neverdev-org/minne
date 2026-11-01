@@ -1,0 +1,25 @@
+{
+  "name": "@minne/root",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "packages/core",
+    "packages/api",
+    "frontend"
+  ],
+  "scripts": {
+    "build": "npm run build -w @minne/core && npm run build -w @minne/api && npm run build -w @minne/web",
+    "build:core": "npm run build -w @minne/core",
+    "start:dev": "npm run start:dev -w @minne/api",
+    "start:dev:frontend": "npm run dev -w @minne/web",
+    "db:migrate": "npm run db:migrate -w @minne/api",
+    "db:migrate:undo": "npm run db:migrate:undo -w @minne/api",
+    "test": "npm run test -w @minne/core && npm run test -w @minne/api",
+    "typecheck": "npm run typecheck -w @minne/core && npm run typecheck -w @minne/api && npm run typecheck -w @minne/web"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "esbuild@0.21.5": true,
+    "@nestjs/core@10.4.22": true
+  }
+}

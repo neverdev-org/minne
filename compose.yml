@@ -1,0 +1,51 @@
+# Environment-neutral stack definition: services, images, volumes, healthchecks and the
+# migrate gate — no host ports and no reverse-proxy labels. Layers add those:
+#   compose.override.yml  (tracked, auto-loaded)  dev: builds from source, host ports
+#   <deploy dir>/compose.prod.yml                 prod: Caddy labels/network, env, secrets
+# `just deploy <tag>` passes both files with -f, which disables the dev override.
+name: minne
+
+services:
+  api:
+    image: ${REGISTRY_HOST:-local}/minne:${APP_VERSION:-stable}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  # Runs every migration before the API starts. sequelize-cli is a production
+  # dependency of the API and `.sequelizerc` resolves paths from the cwd.
+  migrate:
+    image: ${REGISTRY_HOST:-local}/minne:${APP_VERSION:-stable}
+    env_file: .env
+    environment:
+      NODE_ENV: production
+    working_dir: /app/packages/api
+    command: ["npx", "sequelize-cli", "db:migrate"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-minne}
+      POSTGRES_USER: ${DB_USER:-minne}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-minne}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-minne} -d ${DB_NAME:-minne}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres-data:

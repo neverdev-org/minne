@@ -1,0 +1,111 @@
+import { Injectable, Logger } from "@nestjs/common";
+import { InjectConnection } from "@nestjs/sequelize";
+import { QueryTypes, Sequelize } from "sequelize";
+import type { AuthUser } from "../auth/auth-user";
+import { SpacesService } from "../spaces/spaces.service";
+import { EmbeddingService } from "../embeddings/embedding.service";
+import { toVectorLiteral } from "../embeddings/chunk-embeddings.repository";
+import { capPerGroup, rrfMerge } from "./rrf";
+
+export interface SearchHit {
+  noteId: string;
+  title: string;
+  blockId: string | null;
+  snippet: string;
+  score: number;
+  /** Provenance of the note's last write (OAuth client id, `pat:<id>` or `web`). */
+  writtenBy: string;
+}
+
+interface Row {
+  chunk_id: string;
+  note_id: string;
+  title: string;
+  block_id: string | null;
+  snippet: string;
+  written_by: string;
+}
+
+const MAX_LIMIT = 50;
+/** Each leg fetches more than `limit` so fusion has something to merge. */
+const CANDIDATE_FACTOR = 3;
+
+/**
+ * Hybrid search: Postgres FTS (websearch_to_tsquery, ts_rank_cd) and pgvector
+ * cosine top-k over chunk embeddings, fused with reciprocal rank fusion (k=60)
+ * and grouped so one note contributes at most two hits. The vector leg is
+ * skipped when embeddings are disabled or the query embedding fails.
+ */
+@Injectable()
+export class SearchService {
+  private readonly logger = new Logger(SearchService.name);
+
+  constructor(
+    @InjectConnection() private readonly sequelize: Sequelize,
+    private readonly spacesService: SpacesService,
+    private readonly embeddings: EmbeddingService
+  ) {}
+
+  async search(user: AuthUser, opts: { q: string; spaceId?: string | null; limit?: number }): Promise<SearchHit[]> {
+    const q = opts.q?.trim();
+    if (!q) return [];
+    const limit = Math.min(Math.max(opts.limit ?? 10, 1), MAX_LIMIT);
+    const candidates = limit * CANDIDATE_FACTOR;
+
+    if (opts.spaceId) await this.spacesService.assertAccess(opts.spaceId, user.id);
+    const spaceIds = opts.spaceId ? [opts.spaceId] : await this.spacesService.accessibleSpaceIds(user.id);
+    if (spaceIds.length === 0) return [];
+
+    const [fts, vec] = await Promise.all([this.fulltext(q, spaceIds, candidates), this.vector(q, spaceIds, candidates)]);
+
+    const byChunk = new Map<string, Row>();
+    for (const row of [...fts, ...vec]) if (!byChunk.has(row.chunk_id)) byChunk.set(row.chunk_id, row);
+    // Prefer the FTS snippet (highlighted) when a chunk appears in both legs.
+    for (const row of fts) byChunk.set(row.chunk_id, row);
+
+    const merged = rrfMerge([fts.map((r) => r.chunk_id), vec.map((r) => r.chunk_id)]);
+    const hits: SearchHit[] = merged.map(({ key, score }) => {
+      const row = byChunk.get(key)!;
+      return { noteId: row.note_id, title: row.title, blockId: row.block_id, snippet: row.snippet, score, writtenBy: row.written_by };
+    });
+    return capPerGroup(hits, (h) => h.noteId, 2).slice(0, limit);
+  }
+
+  private async fulltext(q: string, spaceIds: string[], limit: number): Promise<Row[]> {
+    return (await this.sequelize.query(
+      `SELECT c.id AS chunk_id, c.note_id, n.title, c.block_id, n.updated_by_client AS written_by,
+              ts_headline('english', c.text, query,
+                'MaxWords=40, MinWords=12, MaxFragments=2, FragmentDelimiter=" … ", StartSel=**, StopSel=**') AS snippet
+       FROM chunks c
+       JOIN notes n ON n.id = c.note_id
+       CROSS JOIN websearch_to_tsquery('english', :q) AS query
+       WHERE n.space_id IN (:spaceIds) AND c.tsv @@ query
+       ORDER BY ts_rank_cd(c.tsv, query) DESC, n.updated_at DESC
+       LIMIT :limit`,
+      { type: QueryTypes.SELECT, replacements: { q, spaceIds, limit } }
+    )) as Row[];
+  }
+
+  private async vector(q: string, spaceIds: string[], limit: number): Promise<Row[]> {
+    const embedding = await this.embeddings.embedQuery(q);
+    if (!embedding) return [];
+    try {
+      return (await this.sequelize.query(
+        `SELECT c.id AS chunk_id, c.note_id, n.title, c.block_id, n.updated_by_client AS written_by, left(c.text, 300) AS snippet
+         FROM chunk_embeddings e
+         JOIN chunks c ON c.id = e.chunk_id
+         JOIN notes n ON n.id = c.note_id
+         WHERE e.model = :model AND n.space_id IN (:spaceIds)
+         ORDER BY e.embedding <=> :vec::vector
+         LIMIT :limit`,
+        {
+          type: QueryTypes.SELECT,
+          replacements: { model: this.embeddings.model, spaceIds, vec: toVectorLiteral(embedding), limit },
+        }
+      )) as Row[];
+    } catch (err) {
+      this.logger.warn(`Vector search failed: ${err instanceof Error ? err.message : String(err)}`);
+      return [];
+    }
+  }
+}
