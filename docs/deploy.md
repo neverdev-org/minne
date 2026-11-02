@@ -65,3 +65,24 @@ Notes:
   `<origin>/api/auth/oidc/callback`, `OIDC_ISSUER_URL` = the MAS public base URL.
 - Embeddings: point `OPENAI_BASE_URL`/`EMBED_MODEL` at a local model; the vector column adapts to the
   model's size on first use.
+
+## Deploy to Docker Swarm
+
+`deploy/stack.swarm.example.yml` is a complete stack: the API (which runs migrations before it
+starts, single replica, stop-first updates), Postgres pinned to the node labelled
+`minne.db=true`, caddy-docker-proxy labels, the backup hook, and every credential as a Docker
+secret (`*_FILE` variables, which the API and the migration runner both read). Set it up once:
+
+```bash
+mkdir ../minne-prod && cp deploy/stack.swarm.example.yml ../minne-prod/stack.yml \
+  && cp deploy/stack.env.example ../minne-prod/stack.env   # edit
+docker node update --label-add minne.db=true <node>
+printf '%s' 'postgresql://minne:<pw>@db:5432/minne' | docker secret create minne_database_url -
+# … the other secrets listed in the stack file header
+```
+
+Then `just deploy-swarm v1.0.0 ../minne-prod`, which sources `stack.env` (Swarm does not read
+env files itself) and runs `docker stack deploy --with-registry-auth`. Rollback is the same
+command with an older tag. The GitHub OAuth app's callback is
+`https://<PUBLIC_HOST>/api/auth/github/callback`; the MAS client's redirect URI is
+`https://<PUBLIC_HOST>/api/auth/oidc/callback`.

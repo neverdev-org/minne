@@ -1,0 +1,141 @@
+# Docker Swarm stack for Minne. Copy this file and stack.env.example to a directory outside
+# the repo (e.g. ../minne-prod as stack.yml + stack.env), create the secrets, then deploy:
+#
+#   just deploy-swarm v1.0.0 ../minne-prod        # or by hand:
+#   set -a; . ../minne-prod/stack.env; set +a
+#   APP_VERSION=v1.0.0 docker stack deploy --with-registry-auth -c ../minne-prod/stack.yml minne
+#
+# `docker stack deploy` does not read .env files; the variables below come from the shell.
+# Rollback is the same command with an older tag.
+#
+# Secrets (create once; the API reads every *_FILE variable at boot, migrations included):
+#   printf '%s' 'postgresql://minne:<db password>@db:5432/minne' | docker secret create minne_database_url -
+#   printf '%s' '<db password>'            | docker secret create minne_db_password -
+#   openssl rand -base64 48 | tr -d '\n'   | docker secret create minne_jwt_secret -
+#   printf '%s' '<github client id>'       | docker secret create minne_github_client_id -
+#   printf '%s' '<github client secret>'   | docker secret create minne_github_client_secret -
+#   printf '%s' '<mas client secret>'      | docker secret create minne_oidc_client_secret -
+#   printf '%s' '<openai key>'             | docker secret create minne_openai_api_key -   # optional
+#
+# Reverse proxy: assumes caddy-docker-proxy in swarm mode on an external `caddy` overlay
+# network. With another proxy, drop the deploy.labels and point it at minne_api:4300.
+
+services:
+  api:
+    image: ${REGISTRY_HOST}/minne:${APP_VERSION:-stable}
+    # Migrations run before the API starts. One replica, stop-first updates: they never race.
+    command:
+      - sh
+      - -c
+      - cd packages/api && npx sequelize-cli db:migrate && cd /app && exec node packages/api/dist/main.js
+    environment:
+      NODE_ENV: production
+      PORT: "4300"
+      # Public https origin; the OAuth issuer, MCP resource URL and login callbacks derive from it.
+      API_BASE_URL: https://${PUBLIC_HOST}
+      FRONTEND_BASE_URL: https://${PUBLIC_HOST}
+      DATABASE_URL_FILE: /run/secrets/minne_database_url
+      JWT_SECRET_FILE: /run/secrets/minne_jwt_secret
+      # Sign-in. Never `dev` here: it signs everyone in as one fixed user.
+      AUTH_PROVIDERS: ${AUTH_PROVIDERS:-github,oidc}
+      ALLOWED_USERS: ${ALLOWED_USERS}
+      GITHUB_CLIENT_ID_FILE: /run/secrets/minne_github_client_id
+      GITHUB_CLIENT_SECRET_FILE: /run/secrets/minne_github_client_secret
+      OIDC_ISSUER_URL: ${OIDC_ISSUER_URL}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID}
+      OIDC_CLIENT_SECRET_FILE: /run/secrets/minne_oidc_client_secret
+      OIDC_NAME: ${OIDC_NAME:-Matrix}
+      # Embeddings (optional). Remove the secret and the *_FILE line to run full-text search only.
+      OPENAI_API_KEY_FILE: /run/secrets/minne_openai_api_key
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      EMBED_MODEL: ${EMBED_MODEL:-text-embedding-3-small}
+      EMBED_DIMENSIONS: ${EMBED_DIMENSIONS:-1536}
+    secrets:
+      - minne_database_url
+      - minne_jwt_secret
+      - minne_github_client_id
+      - minne_github_client_secret
+      - minne_oidc_client_secret
+      - minne_openai_api_key
+    networks:
+      - internal
+      - caddy
+    deploy:
+      replicas: 1
+      update_config:
+        order: stop-first
+        failure_action: rollback
+      rollback_config:
+        order: stop-first
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+      resources:
+        limits:
+          memory: 512M
+      labels:
+        caddy: ${PUBLIC_HOST}
+        caddy.reverse_proxy: "{{upstreams 4300}}"
+        # Long MCP calls (embedding a big note) can take a while.
+        caddy.reverse_proxy.transport: http
+        caddy.reverse_proxy.transport.read_timeout: 120s
+
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: minne
+      POSTGRES_USER: minne
+      POSTGRES_PASSWORD_FILE: /run/secrets/minne_db_password
+    secrets:
+      - minne_db_password
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - db-dump:/backup
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U minne -d minne"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    # Nightly logical dump for offen/docker-volume-backup (container labels, read on the node).
+    labels:
+      docker-volume-backup.exec-label: minne-database
+      docker-volume-backup.exec-pre-backup: >-
+        sh -c 'set -e; pg_dump -U minne -Fc minne > /backup/minne.dump.tmp; test -s /backup/minne.dump.tmp; mv /backup/minne.dump.tmp /backup/minne.dump'
+      docker-volume-backup.exec-post-backup: sh -c 'rm -f /backup/minne.dump /backup/minne.dump.tmp'
+    deploy:
+      replicas: 1
+      # The data volume is local to one node: pin the database there.
+      placement:
+        constraints:
+          - node.labels.minne.db == true
+      restart_policy:
+        condition: any
+        delay: 5s
+
+secrets:
+  minne_database_url:
+    external: true
+  minne_db_password:
+    external: true
+  minne_jwt_secret:
+    external: true
+  minne_github_client_id:
+    external: true
+  minne_github_client_secret:
+    external: true
+  minne_oidc_client_secret:
+    external: true
+  minne_openai_api_key:
+    external: true
+
+networks:
+  internal:
+    driver: overlay
+  caddy:
+    external: true
+
+volumes:
+  postgres-data:
+  db-dump:
