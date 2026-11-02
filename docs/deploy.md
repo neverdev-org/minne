@@ -25,12 +25,15 @@ builds the image from the release tag and pushes it as `<REGISTRY_HOST>/minne:<t
 
 - environment `publish`
 - variable `REGISTRY_HOST`
+- variable `IMAGE_PLATFORMS` (optional, default `linux/amd64`; e.g. `linux/arm64` or
+  `linux/amd64,linux/arm64` for a multi-arch manifest, built through QEMU)
 - secrets `REGISTRY_USERNAME`, `REGISTRY_PASSWORD`
 
 `workflow_dispatch` with a `tag` input builds and pushes that tag without touching `stable`.
 Pull requests run `.github/workflows/pr-verify.yml` (build, tests, image build).
 
-Manual publish from a laptop: `REGISTRY_HOST=registry.example.com ./docker.sh build push`.
+Manual publish from a laptop: `REGISTRY_HOST=registry.example.com ./docker.sh build push`
+(`ARCH=arm64` or a trailing `arm64` argument to cross-build).
 
 ## Deploy
 

@@ -23,6 +23,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      # QEMU lets one runner build for other platforms when IMAGE_PLATFORMS lists several.
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v3
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -47,7 +51,8 @@ jobs:
         with:
           context: .
           push: true
-          platforms: linux/amd64
+          # Repository variable IMAGE_PLATFORMS, e.g. linux/arm64 or linux/amd64,linux/arm64.
+          platforms: ${{ vars.IMAGE_PLATFORMS || 'linux/amd64' }}
           tags: ${{ steps.meta.outputs.tags }}
           build-args: |
             APP_VERSION=${{ env.TAG }}
