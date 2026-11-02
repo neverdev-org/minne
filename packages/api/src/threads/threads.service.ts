@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/sequelize";
-import { Op, QueryTypes, Sequelize } from "sequelize";
+import { Op, QueryTypes, Sequelize, Transaction } from "sequelize";
 import type { AuthUser } from "../auth/auth-user";
 import { SpacesService } from "../spaces/spaces.service";
 import { Thread } from "./thread.model";
@@ -58,40 +58,51 @@ export class ThreadsService {
    * without one, reuse the caller's most recent thread for the same client when
    * its last write is within 30 minutes, else start a new one in `spaceId`.
    */
-  async resolve(user: AuthUser, spaceId: string, threadId?: string | null): Promise<ThreadResolution> {
+  async resolve(
+    user: AuthUser,
+    spaceId: string,
+    threadId?: string | null,
+    transaction?: Transaction
+  ): Promise<ThreadResolution> {
     if (threadId) {
-      const thread = await this.threads.findOne({ where: { id: threadId, userId: user.id } });
+      const thread = await this.threads.findOne({ where: { id: threadId, userId: user.id }, transaction });
       if (!thread) throw new NotFoundException(`Thread ${threadId} not found`);
       return { thread, created: false };
     }
     const latest = await this.threads.findOne({
       where: { userId: user.id, clientId: user.clientId },
       order: [["lastWriteAt", "DESC"]],
+      transaction,
     });
     if (latest && withinReuseWindow(latest.lastWriteAt)) {
       return { thread: latest, created: false };
     }
-    const thread = await this.threads.create({
-      spaceId,
-      userId: user.id,
-      clientId: user.clientId,
-      clientName: user.clientName,
-      startedAt: new Date(),
-      lastWriteAt: new Date(),
-    });
+    // Inside the caller's transaction when given: a write that fails afterwards must not
+    // leave an empty thread behind.
+    const thread = await this.threads.create(
+      {
+        spaceId,
+        userId: user.id,
+        clientId: user.clientId,
+        clientName: user.clientName,
+        startedAt: new Date(),
+        lastWriteAt: new Date(),
+      },
+      { transaction }
+    );
     return { thread, created: true };
   }
 
   /** Record that a note was touched; writes also move `lastWriteAt`. */
-  async touch(thread: Thread, noteId: string, action: ThreadAction): Promise<void> {
+  async touch(thread: Thread, noteId: string, action: ThreadAction, transaction?: Transaction): Promise<void> {
     const now = new Date();
     await this.sequelize.query(
       `INSERT INTO thread_notes (thread_id, note_id, action, at) VALUES (:threadId, :noteId, :action, :at)
        ON CONFLICT (thread_id, note_id, action) DO UPDATE SET at = EXCLUDED.at`,
-      { replacements: { threadId: thread.id, noteId, action, at: now } }
+      { replacements: { threadId: thread.id, noteId, action, at: now }, transaction }
     );
     if (action !== "read") {
-      await thread.update({ lastWriteAt: now });
+      await thread.update({ lastWriteAt: now }, { transaction });
     }
   }
 
