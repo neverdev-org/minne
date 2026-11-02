@@ -55,3 +55,14 @@ deploy VERSION PROD_DIR="../minne-prod" CONTEXT="prod":
 	"${compose[@]}" pull api migrate
 	"${compose[@]}" up -d api migrate
 	"${compose[@]}" ps api
+
+# Deploy VERSION to a Docker Swarm. PROD_DIR holds stack.yml + stack.env (see deploy/
+# stack.swarm.example.yml and stack.env.example); secrets are created once with
+# `docker secret create`. Point DOCKER_CONTEXT/DOCKER_HOST at a manager node first.
+deploy-swarm VERSION PROD_DIR="../minne-prod" STACK="minne":
+	#!/usr/bin/env bash
+	set -euo pipefail
+	set -a; . {{PROD_DIR}}/stack.env; set +a
+	export APP_VERSION={{VERSION}}
+	docker stack deploy --with-registry-auth --prune -c {{PROD_DIR}}/stack.yml {{STACK}}
+	docker stack services {{STACK}}
