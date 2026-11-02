@@ -110,7 +110,7 @@ export function MarkdownEditor({
           spellCheck={false}
           autoCapitalize="off"
           autoCorrect="off"
-          className="min-h-80 resize-none font-mono text-[13.5px] leading-relaxed"
+          className="min-h-80 resize-none font-mono text-base leading-relaxed md:text-[13.5px]"
           aria-label="Markdown"
           aria-invalid={errors.length > 0 || undefined}
         />
