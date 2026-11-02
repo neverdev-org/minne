@@ -43,7 +43,10 @@ review. Read this before the next piece of work; the "Proper login" section is t
   so the issuer is same-origin, which is what makes it work through a port forward. Users
   `jon@example.org` (allowed with `ALLOWED_USERS=oidc:jon@example.org`; Dex sends no
   `preferred_username`) and `eve@example.org` (not), password `password`. Matrix Authentication
-  Service gives `preferred_username` = localpart, so there `oidc:<localpart>` works too. The API
+  Service gives `preferred_username` = localpart, so there `oidc:<localpart>` works too. MAS's
+  policy engine rejects an authorization request carrying any scope beyond `openid` and
+  `email` with its "Request denied" page, hence the `OIDC_SCOPES` default of `openid email`;
+  `profile` is only for other issuers. The API
   logs the claim names it received at debug level.
 - `users` has `is_admin` but nothing reads it yet beyond `GET /api/auth/me`.
 

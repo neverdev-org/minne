@@ -26,7 +26,8 @@ export const configValidationSchema = Joi.object({
   OIDC_ISSUER_URL: Joi.string().allow("").optional(),
   OIDC_CLIENT_ID: Joi.string().allow("").optional(),
   OIDC_CLIENT_SECRET: Joi.string().allow("").optional(),
-  OIDC_SCOPES: Joi.string().default("openid profile email"),
+  // Matrix Authentication Service's policy denies anything beyond openid + email (no `profile`).
+  OIDC_SCOPES: Joi.string().default("openid email"),
   OIDC_NAME: Joi.string().default("Matrix"),
 
   JWT_SECRET: Joi.string().min(16).required(),

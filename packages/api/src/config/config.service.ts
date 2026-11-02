@@ -65,7 +65,7 @@ export class ConfigService {
       issuerUrl: this.str("OIDC_ISSUER_URL").trim().replace(/\/+$/, ""),
       clientId: this.str("OIDC_CLIENT_ID").trim(),
       clientSecret: this.str("OIDC_CLIENT_SECRET").trim(),
-      scopes: this.str("OIDC_SCOPES", "openid profile email").trim() || "openid profile email",
+      scopes: this.str("OIDC_SCOPES", "openid email").trim() || "openid email",
       name: this.str("OIDC_NAME", "Matrix").trim() || "Matrix",
     };
   }
