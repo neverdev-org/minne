@@ -11,7 +11,6 @@ import { useToast } from "@/lib/toast";
 import { BlockRenderer } from "@/components/blocks/BlockRenderer";
 import { ClientBadge } from "@/components/ClientBadge";
 import { ErrorState, EmptyState } from "@/components/States";
-import { NewNoteDialog } from "@/components/NewNoteDialog";
 import { MoveNoteDialog } from "@/components/MoveNoteDialog";
 import { ShareMenu } from "@/components/ShareDialog";
 import { Button } from "@/components/ui/button";
@@ -41,7 +40,6 @@ function NoteView({ note }: { note: Note }) {
   const patch = usePatchNote(note.id);
   const del = useDeleteNote();
   const [pending, setPending] = useState<Set<string>>(() => new Set());
-  const [newChild, setNewChild] = useState(false);
   const [move, setMove] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -138,7 +136,7 @@ function NoteView({ note }: { note: Note }) {
                   <DropdownMenuItem onSelect={() => navigate(`/notes/${note.id}/edit`)} className="sm:hidden">
                     <Pencil /> Edit markdown
                   </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setNewChild(true)}>
+                  <DropdownMenuItem onSelect={() => navigate(`/spaces/${note.spaceId}/new?parent=${note.id}`)}>
                     <Plus /> New page inside
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => setMove(true)}>
@@ -246,7 +244,6 @@ function NoteView({ note }: { note: Note }) {
         </aside>
       )}
 
-      <NewNoteDialog spaceId={note.spaceId} open={newChild} onOpenChange={setNewChild} defaultParent={{ id: note.id, title: note.title }} />
       <MoveNoteDialog note={note} open={move} onOpenChange={setMove} />
       <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <DialogContent>

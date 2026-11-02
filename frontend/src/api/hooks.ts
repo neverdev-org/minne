@@ -22,6 +22,8 @@ export const keys = {
   recent: (space?: string) => ["recent", space ?? ""] as const,
   search: (q: string, space?: string) => ["search", q, space ?? ""] as const,
   tokens: ["tokens"] as const,
+  signInProviders: ["auth", "providers"] as const,
+  identities: ["auth", "identities"] as const,
   share: (token: string) => ["share", token] as const,
   oauthRequest: (id: string) => ["oauth-request", id] as const,
 };
@@ -42,6 +44,31 @@ export function useMe() {
     staleTime: 5 * 60_000,
     retry: false,
   });
+}
+
+export function useSignInProviders() {
+  return useQuery({ queryKey: keys.signInProviders, queryFn: api.auth.providers, staleTime: 10 * 60_000 });
+}
+
+export function useIdentities() {
+  return useQuery({ queryKey: keys.identities, queryFn: api.auth.identities });
+}
+
+export function useUnlinkIdentity() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.auth.unlink(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.identities }),
+  });
+}
+
+/** `/api/auth/<provider>/start` is a full-page redirect, not an XHR: the provider sets cookies on the way back. */
+export function signInUrl(provider: string, opts: { returnTo?: string; link?: boolean } = {}): string {
+  const p = new URLSearchParams();
+  if (opts.returnTo && opts.returnTo !== "/") p.set("returnTo", opts.returnTo);
+  if (opts.link) p.set("link", "1");
+  const q = p.toString();
+  return `/api/auth/${encodeURIComponent(provider)}/start${q ? `?${q}` : ""}`;
 }
 
 export function useLogout() {

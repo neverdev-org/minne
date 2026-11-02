@@ -2,6 +2,7 @@ import type { PatchOp } from "@/lib/blocks";
 import type {
   ApiToken,
   CreatedToken,
+  Identity,
   Note,
   NoteSummary,
   NoteTreeNode,
@@ -12,6 +13,7 @@ import type {
   SearchHit,
   Share,
   SharedNote,
+  SignInProviders,
   Space,
   Thread,
   User,
@@ -119,6 +121,9 @@ export const api = {
   auth: {
     me: () => request<User>("GET", "/auth/me"),
     logout: () => request<void>("POST", "/auth/logout"),
+    providers: () => request<SignInProviders>("GET", "/auth/providers"),
+    identities: () => request<unknown>("GET", "/auth/identities").then((r) => asList<Identity>(r)),
+    unlink: (id: string) => request<void>("DELETE", `/auth/identities/${id}`),
   },
 
   spaces: {

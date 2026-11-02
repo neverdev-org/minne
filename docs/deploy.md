@@ -58,7 +58,10 @@ Notes:
 
 - `API_BASE_URL` and `FRONTEND_BASE_URL` must both be the public https origin; the OAuth issuer and
   the MCP resource URL are derived from it, and production refuses an http issuer.
-- `AUTH_MODE=dev` means one fixed user, so keep a public instance behind Caddy auth or a tailnet
-  until GitHub/Matrix login is added.
+- `AUTH_PROVIDERS=github,oidc` for a public instance; `dev` means one fixed user that anyone gets.
+  Set `ALLOWED_USERS` before the first sign-in (the first account becomes admin). GitHub: an
+  OAuth app whose callback is `<origin>/api/auth/github/callback`. Matrix: a confidential client
+  in Matrix Authentication Service (`clients:` in its config) with redirect URI
+  `<origin>/api/auth/oidc/callback`, `OIDC_ISSUER_URL` = the MAS public base URL.
 - Embeddings: point `OPENAI_BASE_URL`/`EMBED_MODEL` at a local model; the vector column adapts to the
   model's size on first use.

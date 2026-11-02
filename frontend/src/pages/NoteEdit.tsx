@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AlertCircle, ArrowLeft, Save } from "lucide-react";
 import { useNote, usePutNote } from "@/api/hooks";
@@ -7,7 +7,7 @@ import type { Note, StaleConflict } from "@/api/types";
 import { isMac, timeAgo } from "@/lib/utils";
 import { useToast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { MarkdownEditor } from "@/components/MarkdownEditor";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/States";
 import { ClientBadge } from "@/components/ClientBadge";
@@ -27,16 +27,7 @@ function Editor({ note }: { note: Note }) {
   const [text, setText] = useState(note.markdown);
   const [version, setVersion] = useState(note.version);
   const [conflict, setConflict] = useState<StaleConflict | null>(null);
-  const ref = useRef<HTMLTextAreaElement>(null);
   const dirty = text !== note.markdown;
-
-  // grow with content
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.max(el.scrollHeight, 320)}px`;
-  }, [text]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -148,19 +139,7 @@ function Editor({ note }: { note: Note }) {
         </div>
       )}
 
-      <Textarea
-        ref={ref}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        spellCheck={false}
-        autoCapitalize="off"
-        autoCorrect="off"
-        className="min-h-80 resize-none font-mono text-[13.5px] leading-relaxed"
-        aria-label="Markdown"
-      />
-      <p className="mt-2 text-xs text-muted-foreground">
-        Components are fenced blocks: <code className="font-mono">```callout tone=tip</code> … <code className="font-mono">```</code>. Block ids are kept when you leave them in place; the server assigns missing ones.
-      </p>
+      <MarkdownEditor value={text} onChange={setText} />
     </div>
   );
 }
