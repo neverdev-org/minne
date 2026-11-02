@@ -1,5 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { HttpException } from "@nestjs/common";
+import { HttpException, Logger } from "@nestjs/common";
 import { z } from "zod";
 import type { AuthUser } from "../auth/auth-user";
 import type { NotesService, WriteResult } from "../notes/notes.service";
@@ -121,6 +121,8 @@ function errorResult(payload: Record<string, unknown>, text?: string): ToolResul
  * Map thrown errors to an `isError` result. Nest HttpExceptions (404/403/400/409)
  * carry messages a model can act on; anything else is an opaque internal error.
  */
+const logger = new Logger("McpTools");
+
 function toToolResult(err: unknown): ToolResult {
   if (err instanceof HttpException) {
     const body = err.getResponse();
@@ -130,7 +132,10 @@ function toToolResult(err: unknown): ToolResult {
         : { error: err.message };
     return errorResult(payload);
   }
-  return errorResult({ error: "Internal error" });
+  // Anything else is a bug or an infrastructure failure: log the stack so the server
+  // log explains it, and give the model a code plus the message so it can report it.
+  logger.error(`Tool call failed: ${err instanceof Error ? err.stack ?? err.message : String(err)}`);
+  return errorResult({ error: "internal_error", message: err instanceof Error ? err.message : String(err) });
 }
 
 function invalidInput(error: z.ZodError): ToolResult {
