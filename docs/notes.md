@@ -59,6 +59,9 @@ review. Read this before the next piece of work; the "Proper login" section is t
 
 ## API details worth knowing
 
+- Migrations run inside a transaction each (Postgres DDL is transactional), so a failed or
+  killed run leaves nothing half-applied and simply reruns. sequelize-cli itself does not do
+  this; every statement in a migration must pass `{ transaction }`.
 - Versions: `note_versions.base_version` was added. Consecutive writes from the same thread within
   10 minutes merge into one row; the base text is rebuilt by reverse-applying the stored diff.
 - Chunk re-index keeps rows whose text is unchanged, so their embeddings survive patches.
