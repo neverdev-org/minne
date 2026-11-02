@@ -25,6 +25,8 @@ export default defineConfig({
       "/token": apiProxy,
       "/revoke": apiProxy,
       "/docs": apiProxy,
+      // Local Dex issuer (compose profile `oidc`), same-origin so OIDC redirects work through port forwards.
+      "/dex": { target: "http://localhost:5556", changeOrigin: true },
     },
   },
   build: { outDir: "dist", sourcemap: true },

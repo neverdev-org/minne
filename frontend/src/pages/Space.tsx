@@ -6,7 +6,6 @@ import type { NoteTreeNode } from "@/api/types";
 import { cn, timeAgo } from "@/lib/utils";
 import { PageHeader, EmptyState, ErrorState } from "@/components/States";
 import { NoteRow } from "@/components/NoteRow";
-import { NewNoteDialog } from "@/components/NewNoteDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageSkeleton } from "@/components/ui/skeleton";
@@ -16,7 +15,6 @@ export default function SpacePage() {
   const space = useSpace(id);
   const [filter, setFilter] = useState("");
   const [debounced, setDebounced] = useState("");
-  const [newNote, setNewNote] = useState(false);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(filter.trim()), 200);
@@ -39,8 +37,10 @@ export default function SpacePage() {
         title={s.name}
         description={s.description || (noteCount !== undefined ? `${noteCount} ${noteCount === 1 ? "note" : "notes"}` : undefined)}
         actions={
-          <Button size="sm" onClick={() => setNewNote(true)}>
-            <Plus /> New note
+          <Button size="sm" asChild>
+            <Link to={`/spaces/${id}/new`}>
+              <Plus /> New note
+            </Link>
           </Button>
         }
       />
@@ -76,8 +76,10 @@ export default function SpacePage() {
               title="No notes in this space"
               description="Write one here, or ask a model to create one over MCP."
               action={
-                <Button size="sm" onClick={() => setNewNote(true)}>
-                  <Plus /> New note
+                <Button size="sm" asChild>
+                  <Link to={`/spaces/${id}/new`}>
+                    <Plus /> New note
+                  </Link>
                 </Button>
               }
             />
@@ -92,7 +94,6 @@ export default function SpacePage() {
         </>
       )}
 
-      {id && <NewNoteDialog spaceId={id} open={newNote} onOpenChange={setNewNote} />}
     </div>
   );
 }

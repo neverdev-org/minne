@@ -88,7 +88,7 @@ async function bootstrap() {
 
   await app.init();
   await app.listen(config.port);
-  logger.log(`Minne API listening on http://localhost:${config.port} (${config.nodeEnv}, auth=${config.authMode})`);
+  logger.log(`Minne API listening on http://localhost:${config.port} (${config.nodeEnv}, auth=${config.authProviders.join(",")})`);
   logger.log(`Public origin: ${config.apiOrigin}; MCP endpoint: ${config.apiOrigin}${MCP_RESOURCE_PATH}`);
 }
 

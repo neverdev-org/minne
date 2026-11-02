@@ -1,57 +1,9 @@
 /**
- * Parsed shape shared between API and web, mirrored from CLAUDE.md.
- * Defined locally so the web builds while `@minne/core` is still landing;
- * the shapes are identical to the ones exported by the core package.
+ * Block types come from `@minne/core` (the same parser the API runs), so the web
+ * and the server can never disagree about the shape. The prop interfaces below are
+ * what the renderer expects after validation and have no counterpart in core.
  */
-
-export type HeadingBlock = {
-  type: "heading";
-  id: string;
-  depth: 1 | 2 | 3 | 4 | 5 | 6;
-  text: string;
-  raw: string;
-};
-
-export type MarkdownBlock = { type: "markdown"; raw: string };
-
-export type ComponentBlock = {
-  type: "component";
-  id: string;
-  name: string;
-  props: Record<string, unknown> | null;
-  body: string;
-  raw: string;
-  error?: string;
-  children?: Block[];
-};
-
-export type Block = HeadingBlock | MarkdownBlock | ComponentBlock;
-
-export interface OutlineItem {
-  id: string;
-  depth: number;
-  text: string;
-  blockIds: string[];
-}
-
-export interface ParsedNote {
-  title: string | null;
-  blocks: Block[];
-  outline: OutlineItem[];
-  wikilinks: string[];
-  errors: { blockId: string; message: string }[];
-}
-
-export type PatchOp =
-  | { op: "append"; markdown: string }
-  | { op: "replace_block"; block_id: string; markdown: string }
-  | { op: "insert_after"; block_id: string; markdown: string }
-  | { op: "insert_before"; block_id: string; markdown: string }
-  | { op: "delete_block"; block_id: string }
-  | { op: "replace_section"; heading_id: string; markdown: string }
-  | { op: "find_replace"; find: string; replace: string; all?: boolean }
-  | { op: "set_title"; title: string }
-  | { op: "toggle_check"; block_id: string; index: number; checked: boolean };
+export type { Block, HeadingBlock, MarkdownBlock, ComponentBlock, OutlineItem, ParsedNote, PatchOp } from "@minne/core";
 
 /* ---- component prop shapes (what the renderer expects after validation) ---- */
 

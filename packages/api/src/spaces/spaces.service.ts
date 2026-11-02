@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/sequelize";
-import { Op, QueryTypes, Sequelize } from "sequelize";
+import { Op, QueryTypes, Sequelize, Transaction } from "sequelize";
 import { Space } from "./space.model";
 import { SpaceMember, SpaceRole } from "./space-member.model";
 
@@ -38,9 +38,14 @@ export class SpacesService {
     @InjectConnection() private readonly sequelize: Sequelize
   ) {}
 
-  async create(ownerId: string, input: { name: string; description?: string | null }): Promise<SpaceDto> {
+  /** `outer`: run inside a caller's transaction (user creation makes the default space in the same one). */
+  async create(
+    ownerId: string,
+    input: { name: string; description?: string | null },
+    outer?: Transaction
+  ): Promise<SpaceDto> {
     const base = slugify(input.name);
-    return this.sequelize.transaction(async (transaction) => {
+    return this.sequelize.transaction({ transaction: outer }, async (transaction) => {
       const taken = await this.spaces.findAll({
         where: { ownerId, slug: { [Op.or]: [base, { [Op.like]: `${base}-%` }] } },
         attributes: ["slug"],

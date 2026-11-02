@@ -307,8 +307,13 @@ export async function handle(
   let m: RegExpMatchArray | null;
 
   if (path === "/auth/me")
-    return { id: "u1", username: "dev", displayName: "Dev user", avatarUrl: null, authMode: "dev" };
+    return { id: "u1", username: "dev", displayName: "Dev user", avatarUrl: null, isAdmin: true, authProviders: ["dev", "github", "oidc"] };
   if (path === "/auth/logout") return undefined;
+  if (path === "/auth/providers")
+    return { dev: true, providers: [{ id: "github", name: "GitHub" }, { id: "oidc", name: "Matrix" }] };
+  if (path === "/auth/identities" && method === "GET")
+    return [{ id: "i1", provider: "github", providerName: "GitHub", issuer: "github.com", login: "dev", email: null, createdAt: now() }];
+  if (path.startsWith("/auth/identities/") && method === "DELETE") return undefined;
   if (path === "/spaces") return [{ id: "s1", name: "Notes", slug: "notes" }];
   if (path === "/spaces/s1") return { id: "s1", name: "Notes", slug: "notes", noteCount: 2, threadCount: 1 };
   if (path === "/spaces/s1/tree") return tree();

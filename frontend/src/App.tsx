@@ -7,6 +7,7 @@ import RecentPage from "@/pages/Recent";
 import SpacePage from "@/pages/Space";
 import NotePage from "@/pages/Note";
 import NoteEditPage from "@/pages/NoteEdit";
+import NoteNewPage from "@/pages/NoteNew";
 import ThreadsPage from "@/pages/Threads";
 import ThreadPage from "@/pages/Thread";
 import SearchPage from "@/pages/Search";
@@ -15,6 +16,7 @@ import ConnectPage from "@/pages/SettingsConnect";
 import SharedNotePage from "@/pages/Shared";
 import OAuthConsentPage from "@/pages/OAuthConsent";
 import SignInPage from "@/pages/SignIn";
+import AccountPage from "@/pages/SettingsAccount";
 import NotFoundPage from "@/pages/NotFound";
 
 function Authenticated() {
@@ -44,18 +46,22 @@ export default function App() {
       {/* Public / standalone */}
       <Route path="/s/:token" element={<SharedNotePage />} />
       <Route path="/oauth/consent/:id" element={<OAuthConsentPage />} />
-      <Route path="/signin" element={<SignInPage />} />
+      {/* The API bounces here (with ?returnTo= and ?error=) when a session is needed. */}
+      <Route path="/login" element={<SignInPage />} />
+      <Route path="/signin" element={<Navigate to="/login" replace />} />
 
       {/* App shell */}
       <Route element={<Authenticated />}>
         <Route path="/" element={<RecentPage />} />
         <Route path="/spaces/:id" element={<SpacePage />} />
+        <Route path="/spaces/:id/new" element={<NoteNewPage />} />
         <Route path="/notes/:id" element={<NotePage />} />
         <Route path="/notes/:id/edit" element={<NoteEditPage />} />
         <Route path="/threads" element={<ThreadsPage />} />
         <Route path="/threads/:id" element={<ThreadPage />} />
         <Route path="/search" element={<SearchPage />} />
-        <Route path="/settings" element={<Navigate to="/settings/tokens" replace />} />
+        <Route path="/settings" element={<Navigate to="/settings/account" replace />} />
+        <Route path="/settings/account" element={<AccountPage />} />
         <Route path="/settings/tokens" element={<TokensPage />} />
         <Route path="/settings/connect" element={<ConnectPage />} />
         <Route path="*" element={<NotFoundPage />} />

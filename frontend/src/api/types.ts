@@ -5,7 +5,31 @@ export interface User {
   username: string;
   displayName: string | null;
   avatarUrl: string | null;
-  authMode: "dev" | "github" | string;
+  isAdmin: boolean;
+  /** Enabled sign-in methods on this server (dev, github, oidc). */
+  authProviders: string[];
+}
+
+export interface SignInProvider {
+  id: "github" | "oidc" | string;
+  name: string;
+}
+
+export interface SignInProviders {
+  /** True when the dev provider is on: visiting any page signs you in as the dev user. */
+  dev: boolean;
+  providers: SignInProvider[];
+}
+
+/** An external login attached to the current account. */
+export interface Identity {
+  id: string;
+  provider: string;
+  providerName: string;
+  issuer: string;
+  login: string | null;
+  email: string | null;
+  createdAt: string;
 }
 
 export interface Space {

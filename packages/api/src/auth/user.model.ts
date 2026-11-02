@@ -14,7 +14,7 @@ export class User extends Model {
   @Column({ type: DataType.STRING, allowNull: true })
   declare avatarUrl: string | null;
 
-  /** "dev" (AUTH_MODE=dev fixed user) | "github" */
+  /** How the account was created: "dev", "github" or the OIDC issuer host. Logins live in user_identities. */
   @Column({ type: DataType.STRING, allowNull: false, defaultValue: "dev" })
   declare authProvider: string;
 

@@ -9,7 +9,7 @@ import { AuthService } from "./auth.service";
 
 /**
  * Global guard. Order: @Public() → Bearer mn_… API token (unless the route is
- * @SessionAuthOnly) → cookie JWT → in AUTH_MODE=dev, auto sign-in of the dev user
+ * @SessionAuthOnly) → cookie JWT → with the dev provider enabled, auto sign-in of the dev user
  * (unless the route is @NoAutoLogin, e.g. the MCP endpoint).
  * An unknown/revoked bearer token falls through to cookie auth so token existence
  * is never revealed.

@@ -33,7 +33,16 @@ start_one() {
 
 case "${1:-start}" in
   start)
-    docker compose up -d db >/dev/null
+    # Bring up the local Dex issuer too when .env points OIDC_ISSUER_URL at <frontend>/dex.
+    services=(db)
+    if [[ -f .env ]] && grep -Eq '^OIDC_ISSUER_URL=.*/dex/?\s*$' .env; then
+      frontend=$(grep -E '^FRONTEND_BASE_URL=' .env | tail -1 | cut -d= -f2- | tr -d '[:space:]')
+      mkdir -p data/dex
+      sed "s|\${FRONTEND_BASE_URL}|${frontend:-http://localhost:4300}|g" \
+        deploy/dev/dex.template.yml > data/dex/config.yml
+      services+=(dex)
+    fi
+    docker compose --profile oidc up -d "${services[@]}" >/dev/null
     npm run build -w @minne/core >/dev/null
     npm run db:migrate -w @minne/api
     start_one api npm run start:dev -w @minne/api
@@ -41,6 +50,7 @@ case "${1:-start}" in
     ;;
   stop)
     stop_one api; stop_one web
+    docker compose --profile oidc stop dex >/dev/null 2>&1 || true
     ;;
   status)
     for n in api web; do

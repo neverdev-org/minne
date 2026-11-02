@@ -1,0 +1,33 @@
+# Throwaway OpenID Connect issuer for local development (Dex). `scripts/dev.sh start`
+# renders this to data/dex/config.yml (substituting ${FRONTEND_BASE_URL}) and starts the
+# `dex` compose service whenever .env points OIDC_ISSUER_URL at ${FRONTEND_BASE_URL}/dex.
+# Vite proxies /dex to the container, so the issuer is same-origin with the app: the
+# browser and the API reach it through the same host, which is what OIDC needs.
+#
+# Sign in with jon@example.org / password (ALLOWED_USERS=oidc:jon@example.org; Dex's password
+# connector sends no preferred_username, so match on the email).
+# eve@example.org / password exists to see what a user outside ALLOWED_USERS gets.
+issuer: ${FRONTEND_BASE_URL}/dex
+storage:
+  type: memory
+web:
+  http: 0.0.0.0:5556
+oauth2:
+  skipApprovalScreen: true
+staticClients:
+  - id: minne-dev
+    name: Minne (dev)
+    secret: minne-dev-secret
+    redirectURIs:
+      - ${FRONTEND_BASE_URL}/api/auth/oidc/callback
+enablePasswordDB: true
+staticPasswords:
+  - email: jon@example.org
+    username: jon
+    userID: 08a8684b-db88-4b73-90a9-3cd1661f5466
+    # bcrypt("password")
+    hash: "$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W"
+  - email: eve@example.org
+    username: eve
+    userID: 2f6ff3f1-2f5e-4a0e-9b6e-0c1f1f7b9a11
+    hash: "$2a$10$2b2cU8CPhOTaGrs1HRQuAueS7JTT5ZHsHSzYiFPm1leZck7Mc8T4W"

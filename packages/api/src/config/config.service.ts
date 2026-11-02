@@ -1,7 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService as NestConfigService } from "@nestjs/config";
 
-export type AuthMode = "dev" | "github";
+export type AuthProviderId = "dev" | "github" | "oidc";
+const AUTH_PROVIDER_IDS: AuthProviderId[] = ["dev", "github", "oidc"];
 
 @Injectable()
 export class ConfigService {
@@ -37,8 +38,36 @@ export class ConfigService {
     return this.str("DATABASE_URL");
   }
 
-  get authMode(): AuthMode {
-    return this.str("AUTH_MODE", "dev") === "github" ? "github" : "dev";
+  /** Enabled sign-in methods, in the order they were listed. Unknown names are dropped. */
+  get authProviders(): AuthProviderId[] {
+    const raw = this.str("AUTH_PROVIDERS") || this.str("AUTH_MODE") || "dev";
+    const ids = raw
+      .split(",")
+      .map((p) => p.trim().toLowerCase())
+      .filter((p): p is AuthProviderId => (AUTH_PROVIDER_IDS as string[]).includes(p));
+    return [...new Set(ids)];
+  }
+
+  get devLoginEnabled(): boolean {
+    return this.authProviders.includes("dev");
+  }
+
+  get allowedUsers(): string {
+    return this.str("ALLOWED_USERS");
+  }
+
+  get github(): { clientId: string; clientSecret: string } {
+    return { clientId: this.str("GITHUB_CLIENT_ID").trim(), clientSecret: this.str("GITHUB_CLIENT_SECRET").trim() };
+  }
+
+  get oidc(): { issuerUrl: string; clientId: string; clientSecret: string; scopes: string; name: string } {
+    return {
+      issuerUrl: this.str("OIDC_ISSUER_URL").trim().replace(/\/+$/, ""),
+      clientId: this.str("OIDC_CLIENT_ID").trim(),
+      clientSecret: this.str("OIDC_CLIENT_SECRET").trim(),
+      scopes: this.str("OIDC_SCOPES", "openid profile email").trim() || "openid profile email",
+      name: this.str("OIDC_NAME", "Matrix").trim() || "Matrix",
+    };
   }
 
   get jwtSecret(): string {

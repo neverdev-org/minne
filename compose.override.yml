@@ -18,3 +18,14 @@ services:
   db:
     ports:
       - "5433:5432"
+
+  # Local OIDC issuer for testing the oidc sign-in provider; see deploy/dev/dex.template.yml.
+  # Only started with `--profile oidc` (scripts/dev.sh does that when .env asks for it).
+  dex:
+    image: ghcr.io/dexidp/dex:v2.41.1
+    profiles: ["oidc"]
+    command: ["dex", "serve", "/etc/dex/config.yml"]
+    volumes:
+      - ./data/dex/config.yml:/etc/dex/config.yml:ro
+    ports:
+      - "5556:5556"

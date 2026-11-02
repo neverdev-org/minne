@@ -19,7 +19,7 @@ Implementation notes that the design pages do not cover, and the plan for real l
 | Web | `@minne/web` — Vite + React 18, Tailwind 4, shadcn/ui, react-markdown, Recharts, Mermaid |
 | Search | Postgres FTS (`tsvector`) + pgvector cosine, merged with reciprocal rank fusion |
 | Embeddings | OpenAI-compatible `/v1/embeddings` (`OPENAI_API_KEY`, `OPENAI_BASE_URL`, `EMBED_MODEL`, default `text-embedding-3-small`, 1536 dims), background in-process queue |
-| Auth (web) | `AUTH_MODE=dev`: fixed dev user auto-signed-in. `github` later. Cookie JWT `access_token`. |
+| Auth (web) | `AUTH_PROVIDERS=dev,github,oidc` (any subset): `dev` auto-signs-in a fixed user; `github` and `oidc` (Matrix Authentication Service or any OIDC issuer) are real logins gated by `ALLOWED_USERS`. Cookie JWT `access_token`. Several logins can be linked to one user (`user_identities`). |
 | Auth (MCP) | `Authorization: Bearer mn_…` API tokens (PAT minted in settings, or OAuth-issued). |
 | Dev ports | Vite dev server `4300` (proxies to API), API `4301`, Postgres `5433` (compose) |
 
@@ -127,7 +127,8 @@ type PatchOp =
 ## Data model (Postgres, `snake_case`, uuid PKs, `created_at/updated_at`)
 
 ```
-users          id, username, display_name, avatar_url, auth_provider (dev|github), provider_id, is_admin
+users          id, username, display_name, avatar_url, auth_provider (dev|github|<oidc issuer host>: how the account was created), provider_id, is_admin
+user_identities id, user_id→users, provider (github|oidc), issuer, provider_id, login, email   -- unique (provider, issuer, provider_id)
 spaces         id, owner_id→users, name, slug (unique per owner), description, created_at
 space_members  space_id, user_id, role (owner|editor|viewer)           -- owner row created with the space
 notes          id, space_id, parent_id→notes (nullable, same space; nested pages), position int,
@@ -160,8 +161,12 @@ include `thread_id` and, when newly created, `thread_hint: "Pass thread=<id> on 
 ## REST API (prefix `/api`, cookie or bearer auth; everything scoped to the current user)
 
 ```
-GET    /auth/me                              → { id, username, displayName, avatarUrl, authMode }
+GET    /auth/me                              → { id, username, displayName, avatarUrl, isAdmin, authProviders[] }
 POST   /auth/logout
+GET    /auth/providers (public)              → { dev, providers[{id,name}] }
+GET    /auth/:provider/start?returnTo=&link=1  → 302 to the provider (signed state cookie)
+GET    /auth/:provider/callback              → 302 to returnTo, or /login?error=<code>
+GET    /auth/identities  DELETE /auth/identities/:id   (session only; 409 when removing the last)
 GET    /spaces                               → Space[]      POST /spaces { name }
 GET    /spaces/:id                           → Space + counts
 GET    /spaces/:id/notes?q=&limit=&cursor=   → NoteSummary[] (id, title, parentId, position, updatedAt, updatedByClient, version, snippet)

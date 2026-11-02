@@ -77,8 +77,9 @@ export class OAuthProvider implements OAuthServerProvider {
   /**
    * Persists the authorization request so the SPA consent page can fetch it and
    * the user can Allow / Deny. Session resolution matches the guard: cookie JWT,
-   * and in AUTH_MODE=dev the dev user (signed in on the spot). No session in
-   * github mode bounces to the login page with the authorize URL as `returnTo`.
+   * and with the dev provider enabled the dev user (signed in on the spot). Otherwise
+   * no session bounces to the sign-in page with the authorize URL as `returnTo`, and
+   * the login flow brings the browser back here afterwards.
    */
   async authorize(client: OAuthClientInformationFull, params: AuthorizationParams, res: Response): Promise<void> {
     const req = res.req as Request;

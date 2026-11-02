@@ -12,7 +12,23 @@ export const configValidationSchema = Joi.object({
 
   DATABASE_URL: Joi.string().required(),
 
-  AUTH_MODE: Joi.string().valid("dev", "github").default("dev"),
+  // Comma-separated sign-in methods: dev (fixed auto-signed-in user), github, oidc.
+  // AUTH_MODE is the pre-login name of the same setting and still accepted.
+  AUTH_PROVIDERS: Joi.string().optional(),
+  AUTH_MODE: Joi.string().optional(),
+  // Who may create an account: "github:<login>,oidc:<username|email>", "oidc:*", or "*".
+  ALLOWED_USERS: Joi.string().allow("").optional(),
+
+  GITHUB_CLIENT_ID: Joi.string().allow("").optional(),
+  GITHUB_CLIENT_SECRET: Joi.string().allow("").optional(),
+
+  // Any OIDC issuer; Matrix Authentication Service is the one this was built for.
+  OIDC_ISSUER_URL: Joi.string().allow("").optional(),
+  OIDC_CLIENT_ID: Joi.string().allow("").optional(),
+  OIDC_CLIENT_SECRET: Joi.string().allow("").optional(),
+  OIDC_SCOPES: Joi.string().default("openid profile email"),
+  OIDC_NAME: Joi.string().default("Matrix"),
+
   JWT_SECRET: Joi.string().min(16).required(),
   JWT_EXPIRES_IN: Joi.string().default("30d"),
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { ChevronRight, Clock, FileText, Folder, Link2, LogOut, MessageSquare, Moon, Plus, Search, Settings, Sun, Laptop } from "lucide-react";
+import { ChevronRight, Clock, FileText, Folder, Link2, LogOut, MessageSquare, Moon, Plus, Search, Settings, Sun, Laptop, UserRound } from "lucide-react";
 import { useCreateSpace, useLogout, useMe, useSpaceTree, useSpaces } from "@/api/hooks";
 import type { NoteTreeNode, Space } from "@/api/types";
 import { cn, isMac } from "@/lib/utils";
@@ -83,6 +83,9 @@ export function Sidebar({ onNavigate, onOpenPalette }: { onNavigate?: () => void
 
       <div className="border-t px-3 py-2">
         <nav className="flex flex-col gap-0.5" aria-label="Settings">
+          <NavLink to="/settings/account" className={navItem} onClick={onNavigate}>
+            <UserRound className="size-4" /> Account
+          </NavLink>
           <NavLink to="/settings/tokens" className={navItem} onClick={onNavigate}>
             <Settings className="size-4" /> API tokens
           </NavLink>

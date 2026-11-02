@@ -1,14 +1,25 @@
-import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
+import { ConflictException, ForbiddenException, Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
-import { InjectModel } from "@nestjs/sequelize";
+import { InjectConnection, InjectModel } from "@nestjs/sequelize";
+import { Op, Sequelize } from "sequelize";
 import type { Request, Response } from "express";
 import { ConfigService } from "../config/config.service";
 import { SpacesService } from "../spaces/spaces.service";
 import { AuthUser, WEB_CLIENT } from "./auth-user";
+import { isAllowed, parseAllowedUsers } from "./allowlist";
 import { JwtPayload, SESSION_COOKIE } from "./jwt.strategy";
+import type { ExternalIdentity } from "./providers/external-identity";
 import { User } from "./user.model";
+import { UserIdentity } from "./user-identity.model";
 
 export const DEV_USERNAME = "dev";
+
+/** Signing in with an identity that is not on ALLOWED_USERS and has no account yet. */
+export class NotAllowedError extends ForbiddenException {
+  constructor() {
+    super("not_allowed");
+  }
+}
 
 @Injectable()
 export class AuthService implements OnModuleInit {
@@ -18,16 +29,37 @@ export class AuthService implements OnModuleInit {
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
     private readonly spacesService: SpacesService,
-    @InjectModel(User) private readonly userModel: typeof User
+    @InjectModel(User) private readonly userModel: typeof User,
+    @InjectModel(UserIdentity) private readonly identityModel: typeof UserIdentity,
+    @InjectConnection() private readonly sequelize: Sequelize
   ) {}
 
   async onModuleInit(): Promise<void> {
-    if (this.configService.authMode === "dev") {
+    const providers = this.configService.authProviders;
+    if (providers.length === 0) {
+      throw new Error("AUTH_PROVIDERS lists no known provider (expected a comma list of dev, github, oidc)");
+    }
+    if (providers.includes("github") && (!this.configService.github.clientId || !this.configService.github.clientSecret)) {
+      throw new Error("AUTH_PROVIDERS includes github but GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET are not set");
+    }
+    if (providers.includes("oidc")) {
+      const { issuerUrl, clientId } = this.configService.oidc;
+      if (!issuerUrl || !clientId || !URL.canParse(issuerUrl)) {
+        throw new Error("AUTH_PROVIDERS includes oidc but OIDC_ISSUER_URL / OIDC_CLIENT_ID are missing or invalid");
+      }
+    }
+    if (this.configService.devLoginEnabled) {
+      if (this.configService.isProduction) {
+        this.logger.warn("AUTH_PROVIDERS includes dev in production: anyone who reaches this server is signed in");
+      }
       await this.ensureDevUser();
+    }
+    if (providers.some((p) => p !== "dev") && parseAllowedUsers(this.configService.allowedUsers).length === 0) {
+      this.logger.warn("ALLOWED_USERS is empty: existing users can sign in, but no new account can be created");
     }
   }
 
-  /** The fixed AUTH_MODE=dev user, created (with its default space) on first boot. */
+  /** The fixed dev user, created (with its default space) on first boot. */
   async ensureDevUser(): Promise<User> {
     const existing = await this.userModel.findOne({ where: { username: DEV_USERNAME } });
     if (existing) return existing;
@@ -36,33 +68,144 @@ export class AuthService implements OnModuleInit {
       displayName: "Dev User",
       authProvider: "dev",
       providerId: null,
+      isAdmin: true,
     });
     this.logger.log(`Created dev user ${user.id}`);
     return user;
   }
 
-  /** Every new user gets a default space ("Notes"); GitHub sign-in will reuse this. */
-  async createUser(attrs: {
-    username: string;
-    displayName?: string | null;
-    avatarUrl?: string | null;
-    authProvider: "dev" | "github";
-    providerId: string | null;
-  }): Promise<User> {
-    const user = await this.userModel.create({
-      username: attrs.username,
-      displayName: attrs.displayName ?? null,
-      avatarUrl: attrs.avatarUrl ?? null,
-      authProvider: attrs.authProvider,
-      providerId: attrs.providerId,
-    });
-    await this.spacesService.create(user.id, { name: "Notes" });
+  /** Every new user gets a default space ("Notes"). */
+  async createUser(
+    attrs: {
+      username: string;
+      displayName?: string | null;
+      avatarUrl?: string | null;
+      authProvider: string;
+      providerId: string | null;
+      isAdmin?: boolean;
+    },
+    transaction?: import("sequelize").Transaction
+  ): Promise<User> {
+    const user = await this.userModel.create(
+      {
+        username: attrs.username,
+        displayName: attrs.displayName ?? null,
+        avatarUrl: attrs.avatarUrl ?? null,
+        authProvider: attrs.authProvider,
+        providerId: attrs.providerId,
+        isAdmin: attrs.isAdmin ?? false,
+      },
+      { transaction }
+    );
+    await this.spacesService.create(user.id, { name: "Notes" }, transaction);
     return user;
   }
 
   async findById(id: string): Promise<User | null> {
     return this.userModel.findByPk(id);
   }
+
+  /* ---------------- external identities ---------------- */
+
+  private identityWhere(identity: ExternalIdentity) {
+    return { provider: identity.provider, issuer: identity.issuer, providerId: identity.providerId };
+  }
+
+  /**
+   * Sign-in: an identity we know maps to its user; an unknown one creates an
+   * account if ALLOWED_USERS admits it. The first real (non-dev) account becomes
+   * admin. Profile fields are refreshed on every sign-in.
+   */
+  async signInWithIdentity(identity: ExternalIdentity): Promise<{ user: User; created: boolean }> {
+    const existing = await this.identityModel.findOne({ where: this.identityWhere(identity), include: [User] });
+    if (existing?.user) {
+      await existing.update({ login: identity.login, email: identity.email });
+      await existing.user.update({
+        displayName: identity.displayName ?? existing.user.displayName,
+        avatarUrl: identity.avatarUrl ?? existing.user.avatarUrl,
+      });
+      return { user: existing.user, created: false };
+    }
+
+    const allowlist = parseAllowedUsers(this.configService.allowedUsers);
+    const candidates = [identity.providerId, identity.login, identity.email];
+    if (!isAllowed(allowlist, { provider: identity.provider, candidates })) {
+      this.logger.warn(`Sign-in refused for ${identity.provider}:${identity.login ?? identity.providerId} (not in ALLOWED_USERS)`);
+      throw new NotAllowedError();
+    }
+
+    const user = await this.sequelize.transaction(async (t) => {
+      const others = await this.userModel.count({ where: { authProvider: { [Op.ne]: "dev" } }, transaction: t });
+      const created = await this.createUser(
+        {
+          username: await this.uniqueUsername(identity.login ?? identity.email?.split("@")[0] ?? identity.provider, t),
+          displayName: identity.displayName,
+          avatarUrl: identity.avatarUrl,
+          authProvider: identity.provider === "github" ? "github" : new URL(identity.issuer).host,
+          providerId: identity.providerId,
+          isAdmin: others === 0,
+        },
+        t
+      );
+      await this.identityModel.create(
+        { userId: created.id, ...this.identityWhere(identity), login: identity.login, email: identity.email },
+        { transaction: t }
+      );
+      return created;
+    });
+    this.logger.log(`Created user ${user.username} (${user.id}) via ${identity.provider}${user.isAdmin ? ", admin" : ""}`);
+    return { user, created: true };
+  }
+
+  /** Attach another provider's identity to an existing, signed-in account. */
+  async linkIdentity(userId: string, identity: ExternalIdentity): Promise<UserIdentity> {
+    const existing = await this.identityModel.findOne({ where: this.identityWhere(identity) });
+    if (existing) {
+      if (existing.userId === userId) return existing;
+      throw new ConflictException("already_linked");
+    }
+    const row = await this.identityModel.create({
+      userId,
+      ...this.identityWhere(identity),
+      login: identity.login,
+      email: identity.email,
+    });
+    this.logger.log(`Linked ${identity.provider}:${identity.login ?? identity.providerId} to user ${userId}`);
+    return row;
+  }
+
+  listIdentities(userId: string): Promise<UserIdentity[]> {
+    return this.identityModel.findAll({ where: { userId }, order: [["createdAt", "ASC"]] });
+  }
+
+  /**
+   * Remove a linked identity. The last one stays unless the account is the dev
+   * user, which does not need an external login to get back in.
+   */
+  async unlinkIdentity(userId: string, identityId: string): Promise<boolean> {
+    const rows = await this.listIdentities(userId);
+    const target = rows.find((r) => r.id === identityId);
+    if (!target) return false;
+    if (rows.length === 1) {
+      const user = await this.findById(userId);
+      if (user?.authProvider !== "dev") throw new ConflictException("last_identity");
+    }
+    await target.destroy();
+    return true;
+  }
+
+  /** `login`, then `login-2`, `login-3`, … within the characters usernames allow. */
+  private async uniqueUsername(base: string, transaction: import("sequelize").Transaction): Promise<string> {
+    const clean = base.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "user";
+    for (let n = 1; n < 1000; n++) {
+      const candidate = n === 1 ? clean : `${clean}-${n}`;
+      const taken = await this.userModel.count({ where: { username: candidate }, transaction });
+      if (!taken) return candidate;
+    }
+    throw new Error("Could not find a free username");
+  }
+
+  /* ---------------- sessions ---------------- */
 
   generateToken(payload: JwtPayload): string {
     return this.jwtService.sign(payload as object, {
@@ -88,11 +231,12 @@ export class AuthService implements OnModuleInit {
   }
 
   /**
-   * AUTH_MODE=dev: no session means "sign in the dev user now". Sets the cookie on
-   * the response so later requests authenticate like any other web session.
+   * With the dev provider enabled, no session means "sign in the dev user now".
+   * Sets the cookie on the response so later requests authenticate like any other
+   * web session.
    */
   async devAutoLogin(res: Response | undefined): Promise<AuthUser | null> {
-    if (this.configService.authMode !== "dev") return null;
+    if (!this.configService.devLoginEnabled) return null;
     const user = await this.ensureDevUser();
     if (res && !res.headersSent) {
       this.setSessionCookie(res, user);

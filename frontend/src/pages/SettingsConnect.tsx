@@ -9,6 +9,9 @@ export function SettingsNav() {
     cn("rounded-md px-3 py-1.5 text-sm transition-colors", isActive ? "bg-card font-medium shadow-sm" : "text-muted-foreground hover:text-foreground");
   return (
     <nav className="mb-6 inline-flex rounded-lg bg-muted p-1" aria-label="Settings">
+      <NavLink to="/settings/account" className={item}>
+        Account
+      </NavLink>
       <NavLink to="/settings/tokens" className={item}>
         API tokens
       </NavLink>
