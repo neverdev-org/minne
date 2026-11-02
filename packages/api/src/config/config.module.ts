@@ -1,47 +1,38 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule as NestConfigModule } from "@nestjs/config";
-import { readFileSync } from "fs";
 import { configValidationSchema } from "./config.schema";
 import { ConfigService } from "./config.service";
+import { resolveFileSecrets } from "./file-secrets";
 
 /**
- * Loads configuration from environment variables, with support for Docker secrets.
- * If an environment variable ends with `_FILE`, its value is read from that file path
- * and assigned to the variable without the suffix. File-based values win.
+ * Configuration = process.env with `*_FILE` secrets resolved (see file-secrets.ts).
+ * Validation runs here on that merged copy rather than through Nest's
+ * `validationSchema`, which only ever looks at `process.env` and would therefore
+ * reject a required key that is supplied as a file. Validated values (defaults and
+ * numeric coercion applied by Joi) reach `ConfigService` through `load`, and
+ * `process.env` is left untouched.
  */
-function loadConfigFromEnv() {
-  const config: Record<string, string | number> = {};
-  const fileBasedKeys = new Set<string>();
-
-  for (const [key, value] of Object.entries(process.env)) {
-    if (key.endsWith("_FILE") && value) {
-      const baseKey = key.slice(0, -5);
-      try {
-        config[baseKey] = readFileSync(value, "utf-8").trim();
-        fileBasedKeys.add(baseKey);
-      } catch (error) {
-        throw new Error(`Failed to read secret file ${value} for ${baseKey}: ${error}`);
-      }
-    }
-  }
-
-  for (const [key, value] of Object.entries(process.env)) {
-    if (!key.endsWith("_FILE") && value !== undefined && !fileBasedKeys.has(key)) {
-      const numValue = Number(value);
-      config[key] = !isNaN(numValue) && value.trim() !== "" ? numValue : value;
-    }
-  }
-
-  return config;
+function validatedConfig(): Record<string, unknown> {
+  const { error, value } = configValidationSchema.validate(resolveFileSecrets(), {
+    allowUnknown: true,
+    abortEarly: false,
+    convert: true,
+  });
+  if (error) throw new Error(`Config validation error: ${error.message}`);
+  return value as Record<string, unknown>;
 }
+
+const config = validatedConfig();
 
 @Module({
   imports: [
     NestConfigModule.forRoot({
       isGlobal: true,
-      load: [loadConfigFromEnv],
-      validationSchema: configValidationSchema,
-      validationOptions: { allowUnknown: true, abortEarly: false },
+      // Nest's `get` consults process.env before loaded config; file-backed keys are
+      // absent there, and plain keys carry the same value, so loaded config is
+      // authoritative in practice. `ignoreEnvVars` makes that explicit.
+      ignoreEnvVars: true,
+      load: [() => config],
     }),
   ],
   providers: [ConfigService],
