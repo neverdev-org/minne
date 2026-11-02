@@ -1,12 +1,13 @@
 #!/bin/bash
 # Build and push the Minne image locally (CI does the same on a GitHub release).
 # Usage: ./docker.sh [build] [push] [amd64|arm64]
+# The arch argument wins; otherwise $ARCH (amd64|arm64); otherwise the machine's own.
 set -o errexit -o nounset -o pipefail
 
 usage() {
   echo "Usage: $0 [build] [push] [arch]"
   echo "  Actions: any combination of build, push (in order)"
-  echo "  [arch]: optional, amd64 or arm64 (default: machine arch)"
+  echo "  [arch]: optional, amd64 or arm64 (default: \$ARCH, else machine arch)"
   exit 1
 }
 [ $# -lt 1 ] && usage
@@ -22,6 +23,8 @@ get_machine_arch() {
 last_arg="${!#}"
 if [[ "$last_arg" =~ ^(amd64|arm64)$ ]]; then
   arch="$last_arg"; set -- "${@:1:$(($# - 1))}"
+elif [[ "${ARCH:-}" =~ ^(amd64|arm64)$ ]]; then
+  arch="$ARCH"
 else
   arch="$(get_machine_arch)"
 fi
