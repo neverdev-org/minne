@@ -78,6 +78,20 @@ export class ConfigService {
     return this.str("JWT_EXPIRES_IN", "30d");
   }
 
+  /**
+   * Value for Express's `trust proxy`. Behind a reverse proxy the rate limiter in the
+   * MCP SDK's OAuth router refuses `X-Forwarded-For` unless this is set, and `req.ip`
+   * would be the proxy. Production defaults to one hop (Caddy); dev to none.
+   */
+  get trustProxy(): boolean | number | string {
+    const raw = this.str("TRUST_PROXY").trim();
+    if (!raw) return this.isProduction ? 1 : false;
+    if (raw === "true") return true;
+    if (raw === "false") return false;
+    const n = Number(raw);
+    return Number.isInteger(n) && n >= 0 ? n : raw;
+  }
+
   /** Public base URL of this API (may or may not carry a trailing /api). */
   get apiBaseUrl(): string {
     return this.str("API_BASE_URL", "http://localhost:4301");

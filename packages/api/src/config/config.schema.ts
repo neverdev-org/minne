@@ -32,6 +32,10 @@ export const configValidationSchema = Joi.object({
   JWT_SECRET: Joi.string().min(16).required(),
   JWT_EXPIRES_IN: Joi.string().default("30d"),
 
+  // Express "trust proxy": how many reverse proxies sit in front (1 for Caddy), or an
+  // address list such as "loopback, uniquelocal", or true/false. Default: 1 in production.
+  TRUST_PROXY: Joi.string().allow("").optional(),
+
   // Public origin users and MCP clients reach. OAuth issuer + redirect URIs derive from it.
   API_BASE_URL: Joi.string().default("http://localhost:4301"),
   FRONTEND_BASE_URL: Joi.string().default("http://localhost:4300"),

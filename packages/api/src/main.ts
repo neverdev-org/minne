@@ -36,6 +36,9 @@ async function bootstrap() {
   const config = app.get(ConfigService);
 
   app.setGlobalPrefix("api");
+  // Behind Caddy: trust X-Forwarded-* from the proxy so req.ip is the client and the
+  // MCP SDK's rate limiter does not reject the header (ERR_ERL_UNEXPECTED_X_FORWARDED_FOR).
+  app.set("trust proxy", config.trustProxy);
   app.use(cookieParser());
 
   // Production serves the built SPA from the same origin (the image copies

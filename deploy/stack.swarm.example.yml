@@ -32,6 +32,8 @@ services:
       NODE_ENV: production
       PORT: "4300"
       # Public https origin; the OAuth issuer, MCP resource URL and login callbacks derive from it.
+      # One proxy (Caddy) in front; raise it if another sits before Caddy (e.g. Cloudflare).
+      TRUST_PROXY: ${TRUST_PROXY:-1}
       API_BASE_URL: https://${PUBLIC_HOST}
       FRONTEND_BASE_URL: https://${PUBLIC_HOST}
       DATABASE_URL_FILE: /run/secrets/minne_database_url
