@@ -1,3 +1,4 @@
+import { cosineDistanceSql } from "../embeddings/vector-index";
 import { Injectable, Logger } from "@nestjs/common";
 import { InjectConnection } from "@nestjs/sequelize";
 import { QueryTypes, Sequelize } from "sequelize";
@@ -96,7 +97,7 @@ export class SearchService {
          JOIN chunks c ON c.id = e.chunk_id
          JOIN notes n ON n.id = c.note_id
          WHERE e.model = :model AND n.space_id IN (:spaceIds)
-         ORDER BY e.embedding <=> :vec::vector
+         ORDER BY ${cosineDistanceSql("e.embedding", ":vec", this.embeddings.dimensions)}
          LIMIT :limit`,
         {
           type: QueryTypes.SELECT,

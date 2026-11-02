@@ -68,7 +68,10 @@ review. Read this before the next piece of work; the "Proper login" section is t
 - Embeddings: `chunk_embeddings` is keyed by (chunk, model). `EMBED_DIMENSIONS` is a hint; the
   column is retyped (index dropped and rebuilt, rows of other sizes deleted) on boot and again if
   the model's first vector has a different size. The `dimensions` request parameter is only sent
-  to `text-embedding-3*` models.
+  to `text-embedding-3*` models. HNSW on `vector` stops at 2000 dimensions, so from 2001 to
+  4000 the index is an expression index over `halfvec` and the search `ORDER BY` uses the same
+  cast (`embeddings/vector-index.ts`; the create-table migration mirrors it); above 4000 there
+  is no index. 2560-dim models (Qwen3-Embedding-4B) hit this on the first production deploy.
 - `.env` loading in `main.ts` fills variables that are missing **or empty** in the process
   environment. Hosted workspaces often export `OPENAI_API_KEY=""`, and plain dotenv would have
   treated that as set.

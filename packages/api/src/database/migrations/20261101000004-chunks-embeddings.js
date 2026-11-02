@@ -17,6 +17,17 @@ function embedDimensions() {
   return Number.isInteger(n) && n > 0 ? n : 1536;
 }
 
+/**
+ * Mirrors src/embeddings/vector-index.ts: HNSW on `vector` stops at 2000 dimensions,
+ * on `halfvec` at 4000 (then it is an expression index the search query matches);
+ * above that there is no index.
+ */
+function hnswIndexSql(dims) {
+  if (dims <= 2000) return "CREATE INDEX chunk_embeddings_hnsw_idx ON chunk_embeddings USING hnsw (embedding vector_cosine_ops);";
+  if (dims <= 4000) return `CREATE INDEX chunk_embeddings_hnsw_idx ON chunk_embeddings USING hnsw ((embedding::halfvec(${dims})) halfvec_cosine_ops);`;
+  return null;
+}
+
 module.exports = {
   up: (queryInterface, Sequelize) =>
     queryInterface.sequelize.transaction(async (transaction) => {
@@ -54,10 +65,8 @@ module.exports = {
         );
       `, { transaction });
       // HNSW: no training step, good recall at any table size; cosine matches the query operator (<=>).
-      await queryInterface.sequelize.query(
-        `CREATE INDEX chunk_embeddings_hnsw_idx ON chunk_embeddings USING hnsw (embedding vector_cosine_ops);`,
-        { transaction }
-      );
+      const index = hnswIndexSql(dims);
+      if (index) await queryInterface.sequelize.query(index, { transaction });
     }),
 
   down: (queryInterface) =>
