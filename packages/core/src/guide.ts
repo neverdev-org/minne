@@ -92,11 +92,13 @@ items:
 ${BT}
 
 ### stats — headline numbers
+Item \`tone\`: good | bad | neutral (optional; colours the delta. success/positive and negative are accepted as aliases).
 ${BT}stats
 items:
   - label: Notes
     value: 128
     delta: +12 this week
+    tone: good
   - label: Uptime
     value: 99.9%
 ${BT}

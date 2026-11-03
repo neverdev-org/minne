@@ -86,7 +86,7 @@ Components and props (zod schemas live in `packages/core/src/schemas.ts`, the gu
 | decision | yaml | `question`, `options[{id?, label, note?}]`, `chosen?` (option id, else label match), `rationale?` |
 | timeline | yaml | `items[{date?, title, body?, status?: done\|current\|upcoming}]` |
 | cards | yaml | `columns?: 2\|3`, `items[{title, body?, tone?}]` |
-| stats | yaml | `items[{label, value, delta?, tone?}]` |
+| stats | yaml | `items[{label, value, delta?, tone?: good\|bad\|neutral}]` (success/positive/negative accepted as aliases; callout tones still valid) |
 | chart | yaml | `type: bar\|line\|area\|pie`, `x: string[]`, `series[{name, data: number[]}]`, `title?` |
 | columns | nested | `count?: 2\|3`; body = markdown containing blocks |
 
