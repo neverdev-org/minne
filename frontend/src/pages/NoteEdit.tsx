@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AlertCircle, ArrowLeft, Save } from "lucide-react";
 import { useNote, usePutNote } from "@/api/hooks";
@@ -8,6 +8,8 @@ import { isMac, timeAgo } from "@/lib/utils";
 import { useToast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { MarkdownEditor } from "@/components/MarkdownEditor";
+import { OutlineRail, columnClass, frameClass, hasRail } from "@/components/OutlineRail";
+import type { OutlineItem } from "@/lib/blocks";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/States";
 import { ClientBadge } from "@/components/ClientBadge";
@@ -27,6 +29,10 @@ function Editor({ note }: { note: Note }) {
   const [text, setText] = useState(note.markdown);
   const [version, setVersion] = useState(note.version);
   const [conflict, setConflict] = useState<StaleConflict | null>(null);
+  // Start from the saved outline so the frame matches the view the moment the editor opens.
+  const [outline, setOutline] = useState<OutlineItem[]>(note.outline ?? []);
+  const onParsed = useCallback((p: { outline: OutlineItem[] }) => setOutline(p.outline), []);
+  const rail = hasRail(outline);
   const dirty = text !== note.markdown;
 
   useEffect(() => {
@@ -71,7 +77,8 @@ function Editor({ note }: { note: Note }) {
   }); // re-bound each render so it sees the latest text/version
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className={frameClass(rail)}>
+      <div className={columnClass(rail)}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <Link to={`/notes/${note.id}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
@@ -139,7 +146,9 @@ function Editor({ note }: { note: Note }) {
         </div>
       )}
 
-      <MarkdownEditor value={text} onChange={setText} />
+      <MarkdownEditor value={text} onChange={setText} onParsed={onParsed} />
+      </div>
+      {rail && <OutlineRail outline={outline} links={false} />}
     </div>
   );
 }

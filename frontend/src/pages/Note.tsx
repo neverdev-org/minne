@@ -6,9 +6,10 @@ import { keys, useDeleteNote, useNote, usePatchNote, useSpace } from "@/api/hook
 import { errorMessage, isApiError } from "@/api/client";
 import type { Note, NoteLink } from "@/api/types";
 import type { Block, ChecklistItem } from "@/lib/blocks";
-import { cn, formatDateTime, timeAgo } from "@/lib/utils";
+import { formatDateTime, timeAgo } from "@/lib/utils";
 import { useToast } from "@/lib/toast";
 import { BlockRenderer } from "@/components/blocks/BlockRenderer";
+import { OutlineRail, columnClass, frameClass, hasRail } from "@/components/OutlineRail";
 import { ClientBadge } from "@/components/ClientBadge";
 import { ErrorState, EmptyState } from "@/components/States";
 import { MoveNoteDialog } from "@/components/MoveNoteDialog";
@@ -89,7 +90,7 @@ function NoteView({ note }: { note: Note }) {
   const actions = useMemo(() => ({ onToggleCheck, pending }), [pending]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const outline = note.outline ?? [];
-  const showRail = outline.length >= 2;
+  const showRail = hasRail(outline);
   const children = note.children ?? [];
   // The page header already shows the title; don't render the leading H1 block twice.
   const first = note.blocks[0];
@@ -98,8 +99,8 @@ function NoteView({ note }: { note: Note }) {
   const links = note.links ?? [];
 
   return (
-    <div className={cn("mx-auto", showRail ? "max-w-5xl xl:grid xl:grid-cols-[minmax(0,1fr)_13rem] xl:gap-10" : "max-w-3xl")}>
-      <article className={cn("min-w-0", showRail && "xl:max-w-3xl")}>
+    <div className={frameClass(showRail)}>
+      <article className={columnClass(showRail)}>
         {/* Breadcrumbs */}
         <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
           <Link to={`/spaces/${note.spaceId}`} className="hover:text-foreground">
@@ -220,29 +221,7 @@ function NoteView({ note }: { note: Note }) {
         </footer>
       </article>
 
-      {showRail && (
-        <aside className="hidden xl:block">
-          <div className="sticky top-8">
-            <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">On this page</div>
-            <ul className="border-l text-sm">
-              {outline.map((o) => (
-                <li key={o.id}>
-                  <a
-                    href={`#${o.id}`}
-                    className={cn(
-                      "-ml-px block truncate border-l border-transparent py-1 pr-2 text-muted-foreground transition-colors hover:border-foreground hover:text-foreground",
-                      location.hash === `#${o.id}` && "border-foreground text-foreground",
-                    )}
-                    style={{ paddingLeft: 12 + Math.max(0, o.depth - 1) * 12 }}
-                  >
-                    {o.text}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </aside>
-      )}
+      {showRail && <OutlineRail outline={outline} activeHash={location.hash} />}
 
       <MoveNoteDialog note={note} open={move} onOpenChange={setMove} />
       <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
