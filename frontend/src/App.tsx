@@ -11,6 +11,7 @@ import NoteNewPage from "@/pages/NoteNew";
 import ThreadsPage from "@/pages/Threads";
 import ThreadPage from "@/pages/Thread";
 import SearchPage from "@/pages/Search";
+import ComponentsDocsPage from "@/pages/ComponentsDocs";
 import TokensPage from "@/pages/SettingsTokens";
 import ConnectPage from "@/pages/SettingsConnect";
 import SharedNotePage from "@/pages/Shared";
@@ -60,6 +61,7 @@ export default function App() {
         <Route path="/threads" element={<ThreadsPage />} />
         <Route path="/threads/:id" element={<ThreadPage />} />
         <Route path="/search" element={<SearchPage />} />
+        <Route path="/components" element={<ComponentsDocsPage />} />
         <Route path="/settings" element={<Navigate to="/settings/account" replace />} />
         <Route path="/settings/account" element={<AccountPage />} />
         <Route path="/settings/tokens" element={<TokensPage />} />

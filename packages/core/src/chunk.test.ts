@@ -108,7 +108,7 @@ test("toPlainText covers block kinds", () => {
 });
 
 test("guide texts are present and bounded", () => {
-  assert.ok(COMPONENT_GUIDE.split("\n").length <= 160);
+  assert.ok(COMPONENT_GUIDE.split("\n").length <= 175);
   assert.ok(COMPONENT_GUIDE_SUMMARY.split("\n").length <= 30);
   for (const name of ["callout", "checklist", "table", "mermaid", "decision", "timeline", "cards", "stats", "chart", "columns"]) {
     assert.ok(COMPONENT_GUIDE.includes("### " + name), name);

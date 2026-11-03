@@ -1,8 +1,41 @@
 // The component guide a model reads (MCP resource `minne://guide/components`) and its summary
-// (MCP server instructions). Keep examples in sync with schemas.ts.
+// (MCP server instructions). The component sections, examples and props are generated from
+// COMPONENT_META and the zod schemas (see schemas.ts and props.ts), so the guide and the web
+// docs page can never drift from what the server validates.
+
+import { COMPONENT_META, COMPONENT_NAMES, COMPONENT_SCHEMAS, type ComponentMeta } from "./schemas.js";
+import { propsTable } from "./props.js";
 
 const BT = "```";
 const BT4 = "````";
+
+const METAS = COMPONENT_NAMES.map((n) => COMPONENT_META[n]);
+
+function namesByBodyKind(kind: ComponentMeta["body"]): string {
+  return METAS.filter((m) => m.body === kind)
+    .map((m) => `\`${m.name}\``)
+    .join(", ");
+}
+
+/** Props a reader writes (schema-derived body props hidden), as guide prose. */
+function propsSentence(meta: ComponentMeta): string {
+  const rows = propsTable(COMPONENT_SCHEMAS[meta.name]).filter((r) => !(meta.derivedProps ?? []).includes(r.name));
+  if (!rows.length) return "";
+  return (
+    rows
+      .map(
+        (r) =>
+          `\`${r.name}\`: ${r.type}${r.default !== undefined ? ` (default ${r.default})` : r.required ? "" : " (optional)"}`,
+      )
+      .join(". ") + "."
+  );
+}
+
+function componentSection(meta: ComponentMeta): string {
+  const props = propsSentence(meta);
+  const extras = [meta.bodyNote, props, meta.hint].filter(Boolean).join(" ");
+  return [`### ${meta.name} — ${meta.summary}`, extras, ...meta.examples].join("\n");
+}
 
 export const COMPONENT_GUIDE = `# Minne component guide
 
@@ -15,116 +48,18 @@ starts with a component name. Use the smallest thing that works: prose plus one 
 \`${BT}name id=x key=value key="value with spaces"\` — the name first, then \`key=value\` pairs.
 Double-quote values with spaces (escape quotes as \\"). \`id\` is always allowed.
 
-- **Text components** (\`callout\`, \`checklist\`, \`table\`, \`mermaid\`): content in the body,
-  scalar props (\`tone\`, \`title\`) in the info string.
-- **Structured components** (\`decision\`, \`timeline\`, \`cards\`, \`stats\`, \`chart\`): YAML in the
+- **Text components** (${namesByBodyKind("text")}): content in the body,
+  scalar props in the info string.
+- **Structured components** (${namesByBodyKind("yaml")}): YAML in the
   body. Info-string scalars are merged in (body wins).
-- \`columns\`: a four-backtick fence whose body is Markdown with nested blocks.
+- ${namesByBodyKind("nested")}: a four-backtick fence whose body is Markdown with nested blocks.
 
 Unknown names, bad YAML or invalid props do not fail the write: the block renders as a plain
 code block and the result lists the error; fix it with \`replace_block\`.
 
 ## Components
 
-### callout — warnings, tips, takeaways
-\`tone\`: info (default) | tip | warning | danger | note. \`title\` optional. Body is Markdown.
-${BT}callout tone=warning title="Heads up"
-Claude and ChatGPT need dynamic client registration.
-${BT}
-
-### checklist — next steps (GFM task list)
-${BT}checklist
-- [x] Pick OAuth approach
-- [ ] Test DCR with Claude
-${BT}
-
-### table — comparisons (GFM table)
-${BT}table
-| Option | Cost | Notes |
-|---|---|---|
-| Authentik | high | check DCR |
-| Built-in | low | less work |
-${BT}
-
-### mermaid — flowcharts, sequences, architecture
-${BT}mermaid
-flowchart LR
-  Claude --> MCP --> Postgres
-${BT}
-
-### decision — a choice and why
-\`chosen\` names an option \`id\` (or, without ids, a label). Options need at least \`label\`.
-${BT}decision
-question: How do clients authenticate?
-options:
-  - id: authentik
-    label: Authentik
-    note: check DCR support first
-  - id: builtin
-    label: Built-in OAuth
-    note: less work for one user
-chosen: builtin
-rationale: One user, no IdP to run.
-${BT}
-
-### timeline — plans, phases, history
-\`status\`: done | current | upcoming. \`date\` and \`body\` optional.
-${BT}timeline
-items:
-  - date: 2026-11-03
-    title: OAuth spike
-    status: done
-  - title: Threads
-    body: thread ids on writes, recent, timeline view
-    status: current
-${BT}
-
-### cards — options side by side
-\`columns\`: 2 | 3 (optional). Item \`tone\` as for callout.
-${BT}cards
-columns: 2
-items:
-  - title: Postgres FTS
-    body: Fast, built in, no extra service.
-  - title: pgvector
-    body: Semantic search; needs embeddings.
-    tone: tip
-${BT}
-
-### stats — headline numbers
-Item \`tone\`: good | bad | neutral (optional; colours the delta. success/positive and negative are accepted as aliases).
-${BT}stats
-items:
-  - label: Notes
-    value: 128
-    delta: +12 this week
-    tone: good
-  - label: Uptime
-    value: 99.9%
-${BT}
-
-### chart — data you supply
-\`type\`: bar | line | area | pie. Every series has one number per \`x\` entry.
-${BT}chart
-type: bar
-title: Writes per client
-x: [Mon, Tue, Wed]
-series:
-  - name: Claude
-    data: [4, 7, 3]
-${BT}
-
-### columns — blocks next to each other
-Four backticks outside, three inside. \`count\`: 2 | 3. \`columns\` cannot contain \`columns\`.
-${BT4}columns count=2
-${BT}callout tone=tip
-Left column.
-${BT}
-
-${BT}callout
-Right column.
-${BT}
-${BT4}
+${METAS.map(componentSection).join("\n\n")}
 
 ## Block ids
 
@@ -159,21 +94,18 @@ explanations, \`checklist\` for next steps, \`decision\` for choices, \`table\`/
 the fixed lists (tone, status, type); there is no custom styling.
 `;
 
+function summaryLine(meta: ComponentMeta): string {
+  const rows = propsTable(COMPONENT_SCHEMAS[meta.name]).filter((r) => !(meta.derivedProps ?? []).includes(r.name));
+  const props = rows.map((r) => `${r.name}${r.required ? "" : "?"}: ${r.type.replaceAll(" | ", "|")}`).join(", ");
+  return `- ${meta.name} (${meta.body}) — ${[props, meta.summary].filter(Boolean).join(" — ")}`;
+}
+
 export const COMPONENT_GUIDE_SUMMARY = `Minne stores notes as GFM Markdown with optional component blocks: fenced code blocks whose info
 string starts with a component name, then key=value pairs (quote values with spaces).
 Raw HTML is never rendered. Read the resource minne://guide/components for the full guide.
 
 Components:
-- callout (text) — ${BT}callout tone=warning title="Heads up" + Markdown body. tone: info|tip|warning|danger|note
-- checklist (text) — body is a GFM task list (- [ ] / - [x])
-- table (text) — body is a GFM table
-- mermaid (text) — body is Mermaid source
-- decision (yaml) — question, options[{id?, label, note?}], chosen? (option id), rationale?
-- timeline (yaml) — items[{date?, title, body?, status?: done|current|upcoming}]
-- cards (yaml) — columns?: 2|3, items[{title, body?, tone?}]
-- stats (yaml) — items[{label, value, delta?, tone?}]
-- chart (yaml) — type: bar|line|area|pie, x: [...], series[{name, data: [...]}], title?
-- columns — four-backtick fence (count=2|3) whose body holds other blocks; no nested columns
+${METAS.map(summaryLine).join("\n")}
 
 Invalid blocks do not fail a write: they render as code and the result lists the error to fix.
 Every heading ({#h1}) and component (id=c1) gets a stable id on write; write results list them.

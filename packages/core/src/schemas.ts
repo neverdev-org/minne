@@ -72,8 +72,8 @@ const scalarString = z.union([z.string(), z.number(), z.boolean()]).transform((v
 
 export const calloutSchema = z
   .object({
-    tone: toneSchema.default("info"),
-    title: str.optional(),
+    tone: toneSchema.default("info").describe("Accent colour and icon; info is the quiet default."),
+    title: str.optional().describe("Optional bold line above the text."),
   })
   .strict();
 
@@ -94,12 +94,13 @@ export const mermaidSchema = z.object({}).strict();
 
 export const decisionSchema = z
   .object({
-    question: nonEmpty,
+    question: nonEmpty.describe("The question that was decided."),
     options: z
       .array(z.object({ id: scalarString.optional(), label: scalarString, note: scalarString.optional() }).strict())
-      .min(1, "needs at least one option"),
-    chosen: scalarString.optional(),
-    rationale: str.optional(),
+      .min(1, "needs at least one option")
+      .describe("The choices, each with a `label` plus optional `id` and `note`."),
+    chosen: scalarString.optional().describe("The chosen option's `id`, or its label when the option has no `id`."),
+    rationale: str.optional().describe("Why this option won."),
   })
   .strict()
   .superRefine((v, ctx) => {
@@ -134,16 +135,18 @@ export const timelineSchema = z
           })
           .strict(),
       )
-      .min(1, "needs at least one item"),
+      .min(1, "needs at least one item")
+      .describe("Entries in order; each has `title` plus optional `date`, `body` and `status` (done | current | upcoming)."),
   })
   .strict();
 
 export const cardsSchema = z
   .object({
-    columns: z.union([z.literal(2), z.literal(3)]).optional(),
+    columns: z.union([z.literal(2), z.literal(3)]).optional().describe("Grid width: 2 or 3."),
     items: z
       .array(z.object({ title: scalarString, body: str.optional(), tone: toneSchema.optional() }).strict())
-      .min(1, "needs at least one item"),
+      .min(1, "needs at least one item")
+      .describe("The cards, each with a `title` plus optional `body` and `tone` (as in callout)."),
   })
   .strict();
 
@@ -160,18 +163,20 @@ export const statsSchema = z
           })
           .strict(),
       )
-      .min(1, "needs at least one item"),
+      .min(1, "needs at least one item")
+      .describe("Each has `label` and `value`, plus optional `delta` and `tone`: good | bad | neutral (success/positive/negative are accepted as aliases)."),
   })
   .strict();
 
 export const chartSchema = z
   .object({
-    type: z.enum(["bar", "line", "area", "pie"]),
-    x: z.array(scalarString).min(1),
+    type: z.enum(["bar", "line", "area", "pie"]).describe("Chart shape."),
+    x: z.array(scalarString).min(1).describe("Category labels along the axis."),
     series: z
       .array(z.object({ name: scalarString, data: z.array(z.number()) }).strict())
-      .min(1, "needs at least one series"),
-    title: str.optional(),
+      .min(1, "needs at least one series")
+      .describe("One entry per line/bar slice; `data` has exactly one number per `x` value."),
+    title: str.optional().describe("Optional heading above the chart."),
   })
   .strict()
   .superRefine((v, ctx) => {
@@ -188,7 +193,7 @@ export const chartSchema = z
 
 export const columnsSchema = z
   .object({
-    count: z.union([z.literal(2), z.literal(3)]).optional(),
+    count: z.union([z.literal(2), z.literal(3)]).optional().describe("Number of columns: 2 or 3."),
   })
   .strict();
 
@@ -203,6 +208,211 @@ export const COMPONENT_SCHEMAS: Record<ComponentName, z.ZodTypeAny> = {
   stats: statsSchema,
   chart: chartSchema,
   columns: columnsSchema,
+};
+
+/**
+ * One source of truth for the docs page (`/components`) and the MCP guide
+ * (`minne://guide/components`). Props are documented through `.describe()` on the
+ * schemas above; the docs page generates the props table from the schema itself,
+ * so a new prop shows up in both places with no other change. `examples` are real
+ * Markdown source: every one is validated in tests (see guide.test.ts).
+ */
+export interface ComponentMeta {
+  name: ComponentName;
+  /** Display title on the docs page. */
+  title: string;
+  /** One line: what the component is for. */
+  summary: string;
+  /** How the fence body is read: markdown body, YAML body, or nested blocks. */
+  body: "text" | "yaml" | "nested";
+  /** One line describing the body, for the docs page and the guide. */
+  bodyNote: string;
+  /** Extra gotcha for the docs page and the guide. */
+  hint?: string;
+  /** Markdown source of one or two examples (complete fences). */
+  examples: readonly string[];
+  /** Props computed from the body (not written by the author); hidden from props tables. */
+  derivedProps?: readonly string[];
+}
+
+const BT = "```";
+const BT4 = "````";
+
+export const COMPONENT_META: Record<ComponentName, ComponentMeta> = {
+  callout: {
+    name: "callout",
+    title: "Callout",
+    summary: "Warnings, tips, takeaways",
+    body: "text",
+    bodyNote: "Body is Markdown.",
+    examples: [
+      `${BT}callout tone=warning title="Heads up"
+Claude and ChatGPT need dynamic client registration.
+${BT}`,
+    ],
+  },
+  checklist: {
+    name: "checklist",
+    title: "Checklist",
+    summary: "Next steps (GFM task list)",
+    body: "text",
+    bodyNote: "Body is a GFM task list (`- [ ]` / `- [x]`); items are parsed from it.",
+    derivedProps: ["items"],
+    examples: [
+      `${BT}checklist
+- [x] Pick OAuth approach
+- [ ] Test DCR with Claude
+${BT}`,
+    ],
+  },
+  table: {
+    name: "table",
+    title: "Table",
+    summary: "Comparisons (GFM table)",
+    body: "text",
+    bodyNote: "Body is a GFM table; header and rows are parsed from it.",
+    derivedProps: ["header", "rows"],
+    examples: [
+      `${BT}table
+| Option | Cost | Notes |
+|---|---|---|
+| Authentik | high | check DCR |
+| Built-in | low | less work |
+${BT}`,
+    ],
+  },
+  mermaid: {
+    name: "mermaid",
+    title: "Mermaid",
+    summary: "Flowcharts, sequences, architecture",
+    body: "text",
+    bodyNote: "Body is Mermaid source.",
+    examples: [
+      `${BT}mermaid
+flowchart LR
+  Claude --> MCP --> Postgres
+${BT}`,
+    ],
+  },
+  decision: {
+    name: "decision",
+    title: "Decision",
+    summary: "A choice and why",
+    body: "yaml",
+    bodyNote: "Body is YAML.",
+    examples: [
+      `${BT}decision
+question: How do clients authenticate?
+options:
+  - id: authentik
+    label: Authentik
+    note: check DCR support first
+  - id: builtin
+    label: Built-in OAuth
+    note: less work for one user
+chosen: builtin
+rationale: One user, no IdP to run.
+${BT}`,
+    ],
+  },
+  timeline: {
+    name: "timeline",
+    title: "Timeline",
+    summary: "Plans, phases, history",
+    body: "yaml",
+    bodyNote: "Body is YAML.",
+    examples: [
+      `${BT}timeline
+items:
+  - date: 2026-11-03
+    title: OAuth spike
+    status: done
+  - title: Threads
+    body: thread ids on writes, recent, timeline view
+    status: current
+  - title: Public sharing polish
+    status: upcoming
+${BT}`,
+    ],
+  },
+  cards: {
+    name: "cards",
+    title: "Cards",
+    summary: "Options side by side",
+    body: "yaml",
+    bodyNote: "Body is YAML.",
+    examples: [
+      `${BT}cards
+columns: 2
+items:
+  - title: Postgres FTS
+    body: Fast, built in, no extra service.
+  - title: pgvector
+    body: Semantic search; needs embeddings.
+    tone: tip
+${BT}`,
+    ],
+  },
+  stats: {
+    name: "stats",
+    title: "Stats",
+    summary: "Headline numbers",
+    body: "yaml",
+    bodyNote: "Body is YAML.",
+    examples: [
+      `${BT}stats
+items:
+  - label: Notes
+    value: 128
+    delta: +12 this week
+    tone: good
+  - label: Errors
+    value: 3
+    delta: -2 today
+    tone: bad
+  - label: Uptime
+    value: 99.9%
+    tone: neutral
+${BT}`,
+    ],
+  },
+  chart: {
+    name: "chart",
+    title: "Chart",
+    summary: "Data you supply",
+    body: "yaml",
+    bodyNote: "Body is YAML.",
+    hint: "Every series has one number per `x` entry.",
+    examples: [
+      `${BT}chart
+type: bar
+title: Writes per client
+x: [Mon, Tue, Wed]
+series:
+  - name: Claude
+    data: [4, 7, 3]
+${BT}`,
+    ],
+  },
+  columns: {
+    name: "columns",
+    title: "Columns",
+    summary: "Blocks next to each other",
+    body: "nested",
+    bodyNote: "Four backticks outside, three inside; the body is Markdown with other blocks.",
+    hint: "`columns` cannot contain `columns`.",
+    examples: [
+      `${BT4}columns count=2
+${BT}callout tone=tip
+Left column.
+${BT}
+
+${BT}callout
+Right column.
+${BT}
+${BT4}`,
+    ],
+  },
 };
 
 export type ValidationResult =
