@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { ChevronRight, Clock, FileText, Folder, Link2, LogOut, MessageSquare, Moon, Plus, Search, Settings, Sun, Laptop, UserRound } from "lucide-react";
+import { ChevronRight, Clock, FileText, Folder, Link2, LogOut, MessageSquare, Moon, PanelLeftClose, Plus, Search, Settings, Sun, Laptop, UserRound } from "lucide-react";
 import { useCreateSpace, useLogout, useMe, useSpaceTree, useSpaces } from "@/api/hooks";
 import type { NoteTreeNode, Space } from "@/api/types";
 import { cn, isMac } from "@/lib/utils";
@@ -19,7 +19,16 @@ const navItem = ({ isActive }: { isActive: boolean }) =>
     isActive ? "bg-foreground/[0.07] font-medium text-foreground" : "text-sidebar-foreground/80 hover:bg-foreground/[0.05] hover:text-foreground",
   );
 
-export function Sidebar({ onNavigate, onOpenPalette }: { onNavigate?: () => void; onOpenPalette: () => void }) {
+export function Sidebar({
+  onNavigate,
+  onOpenPalette,
+  onCollapse,
+}: {
+  onNavigate?: () => void;
+  onOpenPalette: () => void;
+  /** Desktop only: hide the sidebar (the mobile drawer has its own close button). */
+  onCollapse?: () => void;
+}) {
   const { data: spaces } = useSpaces();
   const { data: me } = useMe();
   const logout = useLogout();
@@ -30,11 +39,21 @@ export function Sidebar({ onNavigate, onOpenPalette }: { onNavigate?: () => void
 
   return (
     <div className="flex h-full flex-col">
-      <div className="px-3 pb-2 pt-4">
+      <div className="flex items-center justify-between px-3 pb-2 pt-4">
         <NavLink to="/" onClick={onNavigate} className="flex items-center gap-2 px-2 text-base font-semibold tracking-tight">
           <span className="inline-flex size-6 items-center justify-center rounded-md bg-primary text-[11px] font-bold text-primary-foreground">M</span>
           Minne
         </NavLink>
+        {onCollapse && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button variant="ghost" size="icon-xs" aria-label="Hide sidebar" onClick={onCollapse}>
+                <PanelLeftClose />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>Hide sidebar ({isMac() ? "⌘" : "Ctrl"}B)</TooltipContent>
+          </Tooltip>
+        )}
       </div>
 
       <div className="px-3">
