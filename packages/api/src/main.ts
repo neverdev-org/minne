@@ -25,6 +25,7 @@ import { ConfigService } from "./config/config.service";
 import { MCP_RESOURCE_PATH } from "./mcp/mcp-resource";
 import { OAuthProvider } from "./oauth/oauth-provider";
 import { createSpaFallback } from "./spa-fallback";
+import { setStaticHeaders } from "./static-headers";
 
 async function bootstrap() {
   const logger = new Logger("Bootstrap");
@@ -45,7 +46,7 @@ async function bootstrap() {
   // frontend/dist next to packages/). Dev uses the Vite server instead.
   const frontendPath = join(__dirname, "..", "..", "..", "frontend", "dist");
   if (config.isProduction) {
-    app.useStaticAssets(frontendPath, { prefix: "/", index: false, maxAge: "1h" });
+    app.useStaticAssets(frontendPath, { prefix: "/", index: false, maxAge: "1h", setHeaders: setStaticHeaders });
   }
   // Notes can be long; the default 100 kB JSON limit is too small for a full-text PUT.
   app.useBodyParser("json", { limit: "5mb" });

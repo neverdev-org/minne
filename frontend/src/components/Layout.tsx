@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Menu, Search, X } from "lucide-react";
+import { Mark } from "./Mark";
 import { Sidebar } from "./Sidebar";
 import { CommandPalette } from "./CommandPalette";
 import { Button } from "@/components/ui/button";
@@ -28,19 +29,19 @@ export function Layout() {
   }, []);
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-app">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-sidebar-border bg-sidebar text-sidebar-foreground md:block">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[calc(16rem+env(safe-area-inset-left))] border-r border-sidebar-border bg-sidebar pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] text-sidebar-foreground md:block">
         <Sidebar onOpenPalette={() => setPalette(true)} />
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex h-13 items-center gap-2 border-b bg-background/90 px-4 backdrop-blur md:hidden">
+      <header className="sticky top-[env(safe-area-inset-top)] z-30 flex h-13 items-center gap-2 border-b bg-background/90 px-4 backdrop-blur md:hidden">
         <Button variant="ghost" size="icon-sm" aria-label="Open menu" onClick={() => setDrawer(true)}>
           <Menu />
         </Button>
         <Link to="/" className="flex items-center gap-2 text-base font-semibold tracking-tight">
-          <span className="inline-flex size-6 items-center justify-center rounded-md bg-primary text-[11px] font-bold text-primary-foreground">M</span>
+          <Mark className="size-6 shrink-0" />
           Minne
         </Link>
         <div className="flex-1" />
@@ -53,7 +54,7 @@ export function Layout() {
       <DialogPrimitive.Root open={drawer} onOpenChange={setDrawer}>
         <DialogPrimitive.Portal>
           <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/40 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 md:hidden" />
-          <DialogPrimitive.Content className="fixed inset-y-0 left-0 z-50 w-[min(18rem,85vw)] border-r border-sidebar-border bg-sidebar text-sidebar-foreground shadow-xl outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-left data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left md:hidden">
+          <DialogPrimitive.Content className="fixed bottom-0 left-0 top-[env(safe-area-inset-top)] z-50 w-[min(18rem,85vw)] border-r border-sidebar-border bg-sidebar pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] text-sidebar-foreground shadow-xl outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-left data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left md:hidden">
             <DialogPrimitive.Title className="sr-only">Navigation</DialogPrimitive.Title>
             <DialogPrimitive.Description className="sr-only">Spaces and pages</DialogPrimitive.Description>
             <DialogPrimitive.Close className="absolute right-2 top-3 rounded-md p-1.5 text-muted-foreground hover:bg-foreground/5 hover:text-foreground" aria-label="Close menu">
