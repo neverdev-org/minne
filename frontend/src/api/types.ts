@@ -191,6 +191,9 @@ export interface SharedNote {
   updatedAt?: string;
   updatedByClient?: string | null;
   version?: number;
+  /** Single-use link: this view is the only one it will ever give. */
+  oneTime?: boolean;
+  expiresAt?: string | null;
 }
 
 export interface OAuthRequest {

@@ -161,7 +161,18 @@ export const api = {
 
   shares: {
     revoke: (id: string) => request<void>("DELETE", `/shares/${id}`),
-    read: (token: string) => request<SharedNote>("GET", `/share/${encodeURIComponent(token)}`),
+    // GET /share/:token answers { note: {...}, oneTime, expiresAt }; flatten it for the page.
+    read: (token: string) =>
+      request<Partial<SharedNote> & { note?: Partial<SharedNote> }>("GET", `/share/${encodeURIComponent(token)}`).then(
+        (r): SharedNote => ({
+          title: r.note?.title ?? r.title ?? null,
+          blocks: r.note?.blocks ?? r.blocks ?? [],
+          outline: r.note?.outline ?? r.outline,
+          updatedAt: r.note?.updatedAt ?? r.updatedAt,
+          oneTime: r.oneTime,
+          expiresAt: r.expiresAt ?? null,
+        }),
+      ),
   },
 
   search: (q: string, opts?: { space?: string; limit?: number }) =>

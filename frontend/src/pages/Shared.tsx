@@ -1,6 +1,7 @@
 import { useParams } from "react-router-dom";
 import { Flame, Link2 } from "lucide-react";
 import { useSharedNote } from "@/api/hooks";
+import type { SharedNote } from "@/api/types";
 import { isApiError } from "@/api/client";
 import { formatDateTime } from "@/lib/utils";
 import { useTheme } from "@/lib/theme";
@@ -47,15 +48,21 @@ export default function SharedNotePage() {
           ))}
         {shared.data && (
           <article>
+            {/* The header shows the title; skip the note's leading H1 block, as the note page does. */}
             <header className="mb-6">
               <h1 className="text-3xl font-semibold leading-tight tracking-tight">{shared.data.title || "Untitled"}</h1>
               {shared.data.updatedAt && <div className="mt-2 text-xs text-muted-foreground">updated {formatDateTime(shared.data.updatedAt)}</div>}
             </header>
-            <BlockRenderer blocks={shared.data.blocks ?? []} />
+            <BlockRenderer blocks={bodyBlocks(shared.data.blocks ?? [])} />
             <footer className="mt-12 border-t pt-4 text-xs text-muted-foreground">Read-only view. Shared from Minne.</footer>
           </article>
         )}
       </main>
     </div>
   );
+}
+
+function bodyBlocks(blocks: SharedNote["blocks"]): SharedNote["blocks"] {
+  const first = blocks[0];
+  return first && first.type === "heading" && first.depth === 1 ? blocks.slice(1) : blocks;
 }
