@@ -84,6 +84,9 @@ review. Read this before the next piece of work; the "Proper login" section is t
   SDK's plain `isError` text without `structuredContent`. OAuth-issued tokens last 30 days, no
   refresh tokens.
 - Threads list/detail return `notes[].actions[]`; the frontend flattens that into the timeline.
+- MCP is stateless (fresh server per request) but still issues an `Mcp-Session-Id` at `initialize`
+  (`mcp/mcp-session.ts`); its hash is `threads.session_key`, the key for implicit grouping. The SDK's
+  stateless transport ignores the header, so an unknown id is just a new conversation.
 
 ## Frontend details
 

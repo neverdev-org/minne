@@ -56,8 +56,9 @@ export class ThreadsService {
   /**
    * Thread rules (CLAUDE.md): an explicit `thread` must belong to the caller and
    * claims the thread; without one, reuse the caller's most recent *unclaimed*
-   * thread for the same client when its last write is within 30 minutes, else
-   * start a new one in `spaceId`. See `canJoinImplicitly` for why.
+   * thread from the same client *and the same MCP session* when its last write is
+   * within 30 minutes, else start a new one in `spaceId`. Clients that send no
+   * session id (web, raw HTTP) group by client alone. See `canJoinImplicitly`.
    */
   async resolve(
     user: AuthUser,
@@ -72,7 +73,7 @@ export class ThreadsService {
       return { thread, created: false };
     }
     const latest = await this.threads.findOne({
-      where: { userId: user.id, clientId: user.clientId, claimedAt: null },
+      where: { userId: user.id, clientId: user.clientId, sessionKey: user.sessionKey ?? null, claimedAt: null },
       order: [["lastWriteAt", "DESC"]],
       transaction,
     });
@@ -87,6 +88,7 @@ export class ThreadsService {
         userId: user.id,
         clientId: user.clientId,
         clientName: user.clientName,
+        sessionKey: user.sessionKey ?? null,
         startedAt: new Date(),
         lastWriteAt: new Date(),
       },

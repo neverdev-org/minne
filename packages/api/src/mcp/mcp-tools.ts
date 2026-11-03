@@ -147,8 +147,8 @@ export function serverInstructions(): string {
     COMPONENT_GUIDE_SUMMARY,
     "",
     "Threads: every write (create_note, patch_note) returns thread_id. Pass thread=<id> on later calls in the same " +
-      "conversation so the notes you touch are grouped; without it, writes within 30 minutes from the same client are " +
-      "grouped automatically. save_thread optionally adds a title and summary.",
+      "conversation so the notes you touch are grouped; without it, writes from this MCP session within 30 minutes are " +
+      "grouped automatically (never across sessions). save_thread optionally adds a title and summary.",
     "",
     "Reading: read_note returns an outline by default; use mode=full (paginated) or block_ids for raw blocks. " +
       "Patches target block ids from the outline. Always patch with the version you last read.",

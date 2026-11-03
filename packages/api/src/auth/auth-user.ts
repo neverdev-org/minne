@@ -10,6 +10,8 @@ export interface AuthUser {
   clientId: string;
   clientName: string;
   tokenKind: "session" | "pat" | "oauth";
+  /** Hash of the MCP session (see mcp/mcp-session.ts); groups implicit writes. Absent for web sessions. */
+  sessionKey?: string | null;
 }
 
 export const WEB_CLIENT: Pick<AuthUser, "clientId" | "clientName" | "tokenKind"> = {

@@ -11,6 +11,7 @@ import type { AuthUser } from "../auth/auth-user";
 import { NoAutoLogin } from "../common/decorators/no-auto-login.decorator";
 import { McpAuthExceptionFilter } from "./mcp-auth.exception-filter";
 import { buildMcpServer } from "./mcp-tools";
+import { sessionKeyFor } from "./mcp-session";
 
 function jsonRpcNotAllowed(id: unknown): Record<string, unknown> {
   return { jsonrpc: "2.0", error: { code: -32000, message: "Method not allowed." }, id };
@@ -35,6 +36,8 @@ export class McpController {
 
   @Post()
   async handle(@Req() req: Request & { user: AuthUser }, @Res() res: Response) {
+    // Issued at initialize, echoed by the client afterwards: tells conversations apart.
+    const sessionKey = sessionKeyFor(req, res);
     const server = buildMcpServer(
       {
         notesService: this.notesService,
@@ -43,7 +46,7 @@ export class McpController {
         spacesService: this.spacesService,
         frontendBaseUrl: this.configService.frontendBaseUrl,
       },
-      req.user
+      { ...req.user, sessionKey }
     );
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     res.on("close", () => {

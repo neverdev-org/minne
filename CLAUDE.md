@@ -155,11 +155,13 @@ Provenance: `client_id` comes from the authenticated API token (OAuth client id,
 `pat` tokens), never from the MCP `clientInfo`. Every user gets a default space ("Notes") on first sign-in.
 
 Threads: writes take optional `thread`. Passing one *claims* the thread (`threads.claimed_at`).
-Without one, reuse the caller's most recent **unclaimed** thread with `last_write_at` within 30
-minutes (same user + client), else create one; so two chats on the same client cannot merge once
-one of them carries its id, while chats that never pass an id still group. Every write payload
-includes `thread_id` and `thread_hint: "Pass thread=<id> on later calls"`. Search scores are
-relative (best hit = 1).
+Without one, reuse the caller's most recent **unclaimed** thread from the same user, client **and
+MCP session** (`threads.session_key`: the API issues an `Mcp-Session-Id` at `initialize`, hashed)
+with `last_write_at` within 30 minutes, else create one. So concurrent chats never merge, and a
+chat that never passes an id still groups its own writes. Every write payload includes `thread_id`
+and `thread_hint`. A note can be moved between threads (`POST /threads/:id/notes/:noteId/move`,
+also from the thread page). Search hits carry `rank` and `matched_by` (fulltext | semantic) for
+models; the relative `score` is only for the web.
 
 ## REST API (prefix `/api`, cookie or bearer auth; everything scoped to the current user)
 
