@@ -82,16 +82,29 @@ export class SearchService {
     return normalizeScores(capPerGroup(hits, (h) => h.noteId, 2).slice(0, limit)).map((h, i) => ({ ...h, rank: i + 1 }));
   }
 
+  /**
+   * Full text matches *any* of the query's terms, not all of them: models search in
+   * sentences ("how are conversations grouped into threads"), and an AND of every word
+   * only ever hit one- or two-word queries. `any` is `plainto_tsquery` (stemmed, stop
+   * words dropped) with its ANDs turned into ORs via the text form, which never
+   * re-tokenises lexemes. Ranking still puts blocks that satisfy the strict websearch
+   * query (every term, phrases, -negation) first, then `ts_rank_cd`, which rewards
+   * matching more of the terms. Nothing matches when the query is only stop words.
+   */
   private async fulltext(q: string, spaceIds: string[], limit: number): Promise<Row[]> {
     return (await this.sequelize.query(
-      `SELECT c.id AS chunk_id, c.note_id, n.title, c.block_id, n.updated_by_client AS written_by,
-              ts_headline('english', c.text, query,
+      `WITH query AS (
+         SELECT websearch_to_tsquery('english', :q) AS strict,
+                nullif(replace(plainto_tsquery('english', :q)::text, ' & ', ' | '), '')::tsquery AS any
+       )
+       SELECT c.id AS chunk_id, c.note_id, n.title, c.block_id, n.updated_by_client AS written_by,
+              ts_headline('english', c.text, query.any,
                 'MaxWords=40, MinWords=12, MaxFragments=2, FragmentDelimiter=" … ", StartSel=**, StopSel=**') AS snippet
        FROM chunks c
        JOIN notes n ON n.id = c.note_id
-       CROSS JOIN websearch_to_tsquery('english', :q) AS query
-       WHERE n.space_id IN (:spaceIds) AND c.tsv @@ query
-       ORDER BY ts_rank_cd(c.tsv, query) DESC, n.updated_at DESC
+       CROSS JOIN query
+       WHERE n.space_id IN (:spaceIds) AND query.any IS NOT NULL AND c.tsv @@ query.any
+       ORDER BY (c.tsv @@ query.strict) DESC, ts_rank_cd(c.tsv, query.any) DESC, n.updated_at DESC
        LIMIT :limit`,
       { type: QueryTypes.SELECT, replacements: { q, spaceIds, limit } }
     )) as Row[];
