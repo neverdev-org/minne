@@ -1,13 +1,19 @@
-import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, Check, Eye, FilePlus2, Pencil } from "lucide-react";
-import { useThread } from "@/api/hooks";
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, ArrowRightLeft, Check, Eye, FilePlus2, MoreHorizontal, Pencil, Unlink } from "lucide-react";
+import { useMoveThreadNote, useThread, useThreads } from "@/api/hooks";
+import { errorMessage } from "@/api/client";
 import type { Thread, ThreadAction, ThreadNoteEntry } from "@/api/types";
 import { cn, formatDateTime, timeAgo } from "@/lib/utils";
+import { useToast } from "@/lib/toast";
 import { ClientBadge } from "@/components/ClientBadge";
 import { threadTitle } from "@/components/ThreadCard";
 import { ErrorState, EmptyState } from "@/components/States";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 /** Normalise the detail payload: `actions[]` if present, else `notes[]` carrying action/at. */
 export function threadEntries(t: Thread): ThreadNoteEntry[] {
@@ -39,8 +45,32 @@ export default function ThreadPage() {
   const thread = useThread(id);
   if (thread.isLoading) return <PageSkeleton />;
   if (thread.isError) return <ErrorState error={thread.error} retry={() => thread.refetch()} />;
-  const t = thread.data!;
+  return <ThreadView t={thread.data!} />;
+}
+
+function ThreadView({ t }: { t: Thread }) {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const move = useMoveThreadNote(t.id);
+  const others = useThreads(t.spaceId);
+  const [moving, setMoving] = useState<{ noteId: string; title: string | null } | null>(null);
   const entries = threadEntries(t);
+  // One row per note for the actions; a note can have several entries (created, patched, read).
+  const noteIds = [...new Set(entries.map((e) => e.noteId))];
+
+  function doMove(noteId: string, toThreadId: string | null) {
+    move.mutate(
+      { noteId, toThreadId },
+      {
+        onSuccess: (r) => {
+          setMoving(null);
+          toast({ title: toThreadId ? "Note moved" : "Note removed from thread" });
+          if (r.sourceDeleted) navigate("/threads", { replace: true });
+        },
+        onError: (err) => toast({ title: "Could not move note", description: errorMessage(err), tone: "error" }),
+      },
+    );
+  }
   const decisions = Array.isArray(t.decisions) ? t.decisions.map((d) => (typeof d === "string" ? d : JSON.stringify(d))) : [];
 
   return (
@@ -103,6 +133,23 @@ export default function ThreadPage() {
                     <span className="text-xs text-muted-foreground" title={formatDateTime(e.at)}>
                       {timeAgo(e.at)}
                     </span>
+                    {noteIds.length > 0 && entries.findIndex((x) => x.noteId === e.noteId) === i && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon-xs" aria-label={`Actions for ${e.title || "Untitled"}`} className="ml-auto">
+                            <MoreHorizontal />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onSelect={() => setMoving({ noteId: e.noteId, title: e.title ?? null })}>
+                            <ArrowRightLeft /> Move to another thread…
+                          </DropdownMenuItem>
+                          <DropdownMenuItem destructive onSelect={() => doMove(e.noteId, null)}>
+                            <Unlink /> Remove from this thread
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
                   </div>
                 </li>
               );
@@ -110,6 +157,38 @@ export default function ThreadPage() {
           </ol>
         )}
       </section>
+
+      <Dialog open={!!moving} onOpenChange={(o) => !o && setMoving(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Move “{moving?.title || "Untitled"}” to…</DialogTitle>
+            <DialogDescription>Its entries in this thread move to the one you pick. Use this when two conversations were grouped by mistake.</DialogDescription>
+          </DialogHeader>
+          <ul className="max-h-72 divide-y overflow-y-auto rounded-lg border">
+            {(others.data ?? [])
+              .filter((o) => o.id !== t.id)
+              .map((o) => (
+                <li key={o.id}>
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-muted/50 disabled:opacity-50"
+                    disabled={move.isPending}
+                    onClick={() => moving && doMove(moving.noteId, o.id)}
+                  >
+                    <span className="min-w-0 flex-1 truncate font-medium">{threadTitle(o)}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">{timeAgo(o.lastWriteAt)}</span>
+                  </button>
+                </li>
+              ))}
+            {others.data && others.data.filter((o) => o.id !== t.id).length === 0 && <li className="px-3 py-2 text-sm text-muted-foreground">No other threads in this space.</li>}
+          </ul>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setMoving(null)}>
+              Cancel
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

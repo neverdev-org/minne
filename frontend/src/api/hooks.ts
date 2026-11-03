@@ -267,6 +267,18 @@ export function useThreads(space?: string) {
   });
 }
 
+export function useMoveThreadNote(threadId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { noteId: string; toThreadId: string | null }) => api.threads.moveNote(threadId, v.noteId, v.toThreadId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["threads"] });
+      qc.invalidateQueries({ queryKey: ["thread"] });
+      qc.invalidateQueries({ queryKey: ["recent"] });
+    },
+  });
+}
+
 export function useThread(id: string | undefined) {
   return useQuery<Thread>({
     queryKey: keys.thread(id ?? ""),
