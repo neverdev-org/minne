@@ -30,3 +30,13 @@ export function capPerGroup<T>(items: T[], groupOf: (item: T) => string, max = 2
   }
   return out;
 }
+
+/**
+ * Raw RRF sums (about 1/60 per list a hit appears in) mean nothing to a reader.
+ * Scale so the best hit is 1 and the rest are relative to it.
+ */
+export function normalizeScores<T extends { score: number }>(hits: T[]): T[] {
+  const top = hits[0]?.score ?? 0;
+  if (top <= 0) return hits;
+  return hits.map((h) => ({ ...h, score: h.score / top }));
+}

@@ -181,7 +181,8 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser): McpServer {
     block_ids: blockIdMap(result.parsed.blocks),
     errors: result.parsed.errors.map((e) => ({ block_id: e.blockId, message: e.message })),
     thread_id: result.thread.thread.id,
-    ...(result.thread.created ? { thread_hint: THREAD_HINT(result.thread.thread.id) } : {}),
+    // Repeated on every write, not only the first: models drop the id otherwise.
+    thread_hint: THREAD_HINT(result.thread.thread.id),
     url: noteUrl(result.note.id),
   });
 
@@ -209,7 +210,7 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser): McpServer {
     {
       title: "Search notes",
       description:
-        "Read-only. Hybrid full-text + semantic search over the user's notes. Returns note_id, title, block_id, a snippet and a score per hit; use read_note for the note itself.",
+        "Read-only. Hybrid full-text + semantic search over the user's notes. Returns note_id, title, block_id, a snippet and a relative score per hit (1 = best match); use read_note for the note itself.",
       inputSchema: SearchInput,
       annotations: READ_ONLY,
     },

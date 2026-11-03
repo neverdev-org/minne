@@ -6,7 +6,7 @@ import type { AuthUser } from "../auth/auth-user";
 import { SpacesService } from "../spaces/spaces.service";
 import { EmbeddingService } from "../embeddings/embedding.service";
 import { toVectorLiteral } from "../embeddings/chunk-embeddings.repository";
-import { capPerGroup, rrfMerge } from "./rrf";
+import { capPerGroup, normalizeScores, rrfMerge } from "./rrf";
 
 export interface SearchHit {
   noteId: string;
@@ -69,7 +69,7 @@ export class SearchService {
       const row = byChunk.get(key)!;
       return { noteId: row.note_id, title: row.title, blockId: row.block_id, snippet: row.snippet, score, writtenBy: row.written_by };
     });
-    return capPerGroup(hits, (h) => h.noteId, 2).slice(0, limit);
+    return normalizeScores(capPerGroup(hits, (h) => h.noteId, 2).slice(0, limit));
   }
 
   private async fulltext(q: string, spaceIds: string[], limit: number): Promise<Row[]> {
