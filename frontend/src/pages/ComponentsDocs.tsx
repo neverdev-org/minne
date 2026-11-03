@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   COMPONENT_META,
   COMPONENT_NAMES,
@@ -6,8 +6,10 @@ import {
   assignIds,
   parseNote,
   propsTable,
+  rootProp,
   variantExample,
   type ComponentMeta,
+  type EnumValue,
   type PropRow,
 } from "@minne/core";
 import { cn } from "@/lib/utils";
@@ -16,6 +18,24 @@ import { CopyButton } from "@/components/ui/copy-button";
 
 const METAS = COMPONENT_NAMES.map((n) => COMPONENT_META[n]);
 
+/** Inline Markdown in a plain string: only code spans, no raw HTML. */
+function Md({ text }: { text: string }) {
+  const parts = text.split(/`([^`]+)`/g);
+  return (
+    <>
+      {parts.map((part, i) =>
+        i % 2 === 1 ? (
+          <code key={i} className="rounded bg-muted px-1 py-0.5 font-mono text-[0.85em] text-foreground">
+            {part}
+          </code>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
+
 /**
  * Component reference: every component rendered by the real renderer, with its source,
  * its props table generated from the zod schema (in @minne/core) and a variant strip
@@ -23,6 +43,25 @@ const METAS = COMPONENT_NAMES.map((n) => COMPONENT_META[n]);
  */
 export default function ComponentsDocsPage() {
   const [selected, setSelected] = useState<string>(METAS[0].name);
+
+  // Keep the mobile select in sync with the section in view, so picking the entry it
+  // already shows is never a dead tap.
+  useEffect(() => {
+    const sections = METAS.map((m) => document.getElementById(`comp-${m.name}`)).filter((el): el is HTMLElement => el !== null);
+    if (!sections.length) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        const top = visible[0];
+        if (top) setSelected(top.target.id.replace(/^comp-/, ""));
+      },
+      { rootMargin: "-40% 0px -50% 0px", threshold: 0 },
+    );
+    for (const el of sections) observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div className="flex w-full min-w-0 gap-10">
@@ -80,19 +119,19 @@ export default function ComponentsDocsPage() {
 
 function ComponentSection({ meta }: { meta: ComponentMeta }) {
   const examples = useMemo(() => meta.examples.map((source) => parseNote(assignIds(source).markdown)), [meta]);
-  const rows = useMemo(
-    () => propsTable(COMPONENT_SCHEMAS[meta.name]).filter((r) => !(meta.derivedProps ?? []).includes(r.name)),
-    [meta],
-  );
+  const rows = useMemo(() => {
+    const derived = meta.derivedProps ?? [];
+    return propsTable(COMPONENT_SCHEMAS[meta.name]).filter((r) => !derived.includes(rootProp(r.name)));
+  }, [meta]);
   const variants = useMemo(() => {
     const source = meta.examples[0]!;
     return rows
-      .filter((r) => r.enum && r.enum.length > 1)
+      .filter((r) => r.depth === 0 && r.enum && r.enum.length > 1)
       .map((row) => ({
         row,
         items: row
           .enum!.map((value) => ({ value, parsed: variantExample(source, row.name, value) }))
-          .filter((v): v is { value: string; parsed: string } => v.parsed !== null),
+          .filter((v): v is { value: EnumValue; parsed: string } => v.parsed !== null),
       }))
       .filter((strip) => strip.items.length > 1);
   }, [meta, rows]);
@@ -101,8 +140,13 @@ function ComponentSection({ meta }: { meta: ComponentMeta }) {
     <section id={`comp-${meta.name}`} className="scroll-mt-24">
       <h2 className="text-xl font-semibold tracking-tight">{meta.title}</h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        {meta.summary}. {meta.bodyNote}
-        {meta.hint ? ` ${meta.hint}` : ""}
+        <Md text={meta.summary} />. <Md text={meta.bodyNote} />
+        {meta.hint ? (
+          <>
+            {" "}
+            <Md text={meta.hint} />
+          </>
+        ) : null}
       </p>
 
       {examples.map((parsed, i) => (
@@ -116,7 +160,7 @@ function ComponentSection({ meta }: { meta: ComponentMeta }) {
           </p>
           <div className="mt-2 flex flex-wrap items-start gap-4">
             {items.map(({ value, parsed }) => (
-              <Variant key={value} label={value} source={parsed} />
+              <Variant key={String(value)} label={String(value)} source={parsed} />
             ))}
           </div>
         </div>
@@ -134,7 +178,7 @@ function Example({ source, blocks }: { source: string; blocks: ReturnType<typeof
         <BlockRenderer blocks={blocks} />
       </div>
       <div className="relative">
-        <pre className="overflow-x-auto rounded-xl border bg-muted/50 p-3 pr-11 font-mono text-xs leading-relaxed text-foreground/90">
+        <pre className="overflow-x-auto rounded-xl border bg-muted/50 p-3 pt-11 pr-11 font-mono text-xs leading-relaxed text-foreground/90">
           <code>{source}</code>
         </pre>
         <CopyButton
@@ -176,11 +220,13 @@ function PropsTable({ rows }: { rows: PropRow[] }) {
         <tbody>
           {rows.map((r) => (
             <tr key={r.name} className="border-b border-border/60 last:border-0 align-top">
-              <td className="px-3 py-2 font-mono text-xs">{r.name}</td>
+              <td className={cn("px-3 py-2 font-mono text-xs", r.depth > 0 && "pl-8 text-muted-foreground")}>
+                {r.depth > 0 ? r.name.split(/[.[]/).pop() : r.name}
+              </td>
               <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{r.type}</td>
               <td className="px-3 py-2">{r.required ? <span className="text-foreground">yes</span> : <span className="text-muted-foreground">no</span>}</td>
               <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{r.default ?? "—"}</td>
-              <td className={cn("px-3 py-2 text-muted-foreground")}>{r.description ?? "—"}</td>
+              <td className="px-3 py-2 text-muted-foreground">{r.description ? <Md text={r.description} /> : "—"}</td>
             </tr>
           ))}
         </tbody>

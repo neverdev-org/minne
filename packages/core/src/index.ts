@@ -39,8 +39,8 @@ export {
   columnsSchema,
 } from "./schemas.js";
 export type { ComponentName, ValidationResult, ComponentMeta } from "./schemas.js";
-export { propsTable, variantExample } from "./props.js";
-export type { PropRow } from "./props.js";
+export { propsTable, variantExample, rootProp } from "./props.js";
+export type { PropRow, EnumValue } from "./props.js";
 
 export { parseInfoString, serializeInfoString } from "./infostring.js";
 export type { ParsedInfoString, InfoToken, InfoValue } from "./infostring.js";

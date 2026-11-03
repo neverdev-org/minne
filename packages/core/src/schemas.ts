@@ -96,9 +96,17 @@ export const decisionSchema = z
   .object({
     question: nonEmpty.describe("The question that was decided."),
     options: z
-      .array(z.object({ id: scalarString.optional(), label: scalarString, note: scalarString.optional() }).strict())
+      .array(
+        z
+          .object({
+            id: scalarString.optional().describe("Stable handle for `chosen`; unique within the options."),
+            label: scalarString.describe("What the option is called."),
+            note: scalarString.optional().describe("One line about the option."),
+          })
+          .strict(),
+      )
       .min(1, "needs at least one option")
-      .describe("The choices, each with a `label` plus optional `id` and `note`."),
+      .describe("The choices being weighed."),
     chosen: scalarString.optional().describe("The chosen option's `id`, or its label when the option has no `id`."),
     rationale: str.optional().describe("Why this option won."),
   })
@@ -128,25 +136,36 @@ export const timelineSchema = z
       .array(
         z
           .object({
-            date: scalarString.optional(),
-            title: scalarString,
-            body: str.optional(),
-            status: z.enum(["done", "current", "upcoming"]).optional(),
+            date: scalarString.optional().describe("Day, month or phase label."),
+            title: scalarString.describe("What happened or is planned."),
+            body: str.optional().describe("Optional Markdown detail under the title."),
+            status: z
+              .enum(["done", "current", "upcoming"])
+              .optional()
+              .describe("Where the entry stands; highlights the current one."),
           })
           .strict(),
       )
       .min(1, "needs at least one item")
-      .describe("Entries in order; each has `title` plus optional `date`, `body` and `status` (done | current | upcoming)."),
+      .describe("Entries in order."),
   })
   .strict();
 
 export const cardsSchema = z
   .object({
-    columns: z.union([z.literal(2), z.literal(3)]).optional().describe("Grid width: 2 or 3."),
+    columns: z.union([z.literal(2), z.literal(3)]).optional().describe("Grid width."),
     items: z
-      .array(z.object({ title: scalarString, body: str.optional(), tone: toneSchema.optional() }).strict())
+      .array(
+        z
+          .object({
+            title: scalarString.describe("Card heading."),
+            body: str.optional().describe("Optional Markdown text under the title."),
+            tone: toneSchema.optional().describe("Accent colour, as in callout."),
+          })
+          .strict(),
+      )
       .min(1, "needs at least one item")
-      .describe("The cards, each with a `title` plus optional `body` and `tone` (as in callout)."),
+      .describe("One entry per card."),
   })
   .strict();
 
@@ -156,15 +175,17 @@ export const statsSchema = z
       .array(
         z
           .object({
-            label: scalarString,
-            value: scalarString,
-            delta: scalarString.optional(),
-            tone: statToneSchema.optional(),
+            label: scalarString.describe("What the number is."),
+            value: scalarString.describe("The number itself."),
+            delta: scalarString.optional().describe("Optional change line, e.g. `+12 this week`."),
+            tone: statToneSchema
+              .optional()
+              .describe("Colour of the figure; `success`, `positive`, `negative`, `up`, `down` and `flat` are accepted as aliases."),
           })
           .strict(),
       )
       .min(1, "needs at least one item")
-      .describe("Each has `label` and `value`, plus optional `delta` and `tone`: good | bad | neutral (success/positive/negative are accepted as aliases)."),
+      .describe("One entry per figure."),
   })
   .strict();
 
@@ -173,9 +194,16 @@ export const chartSchema = z
     type: z.enum(["bar", "line", "area", "pie"]).describe("Chart shape."),
     x: z.array(scalarString).min(1).describe("Category labels along the axis."),
     series: z
-      .array(z.object({ name: scalarString, data: z.array(z.number()) }).strict())
+      .array(
+        z
+          .object({
+            name: scalarString.describe("Legend label."),
+            data: z.array(z.number()).describe("Exactly one number per `x` value."),
+          })
+          .strict(),
+      )
       .min(1, "needs at least one series")
-      .describe("One entry per line/bar slice; `data` has exactly one number per `x` value."),
+      .describe("One entry per line, bar group or pie slice."),
     title: str.optional().describe("Optional heading above the chart."),
   })
   .strict()
@@ -193,7 +221,7 @@ export const chartSchema = z
 
 export const columnsSchema = z
   .object({
-    count: z.union([z.literal(2), z.literal(3)]).optional().describe("Number of columns: 2 or 3."),
+    count: z.union([z.literal(2), z.literal(3)]).optional().describe("Number of columns."),
   })
   .strict();
 
@@ -231,6 +259,11 @@ export interface ComponentMeta {
   hint?: string;
   /** Markdown source of one or two examples (complete fences). */
   examples: readonly string[];
+  /**
+   * Drop-in snippet for the web editor's Insert menu, with the text to select
+   * afterwards (validated like the examples).
+   */
+  template: { snippet: string; select: string };
   /** Props computed from the body (not written by the author); hidden from props tables. */
   derivedProps?: readonly string[];
 }
@@ -250,6 +283,10 @@ export const COMPONENT_META: Record<ComponentName, ComponentMeta> = {
 Claude and ChatGPT need dynamic client registration.
 ${BT}`,
     ],
+    template: {
+      snippet: `${BT}callout tone=tip title="Worth remembering"\nSomething short and useful.\n${BT}`,
+      select: "Something short and useful.",
+    },
   },
   checklist: {
     name: "checklist",
@@ -264,6 +301,10 @@ ${BT}`,
 - [ ] Test DCR with Claude
 ${BT}`,
     ],
+    template: {
+      snippet: `${BT}checklist\n- [ ] First step\n- [ ] Second step\n${BT}`,
+      select: "First step",
+    },
   },
   table: {
     name: "table",
@@ -280,6 +321,10 @@ ${BT}`,
 | Built-in | low | less work |
 ${BT}`,
     ],
+    template: {
+      snippet: `${BT}table\n| Option | Cost | Notes |\n|---|---|---|\n| One | low | |\n| Two | high | |\n${BT}`,
+      select: "Option",
+    },
   },
   mermaid: {
     name: "mermaid",
@@ -293,6 +338,10 @@ flowchart LR
   Claude --> MCP --> Postgres
 ${BT}`,
     ],
+    template: {
+      snippet: `${BT}mermaid\nflowchart LR\n  A --> B --> C\n${BT}`,
+      select: "A --> B --> C",
+    },
   },
   decision: {
     name: "decision",
@@ -300,6 +349,7 @@ ${BT}`,
     summary: "A choice and why",
     body: "yaml",
     bodyNote: "Body is YAML.",
+    hint: "`chosen` must match an option `id`, or its `label` when the option has no `id`.",
     examples: [
       `${BT}decision
 question: How do clients authenticate?
@@ -314,6 +364,10 @@ chosen: builtin
 rationale: One user, no IdP to run.
 ${BT}`,
     ],
+    template: {
+      snippet: `${BT}decision\nquestion: What are we deciding?\noptions:\n  - id: a\n    label: Option A\n    note: why it might be right\n  - id: b\n    label: Option B\nchosen: a\nrationale: One line on why.\n${BT}`,
+      select: "What are we deciding?",
+    },
   },
   timeline: {
     name: "timeline",
@@ -334,6 +388,10 @@ items:
     status: upcoming
 ${BT}`,
     ],
+    template: {
+      snippet: `${BT}timeline\nitems:\n  - date: 2026-11-01\n    title: Done already\n    status: done\n  - title: Happening now\n    body: a line about it\n    status: current\n  - title: Later\n    status: upcoming\n${BT}`,
+      select: "Done already",
+    },
   },
   cards: {
     name: "cards",
@@ -352,6 +410,10 @@ items:
     tone: tip
 ${BT}`,
     ],
+    template: {
+      snippet: `${BT}cards\ncolumns: 2\nitems:\n  - title: First\n    body: What it is.\n  - title: Second\n    body: What it is.\n    tone: tip\n${BT}`,
+      select: "First",
+    },
   },
   stats: {
     name: "stats",
@@ -359,6 +421,7 @@ ${BT}`,
     summary: "Headline numbers",
     body: "yaml",
     bodyNote: "Body is YAML.",
+    hint: "`success`, `positive` and `negative` are accepted as aliases of `good`/`bad`/`neutral`.",
     examples: [
       `${BT}stats
 items:
@@ -375,6 +438,10 @@ items:
     tone: neutral
 ${BT}`,
     ],
+    template: {
+      snippet: `${BT}stats\nitems:\n  - label: Notes\n    value: 128\n    delta: +12 this week\n  - label: Uptime\n    value: 99.9%\n${BT}`,
+      select: "Notes",
+    },
   },
   chart: {
     name: "chart",
@@ -393,6 +460,10 @@ series:
     data: [4, 7, 3]
 ${BT}`,
     ],
+    template: {
+      snippet: `${BT}chart\ntype: bar\ntitle: Writes per day\nx: [Mon, Tue, Wed]\nseries:\n  - name: Claude\n    data: [4, 7, 3]\n${BT}`,
+      select: "Writes per day",
+    },
   },
   columns: {
     name: "columns",
@@ -412,6 +483,10 @@ Right column.
 ${BT}
 ${BT4}`,
     ],
+    template: {
+      snippet: `${BT4}columns count=2\n${BT}callout tone=tip\nLeft column.\n${BT}\n\n${BT}callout\nRight column.\n${BT}\n${BT4}`,
+      select: "Left column.",
+    },
   },
 };
 

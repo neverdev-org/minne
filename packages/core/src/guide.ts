@@ -4,7 +4,7 @@
 // docs page can never drift from what the server validates.
 
 import { COMPONENT_META, COMPONENT_NAMES, COMPONENT_SCHEMAS, type ComponentMeta } from "./schemas.js";
-import { propsTable } from "./props.js";
+import { propsTable, rootProp, type PropRow } from "./props.js";
 
 const BT = "```";
 const BT4 = "````";
@@ -17,9 +17,14 @@ function namesByBodyKind(kind: ComponentMeta["body"]): string {
     .join(", ");
 }
 
+function documentedRows(meta: ComponentMeta): PropRow[] {
+  const derived = meta.derivedProps ?? [];
+  return propsTable(COMPONENT_SCHEMAS[meta.name]).filter((r) => !derived.includes(rootProp(r.name)));
+}
+
 /** Props a reader writes (schema-derived body props hidden), as guide prose. */
 function propsSentence(meta: ComponentMeta): string {
-  const rows = propsTable(COMPONENT_SCHEMAS[meta.name]).filter((r) => !(meta.derivedProps ?? []).includes(r.name));
+  const rows = documentedRows(meta);
   if (!rows.length) return "";
   return (
     rows
@@ -95,7 +100,8 @@ the fixed lists (tone, status, type); there is no custom styling.
 `;
 
 function summaryLine(meta: ComponentMeta): string {
-  const rows = propsTable(COMPONENT_SCHEMAS[meta.name]).filter((r) => !(meta.derivedProps ?? []).includes(r.name));
+  // Top-level rows only; nested enum values ride along inside the inline object types.
+  const rows = documentedRows(meta).filter((r) => r.depth === 0);
   const props = rows.map((r) => `${r.name}${r.required ? "" : "?"}: ${r.type.replaceAll(" | ", "|")}`).join(", ");
   return `- ${meta.name} (${meta.body}) — ${[props, meta.summary].filter(Boolean).join(" — ")}`;
 }
