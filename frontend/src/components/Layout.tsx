@@ -1,15 +1,29 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { Menu, Search, X } from "lucide-react";
+import { Menu, PanelLeftOpen, Search, X } from "lucide-react";
 import { Mark } from "./Mark";
 import { Sidebar } from "./Sidebar";
 import { CommandPalette } from "./CommandPalette";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn, isMac } from "@/lib/utils";
+
+const SIDEBAR_KEY = "minne.sidebar";
+
+function readCollapsed(): boolean {
+  try {
+    return localStorage.getItem(SIDEBAR_KEY) === "collapsed";
+  } catch {
+    return false;
+  }
+}
 
 export function Layout() {
   const [drawer, setDrawer] = useState(false);
   const [palette, setPalette] = useState(false);
+  // Desktop sidebar visibility; remembered per browser. Ctrl/⌘+B toggles it.
+  const [collapsed, setCollapsed] = useState(readCollapsed);
   const { pathname } = useLocation();
   const navigationType = useNavigationType();
 
@@ -18,10 +32,22 @@ export function Layout() {
   }, [pathname, navigationType]);
 
   useEffect(() => {
+    try {
+      localStorage.setItem(SIDEBAR_KEY, collapsed ? "collapsed" : "open");
+    } catch {
+      // private mode or blocked storage: the choice just does not persist
+    }
+  }, [collapsed]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setPalette((o) => !o);
+      }
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        setCollapsed((c) => !c);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -31,8 +57,13 @@ export function Layout() {
   return (
     <div className="min-h-app">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[calc(16rem+env(safe-area-inset-left))] border-r border-sidebar-border bg-sidebar pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] text-sidebar-foreground md:block">
-        <Sidebar onOpenPalette={() => setPalette(true)} />
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-30 hidden w-[calc(16rem+env(safe-area-inset-left))] border-r border-sidebar-border bg-sidebar pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] text-sidebar-foreground",
+          !collapsed && "md:block"
+        )}
+      >
+        <Sidebar onOpenPalette={() => setPalette(true)} onCollapse={() => setCollapsed(true)} />
       </aside>
 
       {/* Mobile top bar */}
@@ -71,7 +102,19 @@ export function Layout() {
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
 
-      <main className="min-w-0 md:pl-64">
+      <main className={cn("min-w-0", !collapsed && "md:pl-64")}>
+        {collapsed && (
+          <div className="hidden h-10 items-center px-3 md:flex">
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon-sm" aria-label="Show sidebar" onClick={() => setCollapsed(false)}>
+                  <PanelLeftOpen />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>Show sidebar ({isMac() ? "⌘" : "Ctrl"}B)</TooltipContent>
+            </Tooltip>
+          </div>
+        )}
         <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 md:py-8">
           <Outlet />
         </div>
