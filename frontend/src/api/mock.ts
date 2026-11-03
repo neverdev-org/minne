@@ -412,6 +412,8 @@ export async function handle(
         blockId: n.blocks.find((x) => x.type !== "markdown")?.id ?? null,
         snippet: n.markdown.slice(0, 160),
         score: 0.8,
+        rank: 1,
+        matchedBy: ["fulltext"],
       }));
   }
   if (path === "/threads") return threads;

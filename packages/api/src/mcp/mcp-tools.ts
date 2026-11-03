@@ -210,7 +210,7 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser): McpServer {
     {
       title: "Search notes",
       description:
-        "Read-only. Hybrid full-text + semantic search over the user's notes. Returns note_id, title, block_id, a snippet and a relative score per hit (1 = best match); use read_note for the note itself.",
+        "Read-only. Hybrid full-text + semantic search over the user's notes. Returns ranked hits with note_id, title, block_id, a snippet and matched_by (fulltext, semantic, or both: a hit found by both legs is much stronger than one found by a single leg; a low-ranked single-leg hit is probably noise); use read_note for the note itself.",
       inputSchema: SearchInput,
       annotations: READ_ONLY,
     },
@@ -223,7 +223,8 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser): McpServer {
           note_id: h.noteId,
           title: h.title,
           block_id: h.blockId,
-          score: Number(h.score.toFixed(5)),
+          rank: h.rank,
+          matched_by: h.matchedBy,
           snippet: wrapNoteContent(h.noteId, h.writtenBy, h.snippet),
           url: noteUrl(h.noteId),
         })),
@@ -233,7 +234,7 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser): McpServer {
         hits.length ? DATA_NOTICE : "",
         ...hits.map(
           (h) =>
-            `- note_id=${h.noteId} title="${h.title}" block_id=${h.blockId ?? "-"} score=${h.score.toFixed(4)}\n` +
+            `- #${h.rank} note_id=${h.noteId} title="${h.title}" block_id=${h.blockId ?? "-"} matched_by=${h.matchedBy.join("+")}\n` +
             wrapNoteContent(h.noteId, h.writtenBy, h.snippet)
         ),
       ]

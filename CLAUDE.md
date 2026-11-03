@@ -182,9 +182,10 @@ PATCH  /notes/:id { version, ops: PatchOp[] } → Note   (409 { error, version, 
 PUT    /notes/:id { version, markdown, title? } → Note (whole-text save from the web editor; 409 when stale)
 DELETE /notes/:id
 GET    /notes/:id/versions                   → NoteVersion[]
-GET    /search?q=&space=&limit=              → SearchHit[] { noteId, title, blockId, snippet, score }
+GET    /search?q=&space=&limit=              → SearchHit[] { noteId, title, blockId, snippet, score, rank, matchedBy[] }
 GET    /threads?space=&limit=&cursor=        → Thread[] (with note summaries)
 GET    /threads/:id                          → Thread + notes + actions
+POST   /threads/:id/notes/:noteId/move { toThreadId: string|null } → { sourceDeleted, thread, target }   (null = remove from thread)
 GET    /recent?space=                        → { threads: Thread[], notes: NoteSummary[] }
 GET    /tokens  POST /tokens { name } → { token: {...}, plaintext }  DELETE /tokens/:id
 POST   /notes/:id/shares { oneTime?, expiresInHours? } → { url, ... }   GET /notes/:id/shares   DELETE /shares/:id

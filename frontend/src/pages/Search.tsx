@@ -9,9 +9,10 @@ import { Input } from "@/components/ui/input";
 import { PageSkeleton } from "@/components/ui/skeleton";
 
 function groupHits(hits: SearchHit[]) {
-  const map = new Map<string, { noteId: string; title: string | null; score: number; hits: SearchHit[] }>();
+  const map = new Map<string, { noteId: string; title: string | null; score: number; matchedBy: SearchHit["matchedBy"]; hits: SearchHit[] }>();
   for (const h of hits) {
-    const g = map.get(h.noteId) ?? { noteId: h.noteId, title: h.title, score: h.score, hits: [] };
+    const g = map.get(h.noteId) ?? { noteId: h.noteId, title: h.title, score: h.score, matchedBy: [], hits: [] };
+    for (const m of h.matchedBy ?? []) if (!g.matchedBy.includes(m)) g.matchedBy.push(m);
     g.hits.push(h);
     g.score = Math.max(g.score, h.score);
     map.set(h.noteId, g);
@@ -111,7 +112,13 @@ export default function SearchPage() {
               <Link to={`/notes/${g.noteId}`} className="flex items-center gap-2 border-b px-4 py-2.5 hover:bg-muted/40">
                 <FileText className="size-4 text-muted-foreground" />
                 <span className="truncate font-medium">{g.title || "Untitled"}</span>
-                <span className="ml-auto shrink-0 font-mono text-[11px] text-muted-foreground">{g.score.toFixed(2)}</span>
+                <span className="ml-auto flex shrink-0 gap-1">
+                  {g.matchedBy.map((m) => (
+                    <span key={m} className="rounded-full border px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-muted-foreground" title={m === "semantic" ? "Found by meaning (embeddings)" : "Found by the words themselves"}>
+                      {m === "semantic" ? "meaning" : "text"}
+                    </span>
+                  ))}
+                </span>
               </Link>
               <ul className="divide-y">
                 {g.hits.map((h, i) => (

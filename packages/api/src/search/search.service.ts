@@ -13,7 +13,12 @@ export interface SearchHit {
   title: string;
   blockId: string | null;
   snippet: string;
+  /** Relative to the best hit (1); kept for the web. Models get `rank` and `matchedBy`. */
   score: number;
+  /** 1-based position in the fused ranking. */
+  rank: number;
+  /** Which legs found this chunk: a hit from both is far stronger than from one. */
+  matchedBy: ("fulltext" | "semantic")[];
   /** Provenance of the note's last write (OAuth client id, `pat:<id>` or `web`). */
   writtenBy: string;
 }
@@ -64,12 +69,17 @@ export class SearchService {
     // Prefer the FTS snippet (highlighted) when a chunk appears in both legs.
     for (const row of fts) byChunk.set(row.chunk_id, row);
 
+    const inFts = new Set(fts.map((r) => r.chunk_id));
+    const inVec = new Set(vec.map((r) => r.chunk_id));
     const merged = rrfMerge([fts.map((r) => r.chunk_id), vec.map((r) => r.chunk_id)]);
     const hits: SearchHit[] = merged.map(({ key, score }) => {
       const row = byChunk.get(key)!;
-      return { noteId: row.note_id, title: row.title, blockId: row.block_id, snippet: row.snippet, score, writtenBy: row.written_by };
+      const matchedBy: SearchHit["matchedBy"] = [];
+      if (inFts.has(key)) matchedBy.push("fulltext");
+      if (inVec.has(key)) matchedBy.push("semantic");
+      return { noteId: row.note_id, title: row.title, blockId: row.block_id, snippet: row.snippet, score, rank: 0, matchedBy, writtenBy: row.written_by };
     });
-    return normalizeScores(capPerGroup(hits, (h) => h.noteId, 2).slice(0, limit));
+    return normalizeScores(capPerGroup(hits, (h) => h.noteId, 2).slice(0, limit)).map((h, i) => ({ ...h, rank: i + 1 }));
   }
 
   private async fulltext(q: string, spaceIds: string[], limit: number): Promise<Row[]> {
