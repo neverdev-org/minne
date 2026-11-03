@@ -193,11 +193,14 @@ export function useDeleteNote() {
 export function useMoveNote(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { parentId: string | null; position?: number }) => api.notes.move(id, body),
-    onSuccess: (note, _vars) => {
+    mutationFn: (body: { parentId: string | null; position?: number; spaceId?: string }) => api.notes.move(id, body),
+    onSuccess: (note, vars) => {
       qc.setQueryData(keys.note(id), note);
       invalidateNoteLists(qc, note.spaceId);
-      qc.invalidateQueries({ queryKey: ["note"] });
+      if (vars.spaceId) {
+        // Cross-space move: invalidate everything so both source and target space lists refresh.
+        qc.invalidateQueries({ queryKey: ["note"] });
+      }
     },
   });
 }

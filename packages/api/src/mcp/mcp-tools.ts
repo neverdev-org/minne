@@ -79,7 +79,8 @@ const PatchNoteInput = z.object({
 
 const MoveNoteInput = z.object({
   note_id: z.string().uuid(),
-  parent: optional(z.string()).describe("Parent note id or title path; null/omitted moves the note to the top level"),
+  space: optional(z.string()).describe("Space id, slug or name to move the note into; omit for within-space moves"),
+  parent: optional(z.string()).describe("Parent note id or title path in the target space; null/omitted moves the note to the top level"),
   position: optional(z.number().int().min(0)).describe("Index among siblings (default: last)"),
 });
 
@@ -388,21 +389,32 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser): McpServer {
     {
       title: "Move a note",
       description:
-        "Moves a note under another page (parent = note id or title path) or to the top level (parent omitted), optionally at a sibling position. Content is untouched. Fails on cycles or cross-space moves.",
+        "Moves a note (and its children) under another page (parent = note id or title path) or to the top level (parent omitted), optionally to another space (space = id, slug, or name). Content, version history, threads, and search index are preserved. The caller needs edit rights in both source and target spaces. Fails on cycles, cross-space parent references, or missing permission. Returns the moved note ids, collisions (same title as a sibling in the target), and warnings (incoming links from the source space).",
       inputSchema: MoveNoteInput,
       annotations: WRITE_IDEMPOTENT,
     },
     async (args: z.infer<typeof MoveNoteInput>) => {
       const note = await deps.notesService.requireNote(args.note_id, user, true);
-      const parent = args.parent ? await deps.notesService.resolveParentRef(note.spaceId, args.parent) : null;
-      const dto = await deps.notesService.move(note.id, user, { parentId: parent?.id ?? null, position: args.position ?? null });
+      const targetSpace = args.space ? await deps.spacesService.resolve(user.id, args.space) : null;
+      const resolveSpace = targetSpace?.id ?? note.spaceId;
+      const parent = args.parent ? await deps.notesService.resolveParentRef(resolveSpace, args.parent) : null;
+      const result = await deps.notesService.move(note.id, user, {
+        parentId: parent?.id ?? null,
+        position: args.position ?? null,
+        targetSpaceId: targetSpace?.id,
+      });
       return textAndJson({
-        note_id: dto.id,
-        title: dto.title,
-        parent_id: dto.parentId,
-        position: dto.position,
-        breadcrumbs: dto.breadcrumbs,
-        url: noteUrl(dto.id),
+        note_id: result.note.id,
+        title: result.note.title,
+        parent_id: result.note.parentId,
+        position: result.note.position,
+        breadcrumbs: result.note.breadcrumbs,
+        moved: result.moved,
+        from_space: result.fromSpace,
+        to_space: result.toSpace,
+        collisions: result.collisions.map((c) => ({ title: c.title, sibling_id: c.siblingId })),
+        warnings: result.warnings,
+        url: noteUrl(result.note.id),
       });
     }
   );

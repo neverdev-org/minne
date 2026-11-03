@@ -61,6 +61,15 @@ export interface NoteTreeNode {
   children: NoteTreeNode[];
 }
 
+export interface MoveResult {
+  note: NoteDto;
+  moved: string[];
+  fromSpace: string;
+  toSpace: string;
+  collisions: { title: string; siblingId: string }[];
+  warnings: string[];
+}
+
 export interface NoteVersionDto {
   id: string;
   noteId: string;
@@ -244,10 +253,21 @@ export class NotesService {
   async move(
     noteId: string,
     user: AuthUser,
-    input: { parentId: string | null; position?: number | null }
-  ): Promise<NoteDto> {
+    input: { parentId: string | null; position?: number | null; targetSpaceId?: string | null }
+  ): Promise<MoveResult> {
     const note = await this.requireNote(noteId, user, true);
-    const parent = input.parentId ? await this.requireParent(note.spaceId, input.parentId) : null;
+    const targetSpaceId = input.targetSpaceId ?? note.spaceId;
+    const crossSpace = targetSpaceId !== note.spaceId;
+
+    // Resolve target space and parent in it.
+    let targetSpaceIdResolved = note.spaceId;
+    if (crossSpace) {
+      const targetSpace = await this.spacesService.assertAccess(targetSpaceId, user.id, true);
+      targetSpaceIdResolved = targetSpace.id;
+    }
+    const parent = input.parentId
+      ? await this.requireParent(targetSpaceIdResolved, input.parentId)
+      : null;
     if (parent) {
       if (parent.id === note.id) throw new BadRequestException("A note cannot be its own parent");
       const ancestors = await this.ancestorIds(parent.id);
@@ -256,9 +276,76 @@ export class NotesService {
       }
     }
 
+    // Gather the whole subtree that moves with the note.
+    const subtreeIds = await this.descendantIds(note.id);
+    const moved = [note.id, ...subtreeIds];
+
+    // Collisions: moved notes whose title matches a sibling already in the target (under the same parent).
+    let collisions: { title: string; siblingId: string }[] = [];
+    if (moved.length) {
+      const movedTitles = await this.notes.findAll({
+        where: { id: { [Op.in]: moved } },
+        attributes: ["id", "title"],
+      });
+      const titles = [...new Set(movedTitles.map((n) => n.title.toLowerCase()))];
+      if (titles.length) {
+        const siblings = await this.notes.findAll({
+          where: {
+            spaceId: targetSpaceIdResolved,
+            parentId: parent ? parent.id : null,
+            id: { [Op.notIn]: moved },
+          },
+          attributes: ["id", "title"],
+        });
+        const seen = new Set<string>();
+        for (const s of siblings) {
+          const key = s.title.toLowerCase();
+          if (titles.includes(key) && !seen.has(s.id)) {
+            seen.add(s.id);
+            collisions.push({ title: s.title, siblingId: s.id });
+          }
+        }
+      }
+    }
+
+    // Incoming links from the source space for warnings.
+    let warnings: string[] = [];
+    if (crossSpace && moved.length) {
+      const incoming = await this.sequelize.query(
+        `SELECT count(*)::int AS cnt FROM note_links l
+         JOIN notes f ON f.id = l.from_note_id
+         WHERE l.to_note_id IN (:ids) AND f.space_id = :sourceSpace AND f.id NOT IN (:ids)`,
+        { type: QueryTypes.SELECT, replacements: { ids: moved, sourceSpace: note.spaceId } }
+      ) as { cnt: number }[];
+      const count = incoming[0]?.cnt ?? 0;
+      if (count > 0) {
+        // TODO(wikilinks-spaces): when wikilinks ship, prefix incoming links with the space name
+        warnings.push(
+          `${count} incoming link(s) from notes in the source space still point to the moved notes; wikilinks may become ambiguous across spaces.`
+        );
+      }
+    }
+
     await this.sequelize.transaction(async (transaction) => {
+      if (crossSpace) {
+        // Update spaceId for the entire subtree.
+        await this.notes.update(
+          { spaceId: targetSpaceIdResolved },
+          { where: { id: { [Op.in]: moved } }, transaction, silent: true }
+        );
+        // Re-index wikilinks for moved notes in the new space.
+        for (const id of moved) {
+          const n = await this.notes.findByPk(id, { transaction });
+          if (n) {
+            const parsed = parseNote(n.markdown);
+            await this.index(n, parsed, transaction);
+          }
+        }
+      }
+
+      // Reposition siblings in the target space under the new parent.
       const siblings = await this.notes.findAll({
-        where: { spaceId: note.spaceId, parentId: parent ? parent.id : null, id: { [Op.ne]: note.id } },
+        where: { spaceId: targetSpaceIdResolved, parentId: parent ? parent.id : null, id: { [Op.ne]: note.id } },
         attributes: ["id", "position"],
         order: [
           ["position", "ASC"],
@@ -276,7 +363,30 @@ export class NotesService {
         );
       }
     });
-    return this.get(noteId, user);
+
+    // Enqueue embedding refresh for moved notes (no re-embedding needed, but harmless).
+    for (const id of moved) this.embeddingQueue.enqueue(id);
+
+    const dto = await this.get(noteId, user);
+    return {
+      note: dto,
+      moved,
+      fromSpace: note.spaceId,
+      toSpace: targetSpaceIdResolved,
+      collisions,
+      warnings,
+    };
+  }
+
+  /** Collect all descendant ids of a note (breadth-first, cycle-safe). */
+  private async descendantIds(noteId: string): Promise<string[]> {
+    return collectDescendantIds(noteId, async (id) => {
+      const children = await this.notes.findAll({
+        where: { parentId: id },
+        attributes: ["id"],
+      });
+      return children.map((c) => c.id);
+    });
   }
 
   /** Children are re-parented to the deleted note's parent; everything else cascades. */
@@ -635,6 +745,31 @@ export function reconstructBase(head: string, diffText: string): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * BFS over a tree using a callback to get children; returns all non-root ids
+ * reachable from rootId, excluding rootId itself. Cycle-safe.
+ */
+export async function collectDescendantIds(
+  rootId: string,
+  getChildren: (id: string) => Promise<string[]>
+): Promise<string[]> {
+  const result: string[] = [];
+  const queue = [rootId];
+  const seen = new Set<string>([rootId]);
+  while (queue.length) {
+    const current = queue.shift()!;
+    const children = await getChildren(current);
+    for (const c of children) {
+      if (!seen.has(c)) {
+        seen.add(c);
+        result.push(c);
+        queue.push(c);
+      }
+    }
+  }
+  return result;
 }
 
 export function buildTree(
