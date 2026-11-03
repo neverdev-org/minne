@@ -1,6 +1,10 @@
 import type { PatchOp } from "@/lib/blocks";
 import type {
+  AdminUser,
   ApiToken,
+  CreatedInvite,
+  Invite,
+  PublicInvite,
   CreatedToken,
   Identity,
   Note,
@@ -198,6 +202,20 @@ export const api = {
     list: () => request<unknown>("GET", "/tokens").then((r) => asList<ApiToken>(r)),
     create: (name: string) => request<CreatedToken>("POST", "/tokens", { name }),
     revoke: (id: string) => request<void>("DELETE", `/tokens/${id}`),
+  },
+
+  invites: {
+    list: () => request<unknown>("GET", "/invites").then((r) => asList<Invite>(r)),
+    create: (body: { note?: string; email?: string; expiresInDays?: number; maxUses?: number }) =>
+      request<CreatedInvite>("POST", "/invites", body),
+    revoke: (id: string) => request<Invite>("POST", `/invites/${id}/revoke`),
+    lookup: (token: string) => request<PublicInvite>("GET", `/invites/lookup/${encodeURIComponent(token)}`),
+  },
+
+  users: {
+    list: () => request<unknown>("GET", "/users").then((r) => asList<AdminUser>(r)),
+    disable: (id: string) => request<AdminUser>("POST", `/users/${id}/disable`),
+    enable: (id: string) => request<AdminUser>("POST", `/users/${id}/enable`),
   },
 
   oauth: {

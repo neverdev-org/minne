@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { ChevronRight, Clock, FileText, Folder, Link2, LogOut, MessageSquare, Moon, Plus, Search, Settings, Sun, Laptop, UserRound } from "lucide-react";
+import { ChevronRight, Clock, FileText, Folder, Link2, LogOut, MessageSquare, Moon, Plus, Search, Settings, Sun, Laptop, Ticket, UserRound, Users } from "lucide-react";
 import { useCreateSpace, useLogout, useMe, useSpaceTree, useSpaces } from "@/api/hooks";
 import type { NoteTreeNode, Space } from "@/api/types";
 import { cn, isMac } from "@/lib/utils";
@@ -92,6 +92,16 @@ export function Sidebar({ onNavigate, onOpenPalette }: { onNavigate?: () => void
           <NavLink to="/settings/connect" className={navItem} onClick={onNavigate}>
             <Link2 className="size-4" /> Connect a client
           </NavLink>
+          {me?.isAdmin && (
+            <>
+              <NavLink to="/settings/invites" className={navItem} onClick={onNavigate}>
+                <Ticket className="size-4" /> Invites
+              </NavLink>
+              <NavLink to="/settings/users" className={navItem} onClick={onNavigate}>
+                <Users className="size-4" /> Users
+              </NavLink>
+            </>
+          )}
         </nav>
         <div className="mt-2 flex items-center justify-between gap-2 px-1 pt-1">
           <div className="min-w-0 truncate text-xs text-muted-foreground" title={me?.username}>
