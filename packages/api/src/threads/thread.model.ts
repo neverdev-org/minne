@@ -37,6 +37,10 @@ export class Thread extends Model {
   @Column({ type: DataType.DATE, allowNull: false, defaultValue: DataType.NOW })
   declare lastWriteAt: Date;
 
+  /** First time a caller addressed this thread explicitly; see thread-window.ts. */
+  @Column({ type: DataType.DATE, allowNull: true })
+  declare claimedAt: Date | null;
+
   @CreatedAt
   declare createdAt: Date;
 

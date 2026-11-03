@@ -154,9 +154,12 @@ cycles). `position` orders siblings (append at the end by default). `read_note` 
 Provenance: `client_id` comes from the authenticated API token (OAuth client id, or the PAT name for
 `pat` tokens), never from the MCP `clientInfo`. Every user gets a default space ("Notes") on first sign-in.
 
-Threads: writes take optional `thread`. Without one, reuse the caller's most recent thread with
-`last_write_at` within 30 minutes (same user + client), else create one. Returned payloads always
-include `thread_id` and, when newly created, `thread_hint: "Pass thread=<id> on later calls"`.
+Threads: writes take optional `thread`. Passing one *claims* the thread (`threads.claimed_at`).
+Without one, reuse the caller's most recent **unclaimed** thread with `last_write_at` within 30
+minutes (same user + client), else create one; so two chats on the same client cannot merge once
+one of them carries its id, while chats that never pass an id still group. Every write payload
+includes `thread_id` and `thread_hint: "Pass thread=<id> on later calls"`. Search scores are
+relative (best hit = 1).
 
 ## REST API (prefix `/api`, cookie or bearer auth; everything scoped to the current user)
 

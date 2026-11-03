@@ -10,6 +10,21 @@ export function withinReuseWindow(lastWriteAt: Date, now: Date = new Date(), win
 }
 
 /**
+ * May a write *without* `thread` join this thread? Only if it is recent and nobody
+ * has claimed it: a thread becomes claimed the first time a call names it with
+ * `thread=<id>`. A conversation that carries its id has shown it does not need the
+ * fallback, and letting another chat from the same client fall into it is how two
+ * conversations end up merged. Conversations that never pass an id still group.
+ */
+export function canJoinImplicitly(
+  thread: { lastWriteAt: Date; claimedAt: Date | null },
+  now: Date = new Date(),
+  windowMs = THREAD_REUSE_WINDOW_MS
+): boolean {
+  return thread.claimedAt === null && withinReuseWindow(thread.lastWriteAt, now, windowMs);
+}
+
+/**
  * Unnamed threads get a title from the notes they touched, in order of first
  * touch: "A", "A, B", "A, B +2".
  */

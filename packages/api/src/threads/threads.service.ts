@@ -5,7 +5,7 @@ import type { AuthUser } from "../auth/auth-user";
 import { SpacesService } from "../spaces/spaces.service";
 import { Thread } from "./thread.model";
 import { ThreadAction, ThreadNote } from "./thread-note.model";
-import { deriveThreadTitle, withinReuseWindow } from "./thread-window";
+import { canJoinImplicitly, deriveThreadTitle } from "./thread-window";
 
 export interface ThreadNoteRef {
   id: string;
@@ -54,9 +54,10 @@ export class ThreadsService {
   ) {}
 
   /**
-   * Thread rules (CLAUDE.md): an explicit `thread` must belong to the caller;
-   * without one, reuse the caller's most recent thread for the same client when
-   * its last write is within 30 minutes, else start a new one in `spaceId`.
+   * Thread rules (CLAUDE.md): an explicit `thread` must belong to the caller and
+   * claims the thread; without one, reuse the caller's most recent *unclaimed*
+   * thread for the same client when its last write is within 30 minutes, else
+   * start a new one in `spaceId`. See `canJoinImplicitly` for why.
    */
   async resolve(
     user: AuthUser,
@@ -67,14 +68,15 @@ export class ThreadsService {
     if (threadId) {
       const thread = await this.threads.findOne({ where: { id: threadId, userId: user.id }, transaction });
       if (!thread) throw new NotFoundException(`Thread ${threadId} not found`);
+      if (!thread.claimedAt) await thread.update({ claimedAt: new Date() }, { transaction });
       return { thread, created: false };
     }
     const latest = await this.threads.findOne({
-      where: { userId: user.id, clientId: user.clientId },
+      where: { userId: user.id, clientId: user.clientId, claimedAt: null },
       order: [["lastWriteAt", "DESC"]],
       transaction,
     });
-    if (latest && withinReuseWindow(latest.lastWriteAt)) {
+    if (latest && canJoinImplicitly(latest)) {
       return { thread: latest, created: false };
     }
     // Inside the caller's transaction when given: a write that fails afterwards must not
