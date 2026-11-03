@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { Github, KeyRound, RefreshCw } from "lucide-react";
 import { keys, signInUrl, useSignInProviders } from "@/api/hooks";
+import { Mark } from "@/components/Mark";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -33,11 +34,11 @@ export default function SignInPage({ returnTo: returnToProp }: { returnTo?: stri
   const devOnly = providers.data?.dev && list.length === 0;
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
+    <div className="flex min-h-app items-center justify-center px-4">
       <Card className="w-full max-w-md">
         <CardContent className="py-8">
           <div className="flex items-center gap-2">
-            <span className="inline-flex size-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">M</span>
+            <Mark className="size-10 shrink-0" />
             <span className="text-lg font-semibold tracking-tight">Minne</span>
           </div>
           <h1 className="mt-5 text-xl font-semibold tracking-tight">Sign in</h1>

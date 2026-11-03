@@ -5,6 +5,7 @@ import { useCreateSpace, useLogout, useMe, useSpaceTree, useSpaces } from "@/api
 import type { NoteTreeNode, Space } from "@/api/types";
 import { cn, isMac } from "@/lib/utils";
 import { useTheme } from "@/lib/theme";
+import { Mark } from "@/components/Mark";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -41,7 +42,7 @@ export function Sidebar({
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between px-3 pb-2 pt-4">
         <NavLink to="/" onClick={onNavigate} className="flex items-center gap-2 px-2 text-base font-semibold tracking-tight">
-          <span className="inline-flex size-6 items-center justify-center rounded-md bg-primary text-[11px] font-bold text-primary-foreground">M</span>
+          <Mark className="size-6 shrink-0" />
           Minne
         </NavLink>
         {onCollapse && (
