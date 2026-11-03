@@ -43,7 +43,10 @@ review. Read this before the next piece of work; the "Proper login" section is t
   so the issuer is same-origin, which is what makes it work through a port forward. Users
   `jon@example.org` (allowed with `ALLOWED_USERS=oidc:jon@example.org`; Dex sends no
   `preferred_username`) and `eve@example.org` (not), password `password`. Matrix Authentication
-  Service gives `preferred_username` = localpart, so there `oidc:<localpart>` works too. The API
+  Service gives `preferred_username` = localpart, so there `oidc:<localpart>` works too. MAS's
+  policy engine rejects an authorization request carrying any scope beyond `openid` and
+  `email` with its "Request denied" page, hence the `OIDC_SCOPES` default of `openid email`;
+  `profile` is only for other issuers. The API
   logs the claim names it received at debug level.
 - `users` has `is_admin` but nothing reads it yet beyond `GET /api/auth/me`.
 
@@ -59,13 +62,19 @@ review. Read this before the next piece of work; the "Proper login" section is t
 
 ## API details worth knowing
 
+- Migrations run inside a transaction each (Postgres DDL is transactional), so a failed or
+  killed run leaves nothing half-applied and simply reruns. sequelize-cli itself does not do
+  this; every statement in a migration must pass `{ transaction }`.
 - Versions: `note_versions.base_version` was added. Consecutive writes from the same thread within
   10 minutes merge into one row; the base text is rebuilt by reverse-applying the stored diff.
 - Chunk re-index keeps rows whose text is unchanged, so their embeddings survive patches.
 - Embeddings: `chunk_embeddings` is keyed by (chunk, model). `EMBED_DIMENSIONS` is a hint; the
   column is retyped (index dropped and rebuilt, rows of other sizes deleted) on boot and again if
   the model's first vector has a different size. The `dimensions` request parameter is only sent
-  to `text-embedding-3*` models.
+  to `text-embedding-3*` models. HNSW on `vector` stops at 2000 dimensions, so from 2001 to
+  4000 the index is an expression index over `halfvec` and the search `ORDER BY` uses the same
+  cast (`embeddings/vector-index.ts`; the create-table migration mirrors it); above 4000 there
+  is no index. 2560-dim models (Qwen3-Embedding-4B) hit this on the first production deploy.
 - `.env` loading in `main.ts` fills variables that are missing **or empty** in the process
   environment. Hosted workspaces often export `OPENAI_API_KEY=""`, and plain dotenv would have
   treated that as set.
@@ -75,6 +84,9 @@ review. Read this before the next piece of work; the "Proper login" section is t
   SDK's plain `isError` text without `structuredContent`. OAuth-issued tokens last 30 days, no
   refresh tokens.
 - Threads list/detail return `notes[].actions[]`; the frontend flattens that into the timeline.
+- MCP is stateless (fresh server per request) but still issues an `Mcp-Session-Id` at `initialize`
+  (`mcp/mcp-session.ts`); its hash is `threads.session_key`, the key for implicit grouping. The SDK's
+  stateless transport ignores the header, so an unknown id is just a new conversation.
 
 ## Frontend details
 

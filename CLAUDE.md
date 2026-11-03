@@ -86,7 +86,7 @@ Components and props (zod schemas live in `packages/core/src/schemas.ts`, the gu
 | decision | yaml | `question`, `options[{id?, label, note?}]`, `chosen?` (option id, else label match), `rationale?` |
 | timeline | yaml | `items[{date?, title, body?, status?: done\|current\|upcoming}]` |
 | cards | yaml | `columns?: 2\|3`, `items[{title, body?, tone?}]` |
-| stats | yaml | `items[{label, value, delta?, tone?}]` |
+| stats | yaml | `items[{label, value, delta?, tone?: good\|bad\|neutral}]` (success/positive/negative accepted as aliases; callout tones still valid) |
 | chart | yaml | `type: bar\|line\|area\|pie`, `x: string[]`, `series[{name, data: number[]}]`, `title?` |
 | columns | nested | `count?: 2\|3`; body = markdown containing blocks |
 
@@ -154,9 +154,14 @@ cycles). `position` orders siblings (append at the end by default). `read_note` 
 Provenance: `client_id` comes from the authenticated API token (OAuth client id, or the PAT name for
 `pat` tokens), never from the MCP `clientInfo`. Every user gets a default space ("Notes") on first sign-in.
 
-Threads: writes take optional `thread`. Without one, reuse the caller's most recent thread with
-`last_write_at` within 30 minutes (same user + client), else create one. Returned payloads always
-include `thread_id` and, when newly created, `thread_hint: "Pass thread=<id> on later calls"`.
+Threads: writes take optional `thread`. Passing one *claims* the thread (`threads.claimed_at`).
+Without one, reuse the caller's most recent **unclaimed** thread from the same user, client **and
+MCP session** (`threads.session_key`: the API issues an `Mcp-Session-Id` at `initialize`, hashed)
+with `last_write_at` within 30 minutes, else create one. So concurrent chats never merge, and a
+chat that never passes an id still groups its own writes. Every write payload includes `thread_id`
+and `thread_hint`. A note can be moved between threads (`POST /threads/:id/notes/:noteId/move`,
+also from the thread page). Search hits carry `rank` and `matched_by` (fulltext | semantic) for
+models; the relative `score` is only for the web.
 
 ## REST API (prefix `/api`, cookie or bearer auth; everything scoped to the current user)
 
@@ -179,9 +184,10 @@ PATCH  /notes/:id { version, ops: PatchOp[] } → Note   (409 { error, version, 
 PUT    /notes/:id { version, markdown, title? } → Note (whole-text save from the web editor; 409 when stale)
 DELETE /notes/:id
 GET    /notes/:id/versions                   → NoteVersion[]
-GET    /search?q=&space=&limit=              → SearchHit[] { noteId, title, blockId, snippet, score }
+GET    /search?q=&space=&limit=              → SearchHit[] { noteId, title, blockId, snippet, score, rank, matchedBy[] }
 GET    /threads?space=&limit=&cursor=        → Thread[] (with note summaries)
 GET    /threads/:id                          → Thread + notes + actions
+POST   /threads/:id/notes/:noteId/move { toThreadId: string|null } → { sourceDeleted, thread, target }   (null = remove from thread)
 GET    /recent?space=                        → { threads: Thread[], notes: NoteSummary[] }
 GET    /tokens  POST /tokens { name } → { token: {...}, plaintext }  DELETE /tokens/:id
 POST   /notes/:id/shares { oneTime?, expiresInHours? } → { url, ... }   GET /notes/:id/shares   DELETE /shares/:id

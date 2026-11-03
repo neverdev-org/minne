@@ -143,7 +143,10 @@ export interface SearchHit {
   title: string | null;
   blockId: string | null;
   snippet: string;
+  /** Relative to the best hit (1). */
   score: number;
+  rank: number;
+  matchedBy: ("fulltext" | "semantic")[];
 }
 
 export interface RecentPayload {

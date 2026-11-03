@@ -63,7 +63,7 @@ export interface StatItem {
   label: string;
   value: string | number;
   delta?: string | number;
-  tone?: Tone | "positive" | "negative" | "neutral";
+  tone?: Tone | "good" | "bad" | "neutral" | "positive" | "negative";
 }
 export interface StatsProps {
   items?: StatItem[];

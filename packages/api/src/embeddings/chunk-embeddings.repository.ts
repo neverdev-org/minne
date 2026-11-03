@@ -1,4 +1,5 @@
-import { Injectable } from "@nestjs/common";
+import { HNSW_INDEX_NAME, hnswIndexSql } from "./vector-index";
+import { Injectable, Logger } from "@nestjs/common";
 import { InjectConnection } from "@nestjs/sequelize";
 import { QueryTypes, Sequelize } from "sequelize";
 
@@ -14,6 +15,7 @@ export function toVectorLiteral(embedding: number[]): string {
  */
 @Injectable()
 export class ChunkEmbeddingsRepository {
+  private readonly logger = new Logger(ChunkEmbeddingsRepository.name);
   constructor(@InjectConnection() private readonly sequelize: Sequelize) {}
 
   async upsertMany(model: string, rows: { chunkId: string; embedding: number[] }[]): Promise<void> {
@@ -71,7 +73,7 @@ export class ChunkEmbeddingsRepository {
     const current = await this.columnDimensions();
     if (current === dims) return false;
     await this.sequelize.transaction(async (transaction) => {
-      await this.sequelize.query(`DROP INDEX IF EXISTS chunk_embeddings_hnsw_idx`, { transaction });
+      await this.sequelize.query(`DROP INDEX IF EXISTS ${HNSW_INDEX_NAME}`, { transaction });
       await this.sequelize.query(`DELETE FROM chunk_embeddings WHERE dimensions <> :dims`, {
         replacements: { dims },
         transaction,
@@ -79,10 +81,14 @@ export class ChunkEmbeddingsRepository {
       await this.sequelize.query(`ALTER TABLE chunk_embeddings ALTER COLUMN embedding TYPE vector(${Number(dims)})`, {
         transaction,
       });
-      await this.sequelize.query(
-        `CREATE INDEX chunk_embeddings_hnsw_idx ON chunk_embeddings USING hnsw (embedding vector_cosine_ops)`,
-        { transaction }
-      );
+      // Above 2000 dims this is a halfvec expression index; above 4000 pgvector has no
+      // HNSW at all and search runs a sequential scan (see vector-index.ts).
+      const index = hnswIndexSql(dims);
+      if (index) {
+        await this.sequelize.query(index, { transaction });
+      } else {
+        this.logger.warn(`No HNSW index for vector(${dims}): pgvector indexes at most 4000 dimensions; search will scan`);
+      }
     });
     return true;
   }

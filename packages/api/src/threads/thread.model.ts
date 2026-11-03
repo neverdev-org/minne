@@ -37,6 +37,14 @@ export class Thread extends Model {
   @Column({ type: DataType.DATE, allowNull: false, defaultValue: DataType.NOW })
   declare lastWriteAt: Date;
 
+  /** MCP session the thread started in (hashed); implicit writes only join within a session. */
+  @Column({ type: DataType.STRING(64), allowNull: true })
+  declare sessionKey: string | null;
+
+  /** First time a caller addressed this thread explicitly; see thread-window.ts. */
+  @Column({ type: DataType.DATE, allowNull: true })
+  declare claimedAt: Date | null;
+
   @CreatedAt
   declare createdAt: Date;
 

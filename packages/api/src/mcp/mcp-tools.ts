@@ -1,5 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
-import { HttpException } from "@nestjs/common";
+import { HttpException, Logger } from "@nestjs/common";
 import { z } from "zod";
 import type { AuthUser } from "../auth/auth-user";
 import type { NotesService, WriteResult } from "../notes/notes.service";
@@ -121,6 +121,8 @@ function errorResult(payload: Record<string, unknown>, text?: string): ToolResul
  * Map thrown errors to an `isError` result. Nest HttpExceptions (404/403/400/409)
  * carry messages a model can act on; anything else is an opaque internal error.
  */
+const logger = new Logger("McpTools");
+
 function toToolResult(err: unknown): ToolResult {
   if (err instanceof HttpException) {
     const body = err.getResponse();
@@ -130,7 +132,10 @@ function toToolResult(err: unknown): ToolResult {
         : { error: err.message };
     return errorResult(payload);
   }
-  return errorResult({ error: "Internal error" });
+  // Anything else is a bug or an infrastructure failure: log the stack so the server
+  // log explains it, and give the model a code plus the message so it can report it.
+  logger.error(`Tool call failed: ${err instanceof Error ? err.stack ?? err.message : String(err)}`);
+  return errorResult({ error: "internal_error", message: err instanceof Error ? err.message : String(err) });
 }
 
 function invalidInput(error: z.ZodError): ToolResult {
@@ -142,8 +147,8 @@ export function serverInstructions(): string {
     COMPONENT_GUIDE_SUMMARY,
     "",
     "Threads: every write (create_note, patch_note) returns thread_id. Pass thread=<id> on later calls in the same " +
-      "conversation so the notes you touch are grouped; without it, writes within 30 minutes from the same client are " +
-      "grouped automatically. save_thread optionally adds a title and summary.",
+      "conversation so the notes you touch are grouped; without it, writes from this MCP session within 30 minutes are " +
+      "grouped automatically (never across sessions). save_thread optionally adds a title and summary.",
     "",
     "Reading: read_note returns an outline by default; use mode=full (paginated) or block_ids for raw blocks. " +
       "Patches target block ids from the outline. Always patch with the version you last read.",
@@ -176,7 +181,8 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser): McpServer {
     block_ids: blockIdMap(result.parsed.blocks),
     errors: result.parsed.errors.map((e) => ({ block_id: e.blockId, message: e.message })),
     thread_id: result.thread.thread.id,
-    ...(result.thread.created ? { thread_hint: THREAD_HINT(result.thread.thread.id) } : {}),
+    // Repeated on every write, not only the first: models drop the id otherwise.
+    thread_hint: THREAD_HINT(result.thread.thread.id),
     url: noteUrl(result.note.id),
   });
 
@@ -204,7 +210,7 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser): McpServer {
     {
       title: "Search notes",
       description:
-        "Read-only. Hybrid full-text + semantic search over the user's notes. Returns note_id, title, block_id, a snippet and a score per hit; use read_note for the note itself.",
+        "Read-only. Hybrid full-text + semantic search over the user's notes. Returns ranked hits with note_id, title, block_id, a snippet and matched_by (fulltext, semantic, or both: a hit found by both legs is much stronger than one found by a single leg; a low-ranked single-leg hit is probably noise); use read_note for the note itself.",
       inputSchema: SearchInput,
       annotations: READ_ONLY,
     },
@@ -217,7 +223,8 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser): McpServer {
           note_id: h.noteId,
           title: h.title,
           block_id: h.blockId,
-          score: Number(h.score.toFixed(5)),
+          rank: h.rank,
+          matched_by: h.matchedBy,
           snippet: wrapNoteContent(h.noteId, h.writtenBy, h.snippet),
           url: noteUrl(h.noteId),
         })),
@@ -227,7 +234,7 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser): McpServer {
         hits.length ? DATA_NOTICE : "",
         ...hits.map(
           (h) =>
-            `- note_id=${h.noteId} title="${h.title}" block_id=${h.blockId ?? "-"} score=${h.score.toFixed(4)}\n` +
+            `- #${h.rank} note_id=${h.noteId} title="${h.title}" block_id=${h.blockId ?? "-"} matched_by=${h.matchedBy.join("+")}\n` +
             wrapNoteContent(h.noteId, h.writtenBy, h.snippet)
         ),
       ]

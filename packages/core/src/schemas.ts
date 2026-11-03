@@ -45,6 +45,26 @@ export const ID_PREFIX: Record<ComponentName | "heading", string> = {
 export const TONES = ["info", "tip", "warning", "danger", "note"] as const;
 export const toneSchema = z.enum(TONES);
 
+/**
+ * Stats read as good / bad / neutral rather than info / warning. Models also guess
+ * `success`, `positive` and `negative`; accept those as aliases, and keep the callout
+ * tones working for notes written before this existed.
+ */
+export const STAT_TONES = ["good", "bad", "neutral", ...TONES] as const;
+const STAT_TONE_ALIASES: Record<string, (typeof STAT_TONES)[number]> = {
+  success: "good",
+  positive: "good",
+  up: "good",
+  negative: "bad",
+  failure: "bad",
+  down: "bad",
+  flat: "neutral",
+};
+export const statToneSchema = z.preprocess(
+  (v) => (typeof v === "string" && v in STAT_TONE_ALIASES ? STAT_TONE_ALIASES[v] : v),
+  z.enum(STAT_TONES)
+);
+
 const str = z.string();
 const nonEmpty = z.string().min(1, "must not be empty");
 /** YAML turns unquoted numbers/dates into non-strings; accept scalars and stringify them. */
@@ -136,7 +156,7 @@ export const statsSchema = z
             label: scalarString,
             value: scalarString,
             delta: scalarString.optional(),
-            tone: toneSchema.optional(),
+            tone: statToneSchema.optional(),
           })
           .strict(),
       )

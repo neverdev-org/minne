@@ -1,11 +1,11 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/sequelize";
-import { Op, QueryTypes, Sequelize } from "sequelize";
+import { Op, QueryTypes, Sequelize, Transaction } from "sequelize";
 import type { AuthUser } from "../auth/auth-user";
 import { SpacesService } from "../spaces/spaces.service";
 import { Thread } from "./thread.model";
 import { ThreadAction, ThreadNote } from "./thread-note.model";
-import { deriveThreadTitle, withinReuseWindow } from "./thread-window";
+import { canJoinImplicitly, deriveThreadTitle } from "./thread-window";
 
 export interface ThreadNoteRef {
   id: string;
@@ -54,44 +54,59 @@ export class ThreadsService {
   ) {}
 
   /**
-   * Thread rules (CLAUDE.md): an explicit `thread` must belong to the caller;
-   * without one, reuse the caller's most recent thread for the same client when
-   * its last write is within 30 minutes, else start a new one in `spaceId`.
+   * Thread rules (CLAUDE.md): an explicit `thread` must belong to the caller and
+   * claims the thread; without one, reuse the caller's most recent *unclaimed*
+   * thread from the same client *and the same MCP session* when its last write is
+   * within 30 minutes, else start a new one in `spaceId`. Clients that send no
+   * session id (web, raw HTTP) group by client alone. See `canJoinImplicitly`.
    */
-  async resolve(user: AuthUser, spaceId: string, threadId?: string | null): Promise<ThreadResolution> {
+  async resolve(
+    user: AuthUser,
+    spaceId: string,
+    threadId?: string | null,
+    transaction?: Transaction
+  ): Promise<ThreadResolution> {
     if (threadId) {
-      const thread = await this.threads.findOne({ where: { id: threadId, userId: user.id } });
+      const thread = await this.threads.findOne({ where: { id: threadId, userId: user.id }, transaction });
       if (!thread) throw new NotFoundException(`Thread ${threadId} not found`);
+      if (!thread.claimedAt) await thread.update({ claimedAt: new Date() }, { transaction });
       return { thread, created: false };
     }
     const latest = await this.threads.findOne({
-      where: { userId: user.id, clientId: user.clientId },
+      where: { userId: user.id, clientId: user.clientId, sessionKey: user.sessionKey ?? null, claimedAt: null },
       order: [["lastWriteAt", "DESC"]],
+      transaction,
     });
-    if (latest && withinReuseWindow(latest.lastWriteAt)) {
+    if (latest && canJoinImplicitly(latest)) {
       return { thread: latest, created: false };
     }
-    const thread = await this.threads.create({
-      spaceId,
-      userId: user.id,
-      clientId: user.clientId,
-      clientName: user.clientName,
-      startedAt: new Date(),
-      lastWriteAt: new Date(),
-    });
+    // Inside the caller's transaction when given: a write that fails afterwards must not
+    // leave an empty thread behind.
+    const thread = await this.threads.create(
+      {
+        spaceId,
+        userId: user.id,
+        clientId: user.clientId,
+        clientName: user.clientName,
+        sessionKey: user.sessionKey ?? null,
+        startedAt: new Date(),
+        lastWriteAt: new Date(),
+      },
+      { transaction }
+    );
     return { thread, created: true };
   }
 
   /** Record that a note was touched; writes also move `lastWriteAt`. */
-  async touch(thread: Thread, noteId: string, action: ThreadAction): Promise<void> {
+  async touch(thread: Thread, noteId: string, action: ThreadAction, transaction?: Transaction): Promise<void> {
     const now = new Date();
     await this.sequelize.query(
       `INSERT INTO thread_notes (thread_id, note_id, action, at) VALUES (:threadId, :noteId, :action, :at)
        ON CONFLICT (thread_id, note_id, action) DO UPDATE SET at = EXCLUDED.at`,
-      { replacements: { threadId: thread.id, noteId, action, at: now } }
+      { replacements: { threadId: thread.id, noteId, action, at: now }, transaction }
     );
     if (action !== "read") {
-      await thread.update({ lastWriteAt: now });
+      await thread.update({ lastWriteAt: now }, { transaction });
     }
   }
 
@@ -145,6 +160,53 @@ export class ThreadsService {
     if (Object.keys(changes).length) await thread.update(changes);
     const [dto] = await this.toDtos([thread]);
     return dto;
+  }
+
+  /**
+   * Take a note out of a thread, optionally into another one the caller owns.
+   * Fixes mis-grouped conversations after the fact. A source thread left with no
+   * notes and no title is deleted; the result says so.
+   */
+  async moveNote(
+    user: AuthUser,
+    threadId: string,
+    noteId: string,
+    toThreadId: string | null
+  ): Promise<{ sourceDeleted: boolean; thread: ThreadDto | null; target: ThreadDto | null }> {
+    const source = await this.threads.findOne({ where: { id: threadId, userId: user.id } });
+    if (!source) throw new NotFoundException(`Thread ${threadId} not found`);
+    const target = toThreadId ? await this.threads.findOne({ where: { id: toThreadId, userId: user.id } }) : null;
+    if (toThreadId && !target) throw new NotFoundException(`Thread ${toThreadId} not found`);
+    if (target && target.id === source.id) throw new BadRequestException("Source and target thread are the same");
+
+    const sourceDeleted = await this.sequelize.transaction(async (transaction) => {
+      const rows = await this.threadNotes.findAll({ where: { threadId: source.id, noteId }, transaction });
+      if (rows.length === 0) throw new NotFoundException(`Note ${noteId} is not in thread ${threadId}`);
+      if (target) {
+        for (const row of rows) {
+          await this.sequelize.query(
+            `INSERT INTO thread_notes (thread_id, note_id, action, at) VALUES (:threadId, :noteId, :action, :at)
+             ON CONFLICT (thread_id, note_id, action) DO UPDATE SET at = LEAST(thread_notes.at, EXCLUDED.at)`,
+            { replacements: { threadId: target.id, noteId, action: row.action, at: row.at }, transaction }
+          );
+        }
+        const latestWrite = rows.filter((r) => r.action !== "read").map((r) => r.at.getTime());
+        if (latestWrite.length && Math.max(...latestWrite) > target.lastWriteAt.getTime()) {
+          await target.update({ lastWriteAt: new Date(Math.max(...latestWrite)) }, { transaction });
+        }
+      }
+      await this.threadNotes.destroy({ where: { threadId: source.id, noteId }, transaction });
+      const remaining = await this.threadNotes.count({ where: { threadId: source.id }, transaction });
+      if (remaining === 0 && !source.title) {
+        await source.destroy({ transaction });
+        return true;
+      }
+      return false;
+    });
+
+    const [thread] = sourceDeleted ? [null] : await this.toDtos([source]);
+    const [targetDto] = target ? await this.toDtos([target]) : [null];
+    return { sourceDeleted, thread: thread ?? null, target: targetDto ?? null };
   }
 
   async toDtos(threads: Thread[]): Promise<ThreadDto[]> {

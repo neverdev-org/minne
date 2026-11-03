@@ -276,3 +276,17 @@ test("validateComponent lists failing paths", () => {
   assert.deepEqual(ok, { ok: true, props: { tone: "info" } });
   assert.equal(validateComponent("bogus", {}).ok, false);
 });
+
+test("stats tones: good/bad/neutral plus aliases, callout tones still accepted", () => {
+  const md = "```stats\nitems:\n  - label: a\n    value: 1\n    tone: success\n  - label: b\n    value: 2\n    tone: bad\n  - label: c\n    value: 3\n    tone: tip\n```\n";
+  const note = parseNote(md);
+  const block = note.blocks[0];
+  assert.equal(block.type, "component");
+  if (block.type !== "component") return;
+  assert.equal(block.error, undefined);
+  const items = (block.props as { items: { tone?: string }[] }).items;
+  assert.deepEqual(items.map((i) => i.tone), ["good", "bad", "tip"]);
+  const bad = parseNote("```stats\nitems:\n  - label: a\n    value: 1\n    tone: amazing\n```\n");
+  assert.equal(bad.errors.length, 1);
+  assert.match(bad.errors[0].message, /tone/);
+});

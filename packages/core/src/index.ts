@@ -19,6 +19,8 @@ export {
   COMPONENT_NAMES,
   TEXT_COMPONENTS,
   TONES,
+  STAT_TONES,
+  statToneSchema,
   ID_PREFIX,
   COMPONENT_SCHEMAS,
   isComponentName,

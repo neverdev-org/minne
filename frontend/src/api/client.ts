@@ -173,6 +173,8 @@ export const api = {
     list: (q?: { space?: string; limit?: number; cursor?: string }) =>
       request<unknown>("GET", "/threads", undefined, q).then((r) => asList<Thread>(r)),
     get: (id: string) => request<Thread>("GET", `/threads/${id}`),
+    moveNote: (id: string, noteId: string, toThreadId: string | null) =>
+      request<{ sourceDeleted: boolean }>("POST", `/threads/${id}/notes/${noteId}/move`, { toThreadId }),
   },
 
   recent: (space?: string) =>

@@ -3,8 +3,8 @@ import type { StatItem } from "@/lib/blocks";
 import { cn } from "@/lib/utils";
 
 function deltaSign(delta: string | number | undefined, tone: StatItem["tone"]): -1 | 0 | 1 {
-  if (tone === "positive" || tone === "tip") return 1;
-  if (tone === "negative" || tone === "danger") return -1;
+  if (tone === "good" || tone === "positive" || tone === "tip") return 1;
+  if (tone === "bad" || tone === "negative" || tone === "danger") return -1;
   if (tone === "neutral" || tone === "note") return 0;
   if (delta === undefined || delta === null) return 0;
   const n = typeof delta === "number" ? delta : parseFloat(String(delta).replace(/[^\d.+-]/g, ""));

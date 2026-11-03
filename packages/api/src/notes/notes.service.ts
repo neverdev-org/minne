@@ -119,8 +119,8 @@ export class NotesService {
     const parsed = parseNote(markdown);
     const title = (parsed.title ?? input.title ?? "Untitled").trim() || "Untitled";
 
-    const thread = await this.threadsService.resolve(user, spaceId, input.thread);
-    const note = await this.sequelize.transaction(async (transaction) => {
+    const { note, thread } = await this.sequelize.transaction(async (transaction) => {
+      const thread = await this.threadsService.resolve(user, spaceId, input.thread, transaction);
       const position = await this.nextPosition(spaceId, parentId, transaction);
       const note = await this.notes.create(
         {
@@ -140,9 +140,9 @@ export class NotesService {
       );
       await this.index(note, parsed, transaction);
       await this.recordVersion(note, "", markdown, 0, thread, user, transaction);
-      return note;
+      await this.threadsService.touch(thread.thread, note.id, "created", transaction);
+      return { note, thread };
     });
-    await this.threadsService.touch(thread.thread, note.id, "created");
     this.embeddingQueue.enqueue(note.id);
     return { note, parsed, thread };
   }
@@ -198,9 +198,9 @@ export class NotesService {
     produce: (currentMarkdown: string) => string
   ): Promise<WriteResult> {
     const existing = await this.requireNote(noteId, user, true);
-    const thread = await this.threadsService.resolve(user, existing.spaceId, threadId);
 
     const result = await this.sequelize.transaction(async (transaction) => {
+      const thread = await this.threadsService.resolve(user, existing.spaceId, threadId, transaction);
       const note = await this.notes.findByPk(noteId, { transaction, lock: transaction.LOCK.UPDATE });
       if (!note) throw new NotFoundException(`Note ${noteId} not found`);
       if (note.version !== expectedVersion) {
@@ -224,12 +224,12 @@ export class NotesService {
       );
       await this.index(note, parsed, transaction);
       await this.recordVersion(note, before, markdown, expectedVersion, thread, user, transaction);
-      return { note, parsed };
+      await this.threadsService.touch(thread.thread, noteId, "patched", transaction);
+      return { note, parsed, thread };
     });
 
-    await this.threadsService.touch(thread.thread, noteId, "patched");
     this.embeddingQueue.enqueue(noteId);
-    return { ...result, thread };
+    return result;
   }
 
   stalePayload(note: Note): StaleVersionPayload {

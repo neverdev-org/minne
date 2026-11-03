@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { capPerGroup, rrfMerge } from "./rrf";
+import { capPerGroup, normalizeScores, rrfMerge } from "./rrf";
 
 describe("rrfMerge", () => {
   it("ranks a key found in both lists above single-list keys", () => {
@@ -37,5 +37,16 @@ describe("capPerGroup", () => {
       capPerGroup(hits, (h) => h.note).map((h) => h.id),
       [1, 2, 3, 5]
     );
+  });
+});
+
+describe("normalizeScores", () => {
+  it("scales the top hit to 1 and the rest relative to it", () => {
+    const out = normalizeScores([{ key: "a", score: 0.032 }, { key: "b", score: 0.016 }]);
+    assert.deepEqual(out.map((h) => Number(h.score.toFixed(3))), [1, 0.5]);
+  });
+  it("leaves empty or zero-score lists alone", () => {
+    assert.deepEqual(normalizeScores([]), []);
+    assert.deepEqual(normalizeScores([{ key: "a", score: 0 }]), [{ key: "a", score: 0 }]);
   });
 });

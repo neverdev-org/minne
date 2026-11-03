@@ -2,7 +2,9 @@
 # Node 24+ is required: the CommonJS Nest build loads the ESM @minne/core via require(esm).
 
 # Stage 1: build everything from the workspace root (core → api → frontend).
-FROM node:24-alpine AS builder
+# --platform=$BUILDPLATFORM: the output is plain JavaScript, so compile natively on the
+# build machine even for a cross-platform image; only stage 2 runs under emulation.
+FROM --platform=$BUILDPLATFORM node:24-alpine AS builder
 WORKDIR /app
 
 COPY package.json package-lock.json ./

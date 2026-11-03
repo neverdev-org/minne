@@ -65,7 +65,7 @@ export class ConfigService {
       issuerUrl: this.str("OIDC_ISSUER_URL").trim().replace(/\/+$/, ""),
       clientId: this.str("OIDC_CLIENT_ID").trim(),
       clientSecret: this.str("OIDC_CLIENT_SECRET").trim(),
-      scopes: this.str("OIDC_SCOPES", "openid profile email").trim() || "openid profile email",
+      scopes: this.str("OIDC_SCOPES", "openid email").trim() || "openid email",
       name: this.str("OIDC_NAME", "Matrix").trim() || "Matrix",
     };
   }
@@ -76,6 +76,20 @@ export class ConfigService {
 
   get jwtExpiresIn(): string {
     return this.str("JWT_EXPIRES_IN", "30d");
+  }
+
+  /**
+   * Value for Express's `trust proxy`. Behind a reverse proxy the rate limiter in the
+   * MCP SDK's OAuth router refuses `X-Forwarded-For` unless this is set, and `req.ip`
+   * would be the proxy. Production defaults to one hop (Caddy); dev to none.
+   */
+  get trustProxy(): boolean | number | string {
+    const raw = this.str("TRUST_PROXY").trim();
+    if (!raw) return this.isProduction ? 1 : false;
+    if (raw === "true") return true;
+    if (raw === "false") return false;
+    const n = Number(raw);
+    return Number.isInteger(n) && n >= 0 ? n : raw;
   }
 
   /** Public base URL of this API (may or may not carry a trailing /api). */
