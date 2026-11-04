@@ -100,10 +100,11 @@ the fixed lists (tone, status, type); there is no custom styling.
 `;
 
 function summaryLine(meta: ComponentMeta): string {
-  // Top-level rows only; nested enum values ride along inside the inline object types.
+  // Top-level rows only; nested enum values ride along inside the inline object types. The
+  // hint carries rules the types cannot show (decision.chosen is an option id, stats aliases).
   const rows = documentedRows(meta).filter((r) => r.depth === 0);
   const props = rows.map((r) => `${r.name}${r.required ? "" : "?"}: ${r.type.replaceAll(" | ", "|")}`).join(", ");
-  return `- ${meta.name} (${meta.body}) — ${[props, meta.summary].filter(Boolean).join(" — ")}`;
+  return `- ${meta.name} (${meta.body}) — ${[props, meta.summary, meta.hint].filter(Boolean).join(" — ")}`;
 }
 
 export const COMPONENT_GUIDE_SUMMARY = `Minne stores notes as GFM Markdown with optional component blocks: fenced code blocks whose info

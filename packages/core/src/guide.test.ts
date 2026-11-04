@@ -6,6 +6,7 @@ import {
   COMPONENT_META,
   COMPONENT_NAMES,
   COMPONENT_SCHEMAS,
+  STAT_TONE_ALIASES,
   parseNote,
   propsTable,
   rootProp,
@@ -172,4 +173,22 @@ test("the generated guide covers every component, its props and its examples", (
       assert.ok(COMPONENT_GUIDE.includes(`\`${row.name}\``), `${name}.${row.name} missing from guide`);
     }
   }
+});
+
+test("every stats tone alias is accepted and listed in the guide and the summary", () => {
+  for (const [alias, tone] of Object.entries(STAT_TONE_ALIASES)) {
+    const parsed = COMPONENT_SCHEMAS.stats.safeParse({ items: [{ label: "x", value: 1, tone: alias }] });
+    assert.ok(parsed.success, `stats tone alias "${alias}" rejected`);
+    assert.equal((parsed.data as { items: { tone: string }[] }).items[0]!.tone, tone);
+    assert.ok(COMPONENT_GUIDE.includes(`\`${alias}\``), `alias "${alias}" missing from the guide`);
+    assert.ok(COMPONENT_GUIDE_SUMMARY.includes(`\`${alias}\``), `alias "${alias}" missing from the summary`);
+  }
+});
+
+test("every component hint reaches the server instructions", () => {
+  for (const name of COMPONENT_NAMES) {
+    const hint = COMPONENT_META[name].hint;
+    if (hint) assert.ok(COMPONENT_GUIDE_SUMMARY.includes(hint), `${name} hint missing from the summary`);
+  }
+  assert.match(COMPONENT_GUIDE_SUMMARY, /- decision .*`chosen` must match an option `id`/);
 });

@@ -47,11 +47,11 @@ export const toneSchema = z.enum(TONES);
 
 /**
  * Stats read as good / bad / neutral rather than info / warning. Models also guess
- * `success`, `positive` and `negative`; accept those as aliases, and keep the callout
+ * words like `success` or `down`; accept those as aliases (the guide lists them from this map), and keep the callout
  * tones working for notes written before this existed.
  */
 export const STAT_TONES = ["good", "bad", "neutral", ...TONES] as const;
-const STAT_TONE_ALIASES: Record<string, (typeof STAT_TONES)[number]> = {
+export const STAT_TONE_ALIASES: Record<string, (typeof STAT_TONES)[number]> = {
   success: "good",
   positive: "good",
   up: "good",
@@ -60,6 +60,11 @@ const STAT_TONE_ALIASES: Record<string, (typeof STAT_TONES)[number]> = {
   down: "bad",
   flat: "neutral",
 };
+/** The aliases as guide prose: "`success`, `positive` … and `flat`". */
+const STAT_TONE_ALIAS_LIST = (() => {
+  const names = Object.keys(STAT_TONE_ALIASES).map((a) => `\`${a}\``);
+  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+})();
 export const statToneSchema = z.preprocess(
   (v) => (typeof v === "string" && v in STAT_TONE_ALIASES ? STAT_TONE_ALIASES[v] : v),
   z.enum(STAT_TONES)
@@ -180,7 +185,7 @@ export const statsSchema = z
             delta: scalarString.optional().describe("Optional change line, e.g. `+12 this week`."),
             tone: statToneSchema
               .optional()
-              .describe("Colour of the figure; `success`, `positive`, `negative`, `up`, `down` and `flat` are accepted as aliases."),
+              .describe(`Colour of the figure; ${STAT_TONE_ALIAS_LIST} are accepted as aliases.`),
           })
           .strict(),
       )
@@ -421,7 +426,7 @@ ${BT}`,
     summary: "Headline numbers",
     body: "yaml",
     bodyNote: "Body is YAML.",
-    hint: "`success`, `positive` and `negative` are accepted as aliases of `good`/`bad`/`neutral`.",
+    hint: `${STAT_TONE_ALIAS_LIST} are accepted as aliases of \`good\`/\`bad\`/\`neutral\`.`,
     examples: [
       `${BT}stats
 items:
