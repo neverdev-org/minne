@@ -5,6 +5,7 @@ import { errorMessage } from "@/api/client";
 import type { PublicInvite } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Mark } from "@/components/Mark";
 import { formatDateTime } from "@/lib/utils";
 import { describeAuthError } from "./SignIn";
 
@@ -30,11 +31,11 @@ export default function InvitePage() {
   const data = invite.data;
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
+    <div className="flex min-h-app items-center justify-center px-4">
       <Card className="w-full max-w-md">
         <CardContent className="py-8">
           <div className="flex items-center gap-2">
-            <span className="inline-flex size-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">M</span>
+            <Mark className="size-10 shrink-0" />
             <span className="text-lg font-semibold tracking-tight">Minne</span>
           </div>
 

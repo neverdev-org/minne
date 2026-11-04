@@ -47,11 +47,11 @@ export const toneSchema = z.enum(TONES);
 
 /**
  * Stats read as good / bad / neutral rather than info / warning. Models also guess
- * `success`, `positive` and `negative`; accept those as aliases, and keep the callout
+ * words like `success` or `down`; accept those as aliases (the guide lists them from this map), and keep the callout
  * tones working for notes written before this existed.
  */
 export const STAT_TONES = ["good", "bad", "neutral", ...TONES] as const;
-const STAT_TONE_ALIASES: Record<string, (typeof STAT_TONES)[number]> = {
+export const STAT_TONE_ALIASES: Record<string, (typeof STAT_TONES)[number]> = {
   success: "good",
   positive: "good",
   up: "good",
@@ -60,6 +60,11 @@ const STAT_TONE_ALIASES: Record<string, (typeof STAT_TONES)[number]> = {
   down: "bad",
   flat: "neutral",
 };
+/** The aliases as guide prose: "`success`, `positive` … and `flat`". */
+const STAT_TONE_ALIAS_LIST = (() => {
+  const names = Object.keys(STAT_TONE_ALIASES).map((a) => `\`${a}\``);
+  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+})();
 export const statToneSchema = z.preprocess(
   (v) => (typeof v === "string" && v in STAT_TONE_ALIASES ? STAT_TONE_ALIASES[v] : v),
   z.enum(STAT_TONES)
@@ -72,8 +77,8 @@ const scalarString = z.union([z.string(), z.number(), z.boolean()]).transform((v
 
 export const calloutSchema = z
   .object({
-    tone: toneSchema.default("info"),
-    title: str.optional(),
+    tone: toneSchema.default("info").describe("Accent colour and icon; info is the quiet default."),
+    title: str.optional().describe("Optional bold line above the text."),
   })
   .strict();
 
@@ -94,12 +99,21 @@ export const mermaidSchema = z.object({}).strict();
 
 export const decisionSchema = z
   .object({
-    question: nonEmpty,
+    question: nonEmpty.describe("The question that was decided."),
     options: z
-      .array(z.object({ id: scalarString.optional(), label: scalarString, note: scalarString.optional() }).strict())
-      .min(1, "needs at least one option"),
-    chosen: scalarString.optional(),
-    rationale: str.optional(),
+      .array(
+        z
+          .object({
+            id: scalarString.optional().describe("Stable handle for `chosen`; unique within the options."),
+            label: scalarString.describe("What the option is called."),
+            note: scalarString.optional().describe("One line about the option."),
+          })
+          .strict(),
+      )
+      .min(1, "needs at least one option")
+      .describe("The choices being weighed."),
+    chosen: scalarString.optional().describe("The chosen option's `id`, or its label when the option has no `id`."),
+    rationale: str.optional().describe("Why this option won."),
   })
   .strict()
   .superRefine((v, ctx) => {
@@ -127,23 +141,36 @@ export const timelineSchema = z
       .array(
         z
           .object({
-            date: scalarString.optional(),
-            title: scalarString,
-            body: str.optional(),
-            status: z.enum(["done", "current", "upcoming"]).optional(),
+            date: scalarString.optional().describe("Day, month or phase label."),
+            title: scalarString.describe("What happened or is planned."),
+            body: str.optional().describe("Optional Markdown detail under the title."),
+            status: z
+              .enum(["done", "current", "upcoming"])
+              .optional()
+              .describe("Where the entry stands; highlights the current one."),
           })
           .strict(),
       )
-      .min(1, "needs at least one item"),
+      .min(1, "needs at least one item")
+      .describe("Entries in order."),
   })
   .strict();
 
 export const cardsSchema = z
   .object({
-    columns: z.union([z.literal(2), z.literal(3)]).optional(),
+    columns: z.union([z.literal(2), z.literal(3)]).optional().describe("Grid width."),
     items: z
-      .array(z.object({ title: scalarString, body: str.optional(), tone: toneSchema.optional() }).strict())
-      .min(1, "needs at least one item"),
+      .array(
+        z
+          .object({
+            title: scalarString.describe("Card heading."),
+            body: str.optional().describe("Optional Markdown text under the title."),
+            tone: toneSchema.optional().describe("Accent colour, as in callout."),
+          })
+          .strict(),
+      )
+      .min(1, "needs at least one item")
+      .describe("One entry per card."),
   })
   .strict();
 
@@ -153,25 +180,36 @@ export const statsSchema = z
       .array(
         z
           .object({
-            label: scalarString,
-            value: scalarString,
-            delta: scalarString.optional(),
-            tone: statToneSchema.optional(),
+            label: scalarString.describe("What the number is."),
+            value: scalarString.describe("The number itself."),
+            delta: scalarString.optional().describe("Optional change line, e.g. `+12 this week`."),
+            tone: statToneSchema
+              .optional()
+              .describe(`Colour of the figure; ${STAT_TONE_ALIAS_LIST} are accepted as aliases.`),
           })
           .strict(),
       )
-      .min(1, "needs at least one item"),
+      .min(1, "needs at least one item")
+      .describe("One entry per figure."),
   })
   .strict();
 
 export const chartSchema = z
   .object({
-    type: z.enum(["bar", "line", "area", "pie"]),
-    x: z.array(scalarString).min(1),
+    type: z.enum(["bar", "line", "area", "pie"]).describe("Chart shape."),
+    x: z.array(scalarString).min(1).describe("Category labels along the axis."),
     series: z
-      .array(z.object({ name: scalarString, data: z.array(z.number()) }).strict())
-      .min(1, "needs at least one series"),
-    title: str.optional(),
+      .array(
+        z
+          .object({
+            name: scalarString.describe("Legend label."),
+            data: z.array(z.number()).describe("Exactly one number per `x` value."),
+          })
+          .strict(),
+      )
+      .min(1, "needs at least one series")
+      .describe("One entry per line, bar group or pie slice."),
+    title: str.optional().describe("Optional heading above the chart."),
   })
   .strict()
   .superRefine((v, ctx) => {
@@ -188,7 +226,7 @@ export const chartSchema = z
 
 export const columnsSchema = z
   .object({
-    count: z.union([z.literal(2), z.literal(3)]).optional(),
+    count: z.union([z.literal(2), z.literal(3)]).optional().describe("Number of columns."),
   })
   .strict();
 
@@ -203,6 +241,258 @@ export const COMPONENT_SCHEMAS: Record<ComponentName, z.ZodTypeAny> = {
   stats: statsSchema,
   chart: chartSchema,
   columns: columnsSchema,
+};
+
+/**
+ * One source of truth for the docs page (`/components`) and the MCP guide
+ * (`minne://guide/components`). Props are documented through `.describe()` on the
+ * schemas above; the docs page generates the props table from the schema itself,
+ * so a new prop shows up in both places with no other change. `examples` are real
+ * Markdown source: every one is validated in tests (see guide.test.ts).
+ */
+export interface ComponentMeta {
+  name: ComponentName;
+  /** Display title on the docs page. */
+  title: string;
+  /** One line: what the component is for. */
+  summary: string;
+  /** How the fence body is read: markdown body, YAML body, or nested blocks. */
+  body: "text" | "yaml" | "nested";
+  /** One line describing the body, for the docs page and the guide. */
+  bodyNote: string;
+  /** Extra gotcha for the docs page and the guide. */
+  hint?: string;
+  /** Markdown source of one or two examples (complete fences). */
+  examples: readonly string[];
+  /**
+   * Drop-in snippet for the web editor's Insert menu, with the text to select
+   * afterwards (validated like the examples).
+   */
+  template: { snippet: string; select: string };
+  /** Props computed from the body (not written by the author); hidden from props tables. */
+  derivedProps?: readonly string[];
+}
+
+const BT = "```";
+const BT4 = "````";
+
+export const COMPONENT_META: Record<ComponentName, ComponentMeta> = {
+  callout: {
+    name: "callout",
+    title: "Callout",
+    summary: "Warnings, tips, takeaways",
+    body: "text",
+    bodyNote: "Body is Markdown.",
+    examples: [
+      `${BT}callout tone=warning title="Heads up"
+Claude and ChatGPT need dynamic client registration.
+${BT}`,
+    ],
+    template: {
+      snippet: `${BT}callout tone=tip title="Worth remembering"\nSomething short and useful.\n${BT}`,
+      select: "Something short and useful.",
+    },
+  },
+  checklist: {
+    name: "checklist",
+    title: "Checklist",
+    summary: "Next steps (GFM task list)",
+    body: "text",
+    bodyNote: "Body is a GFM task list (`- [ ]` / `- [x]`); items are parsed from it.",
+    derivedProps: ["items"],
+    examples: [
+      `${BT}checklist
+- [x] Pick OAuth approach
+- [ ] Test DCR with Claude
+${BT}`,
+    ],
+    template: {
+      snippet: `${BT}checklist\n- [ ] First step\n- [ ] Second step\n${BT}`,
+      select: "First step",
+    },
+  },
+  table: {
+    name: "table",
+    title: "Table",
+    summary: "Comparisons (GFM table)",
+    body: "text",
+    bodyNote: "Body is a GFM table; header and rows are parsed from it.",
+    derivedProps: ["header", "rows"],
+    examples: [
+      `${BT}table
+| Option | Cost | Notes |
+|---|---|---|
+| Authentik | high | check DCR |
+| Built-in | low | less work |
+${BT}`,
+    ],
+    template: {
+      snippet: `${BT}table\n| Option | Cost | Notes |\n|---|---|---|\n| One | low | |\n| Two | high | |\n${BT}`,
+      select: "Option",
+    },
+  },
+  mermaid: {
+    name: "mermaid",
+    title: "Mermaid",
+    summary: "Flowcharts, sequences, architecture",
+    body: "text",
+    bodyNote: "Body is Mermaid source.",
+    examples: [
+      `${BT}mermaid
+flowchart LR
+  Claude --> MCP --> Postgres
+${BT}`,
+    ],
+    template: {
+      snippet: `${BT}mermaid\nflowchart LR\n  A --> B --> C\n${BT}`,
+      select: "A --> B --> C",
+    },
+  },
+  decision: {
+    name: "decision",
+    title: "Decision",
+    summary: "A choice and why",
+    body: "yaml",
+    bodyNote: "Body is YAML.",
+    hint: "`chosen` must match an option `id`, or its `label` when the option has no `id`.",
+    examples: [
+      `${BT}decision
+question: How do clients authenticate?
+options:
+  - id: authentik
+    label: Authentik
+    note: check DCR support first
+  - id: builtin
+    label: Built-in OAuth
+    note: less work for one user
+chosen: builtin
+rationale: One user, no IdP to run.
+${BT}`,
+    ],
+    template: {
+      snippet: `${BT}decision\nquestion: What are we deciding?\noptions:\n  - id: a\n    label: Option A\n    note: why it might be right\n  - id: b\n    label: Option B\nchosen: a\nrationale: One line on why.\n${BT}`,
+      select: "What are we deciding?",
+    },
+  },
+  timeline: {
+    name: "timeline",
+    title: "Timeline",
+    summary: "Plans, phases, history",
+    body: "yaml",
+    bodyNote: "Body is YAML.",
+    examples: [
+      `${BT}timeline
+items:
+  - date: 2026-11-03
+    title: OAuth spike
+    status: done
+  - title: Threads
+    body: thread ids on writes, recent, timeline view
+    status: current
+  - title: Public sharing polish
+    status: upcoming
+${BT}`,
+    ],
+    template: {
+      snippet: `${BT}timeline\nitems:\n  - date: 2026-11-01\n    title: Done already\n    status: done\n  - title: Happening now\n    body: a line about it\n    status: current\n  - title: Later\n    status: upcoming\n${BT}`,
+      select: "Done already",
+    },
+  },
+  cards: {
+    name: "cards",
+    title: "Cards",
+    summary: "Options side by side",
+    body: "yaml",
+    bodyNote: "Body is YAML.",
+    examples: [
+      `${BT}cards
+columns: 2
+items:
+  - title: Postgres FTS
+    body: Fast, built in, no extra service.
+  - title: pgvector
+    body: Semantic search; needs embeddings.
+    tone: tip
+${BT}`,
+    ],
+    template: {
+      snippet: `${BT}cards\ncolumns: 2\nitems:\n  - title: First\n    body: What it is.\n  - title: Second\n    body: What it is.\n    tone: tip\n${BT}`,
+      select: "First",
+    },
+  },
+  stats: {
+    name: "stats",
+    title: "Stats",
+    summary: "Headline numbers",
+    body: "yaml",
+    bodyNote: "Body is YAML.",
+    hint: `${STAT_TONE_ALIAS_LIST} are accepted as aliases of \`good\`/\`bad\`/\`neutral\`.`,
+    examples: [
+      `${BT}stats
+items:
+  - label: Notes
+    value: 128
+    delta: +12 this week
+    tone: good
+  - label: Errors
+    value: 3
+    delta: -2 today
+    tone: bad
+  - label: Uptime
+    value: 99.9%
+    tone: neutral
+${BT}`,
+    ],
+    template: {
+      snippet: `${BT}stats\nitems:\n  - label: Notes\n    value: 128\n    delta: +12 this week\n  - label: Uptime\n    value: 99.9%\n${BT}`,
+      select: "Notes",
+    },
+  },
+  chart: {
+    name: "chart",
+    title: "Chart",
+    summary: "Data you supply",
+    body: "yaml",
+    bodyNote: "Body is YAML.",
+    hint: "Every series has one number per `x` entry.",
+    examples: [
+      `${BT}chart
+type: bar
+title: Writes per client
+x: [Mon, Tue, Wed]
+series:
+  - name: Claude
+    data: [4, 7, 3]
+${BT}`,
+    ],
+    template: {
+      snippet: `${BT}chart\ntype: bar\ntitle: Writes per day\nx: [Mon, Tue, Wed]\nseries:\n  - name: Claude\n    data: [4, 7, 3]\n${BT}`,
+      select: "Writes per day",
+    },
+  },
+  columns: {
+    name: "columns",
+    title: "Columns",
+    summary: "Blocks next to each other",
+    body: "nested",
+    bodyNote: "Four backticks outside, three inside; the body is Markdown with other blocks.",
+    hint: "`columns` cannot contain `columns`.",
+    examples: [
+      `${BT4}columns count=2
+${BT}callout tone=tip
+Left column.
+${BT}
+
+${BT}callout
+Right column.
+${BT}
+${BT4}`,
+    ],
+    template: {
+      snippet: `${BT4}columns count=2\n${BT}callout tone=tip\nLeft column.\n${BT}\n\n${BT}callout\nRight column.\n${BT}\n${BT4}`,
+      select: "Left column.",
+    },
+  },
 };
 
 export type ValidationResult =
