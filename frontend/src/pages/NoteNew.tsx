@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, Save } from "lucide-react";
 import { useCreateNote, useSpace, useSpaceTree } from "@/api/hooks";
@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { MarkdownEditor } from "@/components/MarkdownEditor";
+import { OutlineRail, columnClass, frameClass, hasRail } from "@/components/OutlineRail";
+import type { OutlineItem } from "@/lib/blocks";
 import { TreePicker } from "@/components/TreePicker";
 
 /**
@@ -30,6 +32,9 @@ export default function NoteNewPage() {
   const [markdown, setMarkdown] = useState("");
   const [parentId, setParentId] = useState<string | null>(initialParent);
   const [pickParent, setPickParent] = useState(false);
+  const [outline, setOutline] = useState<OutlineItem[]>([]);
+  const onParsed = useCallback((p: { outline: OutlineItem[] }) => setOutline(p.outline), []);
+  const rail = hasRail(outline);
   const dirty = title.trim() !== "" || markdown.trim() !== "";
   const canSave = dirty && !create.isPending;
 
@@ -71,7 +76,8 @@ export default function NoteNewPage() {
   }); // re-bound each render so it sees the latest fields
 
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className={frameClass(rail)}>
+      <div className={columnClass(rail)}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <Link to={backTo} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
@@ -105,7 +111,7 @@ export default function NoteNewPage() {
 
         <div className="grid gap-1.5">
           <Label htmlFor="nn-md">Markdown</Label>
-          <MarkdownEditor id="nn-md" value={markdown} onChange={setMarkdown} placeholder={"Plain prose, or a component. Use Insert for a template."} />
+          <MarkdownEditor id="nn-md" value={markdown} onChange={setMarkdown} onParsed={onParsed} placeholder={"Plain prose, or a component. Use Insert for a template."} />
         </div>
 
         <div className="grid gap-1.5">
@@ -122,6 +128,8 @@ export default function NoteNewPage() {
           )}
         </div>
       </form>
+      </div>
+      {rail && <OutlineRail outline={outline} links={false} />}
     </div>
   );
 }

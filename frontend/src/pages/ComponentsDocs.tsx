@@ -89,7 +89,7 @@ export default function ComponentsDocsPage() {
           </p>
         </header>
 
-        <div className="sticky top-13 z-10 -mx-4 mt-4 border-b bg-background/90 px-4 py-2 backdrop-blur md:hidden">
+        <div className="sticky top-[calc(3.25rem+env(safe-area-inset-top))] z-10 -mx-4 mt-4 border-b bg-background/90 px-4 py-2 backdrop-blur md:hidden">
           <select
             aria-label="Component"
             value={selected}
@@ -137,7 +137,7 @@ function ComponentSection({ meta }: { meta: ComponentMeta }) {
   }, [meta, rows]);
 
   return (
-    <section id={`comp-${meta.name}`} className="scroll-mt-24">
+    <section id={`comp-${meta.name}`} className="scroll-mt-[calc(7.5rem+env(safe-area-inset-top))] md:scroll-mt-24">
       <h2 className="text-xl font-semibold tracking-tight">{meta.title}</h2>
       <p className="mt-1 text-sm text-muted-foreground">
         <Md text={meta.summary} />. <Md text={meta.bodyNote} />

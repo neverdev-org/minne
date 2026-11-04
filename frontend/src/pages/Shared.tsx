@@ -7,6 +7,7 @@ import { formatDateTime } from "@/lib/utils";
 import { useTheme } from "@/lib/theme";
 import { BlockRenderer } from "@/components/blocks/BlockRenderer";
 import { ErrorState } from "@/components/States";
+import { Mark } from "@/components/Mark";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Moon, Sun, Laptop } from "lucide-react";
@@ -18,10 +19,10 @@ export default function SharedNotePage() {
   const ThemeIcon = theme.mode === "system" ? Laptop : theme.mode === "dark" ? Moon : Sun;
 
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-20 border-b bg-background/90 backdrop-blur">
+    <div className="min-h-app">
+      <header className="sticky top-[env(safe-area-inset-top)] z-20 border-b bg-background/90 backdrop-blur">
         <div className="mx-auto flex h-13 max-w-3xl items-center gap-2 px-4">
-          <span className="inline-flex size-6 items-center justify-center rounded-md bg-primary text-[11px] font-bold text-primary-foreground">M</span>
+          <Mark className="size-6 shrink-0" />
           <span className="text-sm font-semibold tracking-tight">Minne</span>
           <span className="ml-2 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] text-muted-foreground">
             <Link2 className="size-3" /> shared note

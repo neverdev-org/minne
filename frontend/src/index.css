@@ -134,6 +134,11 @@
   --radius-2xl: calc(var(--radius) * 1.8);
 }
 
+/* min-h-screen minus the safe-area padding on body, so short pages do not scroll. */
+@utility min-h-app {
+  min-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
@@ -143,14 +148,27 @@
     -webkit-text-size-adjust: 100%;
     overflow-x: clip;
   }
+  /* Standalone on iOS (black-translucent, viewport-fit=cover) draws the page under the
+     status bar and home indicator; the insets are 0 wherever there is nothing to avoid.
+     Fixed and sticky elements ignore this padding and add the insets themselves. */
   body {
     @apply bg-background text-foreground;
-    padding-left: env(safe-area-inset-left);
-    padding-right: env(safe-area-inset-right);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     overflow-x: clip;
   }
+  /* The status bar text is white: keep a brand strip behind it so it stays legible on
+     light pages and scrolled content never shows through. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 60;
+    height: env(safe-area-inset-top);
+    background: #1e2b55;
+    pointer-events: none;
+  }
   #root {
-    min-height: 100vh;
+    @apply min-h-app;
   }
   ::selection {
     background: color-mix(in oklch, var(--ring) 30%, transparent);
