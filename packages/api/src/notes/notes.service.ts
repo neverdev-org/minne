@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/sequelize";
 import { Op, QueryTypes, Sequelize, Transaction } from "sequelize";
 import { applyPatch as applyUnifiedPatch, createPatch, parsePatch, reversePatch } from "diff";
@@ -14,6 +14,7 @@ import { NoteLink } from "./note-link.model";
 import { NoteVersion } from "./note-version.model";
 import { ensureTitle, normalizeWikilink, shouldMergeVersions, snippetFromMarkdown } from "./note-helpers";
 import { PatchOpsSchema, describeZodError } from "./patch-op.schema";
+import { MoveError, planMove, type MovePlan } from "./move-plan";
 
 export interface NoteRef {
   id: string;
@@ -59,6 +60,15 @@ export interface NoteTreeNode {
   position: number;
   updatedAt: string;
   children: NoteTreeNode[];
+}
+
+export interface MoveResult {
+  note: NoteDto;
+  moved: string[];
+  fromSpace: string;
+  toSpace: string;
+  collisions: { title: string; siblingId: string }[];
+  warnings: string[];
 }
 
 export interface NoteVersionDto {
@@ -241,24 +251,68 @@ export class NotesService {
     };
   }
 
+  /**
+   * Move a note under another page, to the top level, and/or into another space.
+   * Across spaces the whole subtree moves (ids, versions, threads and search chunks
+   * untouched; wikilinks re-resolved in the new space). The decision itself is in
+   * `planMove` (pure, tested); this gathers the facts and applies the plan.
+   */
   async move(
     noteId: string,
     user: AuthUser,
-    input: { parentId: string | null; position?: number | null }
-  ): Promise<NoteDto> {
+    input: { parentId: string | null; position?: number | null; targetSpaceId?: string | null }
+  ): Promise<MoveResult> {
     const note = await this.requireNote(noteId, user, true);
-    const parent = input.parentId ? await this.requireParent(note.spaceId, input.parentId) : null;
-    if (parent) {
-      if (parent.id === note.id) throw new BadRequestException("A note cannot be its own parent");
-      const ancestors = await this.ancestorIds(parent.id);
-      if (ancestors.includes(note.id)) {
-        throw new BadRequestException("Cannot move a note under one of its own descendants");
+    const targetSpaceId = input.targetSpaceId ?? note.spaceId;
+    const crossSpace = targetSpaceId !== note.spaceId;
+    if (crossSpace) await this.spacesService.assertAccess(targetSpaceId, user.id);
+    const parent = input.parentId ? await this.requireParent(targetSpaceId, input.parentId) : null;
+
+    const [sourceRole, targetRole, descendantIds, parentAncestors, targetSiblings] = await Promise.all([
+      this.spacesService.roleIn(note.spaceId, user.id),
+      crossSpace ? this.spacesService.roleIn(targetSpaceId, user.id) : Promise.resolve(null),
+      crossSpace || parent ? this.descendantIds(note.id) : Promise.resolve([]),
+      parent ? this.ancestorIds(parent.id) : Promise.resolve([]),
+      this.notes.findAll({
+        where: { spaceId: targetSpaceId, parentId: parent ? parent.id : null, id: { [Op.ne]: note.id } },
+        attributes: ["id", "title"],
+      }),
+    ]);
+    const subtree = [note.id, ...descendantIds];
+    const [incoming, members] = crossSpace
+      ? await Promise.all([this.incomingLinkCount(subtree, note.spaceId), this.memberIds([note.spaceId, targetSpaceId])])
+      : [0, new Map<string, string[]>()];
+
+    let plan: MovePlan;
+    try {
+      plan = planMove({
+        note: { id: note.id, title: note.title, spaceId: note.spaceId, parentId: note.parentId },
+        targetSpaceId,
+        targetParent: parent ? { id: parent.id, ancestorIds: parentAncestors } : null,
+        descendantIds,
+        targetSiblings: targetSiblings.map((s) => ({ id: s.id, title: s.title })),
+        roles: { source: sourceRole, target: targetRole },
+        incomingLinksFromSource: incoming,
+        members: { source: members.get(note.spaceId) ?? [], target: members.get(targetSpaceId) ?? [] },
+      });
+    } catch (err) {
+      if (err instanceof MoveError) {
+        if (err.code === "forbidden") throw new ForbiddenException(err.message);
+        throw new BadRequestException(err.message);
       }
+      throw err;
     }
 
     await this.sequelize.transaction(async (transaction) => {
+      if (plan.crossSpace) {
+        await this.notes.update({ spaceId: targetSpaceId }, { where: { id: { [Op.in]: plan.moved } }, transaction, silent: true });
+        // Wikilinks resolve by title within a space: re-link every moved note in its new space.
+        for (const n of await this.notes.findAll({ where: { id: { [Op.in]: plan.moved } }, transaction })) {
+          await this.index(n, parseNote(n.markdown), transaction);
+        }
+      }
       const siblings = await this.notes.findAll({
-        where: { spaceId: note.spaceId, parentId: parent ? parent.id : null, id: { [Op.ne]: note.id } },
+        where: { spaceId: targetSpaceId, parentId: parent ? parent.id : null, id: { [Op.ne]: note.id } },
         attributes: ["id", "position"],
         order: [
           ["position", "ASC"],
@@ -267,16 +321,60 @@ export class NotesService {
         transaction,
       });
       const ids = siblings.map((s) => s.id);
-      const at = input.position == null ? ids.length : Math.min(Math.max(input.position, 0), ids.length);
+      const at = input.position === null || input.position === undefined ? ids.length : Math.min(Math.max(input.position, 0), ids.length);
       ids.splice(at, 0, note.id);
       for (let i = 0; i < ids.length; i++) {
         await this.notes.update(
-          ids[i] === note.id ? { position: i, parentId: parent ? parent.id : null } : { position: i },
+          ids[i] === note.id ? { parentId: parent ? parent.id : null, position: i } : { position: i },
           { where: { id: ids[i] }, transaction, silent: true }
         );
       }
     });
-    return this.get(noteId, user);
+
+    return {
+      note: await this.get(noteId, user),
+      moved: plan.moved,
+      fromSpace: note.spaceId,
+      toSpace: targetSpaceId,
+      collisions: plan.collisions,
+      warnings: plan.warnings,
+    };
+  }
+
+  /** Every descendant of a note, any depth, in one recursive query. */
+  private async descendantIds(noteId: string): Promise<string[]> {
+    const rows = (await this.sequelize.query(
+      `WITH RECURSIVE sub AS (
+         SELECT id FROM notes WHERE parent_id = :id
+         UNION
+         SELECT n.id FROM notes n JOIN sub ON n.parent_id = sub.id
+       )
+       SELECT id FROM sub`,
+      { type: QueryTypes.SELECT, replacements: { id: noteId } }
+    )) as { id: string }[];
+    return rows.map((r) => r.id);
+  }
+
+  /** Notes in `spaceId` outside `ids` that link to any of `ids`. */
+  private async incomingLinkCount(ids: string[], spaceId: string): Promise<number> {
+    const [row] = (await this.sequelize.query(
+      `SELECT count(DISTINCT l.from_note_id)::int AS cnt FROM note_links l
+       JOIN notes f ON f.id = l.from_note_id
+       WHERE l.to_note_id IN (:ids) AND f.space_id = :spaceId AND f.id NOT IN (:ids)`,
+      { type: QueryTypes.SELECT, replacements: { ids, spaceId } }
+    )) as { cnt: number }[];
+    return row?.cnt ?? 0;
+  }
+
+  /** User ids per space (owners always have a membership row). */
+  private async memberIds(spaceIds: string[]): Promise<Map<string, string[]>> {
+    const rows = (await this.sequelize.query(`SELECT space_id, user_id FROM space_members WHERE space_id IN (:ids)`, {
+      type: QueryTypes.SELECT,
+      replacements: { ids: spaceIds },
+    })) as { space_id: string; user_id: string }[];
+    const out = new Map<string, string[]>();
+    for (const r of rows) out.set(r.space_id, [...(out.get(r.space_id) ?? []), r.user_id]);
+    return out;
   }
 
   /** Children are re-parented to the deleted note's parent; everything else cascades. */

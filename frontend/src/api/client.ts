@@ -3,6 +3,7 @@ import type {
   ApiToken,
   CreatedToken,
   Identity,
+  MoveResult,
   Note,
   NoteSummary,
   NoteTreeNode,
@@ -149,8 +150,8 @@ export const api = {
     put: (id: string, body: { version: number; markdown: string; title?: string }) =>
       request<Note>("PUT", `/notes/${id}`, body),
     remove: (id: string) => request<void>("DELETE", `/notes/${id}`),
-    move: (id: string, body: { parentId: string | null; position?: number }) =>
-      request<Note>("POST", `/notes/${id}/move`, body),
+    move: (id: string, body: { parentId: string | null; position?: number; spaceId?: string }) =>
+      request<MoveResult>("POST", `/notes/${id}/move`, body),
     versions: (id: string) =>
       request<unknown>("GET", `/notes/${id}/versions`).then((r) => asList<NoteVersion>(r)),
     shares: (id: string) =>

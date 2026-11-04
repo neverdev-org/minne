@@ -55,4 +55,8 @@ export class MoveNoteDto {
   @IsInt()
   @Min(0)
   position?: number;
+
+  @IsOptional()
+  @IsUUID()
+  spaceId?: string;
 }

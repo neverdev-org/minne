@@ -193,10 +193,13 @@ export function useDeleteNote() {
 export function useMoveNote(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { parentId: string | null; position?: number }) => api.notes.move(id, body),
-    onSuccess: (note, _vars) => {
-      qc.setQueryData(keys.note(id), note);
-      invalidateNoteLists(qc, note.spaceId);
+    mutationFn: (body: { parentId: string | null; position?: number; spaceId?: string }) => api.notes.move(id, body),
+    onSuccess: (result) => {
+      qc.setQueryData(keys.note(id), result.note);
+      // Both spaces' trees and lists change on a cross-space move; one space otherwise.
+      invalidateNoteLists(qc, result.fromSpace);
+      if (result.toSpace !== result.fromSpace) invalidateNoteLists(qc, result.toSpace);
+      // Old and new parents' children / breadcrumbs of the subtree.
       qc.invalidateQueries({ queryKey: ["note"] });
     },
   });

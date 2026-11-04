@@ -51,8 +51,14 @@ export class NotesController {
 
   @Post("notes/:id/move")
   @HttpCode(200)
-  move(@Param("id", ParseUUIDPipe) id: string, @Body() dto: MoveNoteDto, @CurrentUser() user: AuthUser) {
-    return this.notesService.move(id, user, dto);
+  async move(@Param("id", ParseUUIDPipe) id: string, @Body() dto: MoveNoteDto, @CurrentUser() user: AuthUser) {
+    const result = await this.notesService.move(id, user, {
+      parentId: dto.parentId,
+      position: dto.position,
+      targetSpaceId: dto.spaceId,
+    });
+    // MoveResult: the note plus moved ids, both space ids, collisions and warnings.
+    return result;
   }
 
   @Delete("notes/:id")

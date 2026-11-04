@@ -42,6 +42,17 @@ export interface Space {
   noteCount?: number;
   threadCount?: number;
   counts?: { notes?: number; threads?: number };
+  role?: "owner" | "editor" | "viewer";
+}
+
+/** POST /notes/:id/move */
+export interface MoveResult {
+  note: Note;
+  moved: string[];
+  fromSpace: string;
+  toSpace: string;
+  collisions: { title: string; siblingId: string }[];
+  warnings: string[];
 }
 
 export interface NoteSummary {
