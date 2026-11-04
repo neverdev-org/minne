@@ -57,7 +57,7 @@ export class NotesController {
       position: dto.position,
       targetSpaceId: dto.spaceId,
     });
-    // Return MoveResult for cross-space, or just the NoteDto shape for backward compat.
+    // MoveResult: the note plus moved ids, both space ids, collisions and warnings.
     return result;
   }
 

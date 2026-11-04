@@ -177,7 +177,9 @@ GET    /spaces/:id                           → Space + counts
 GET    /spaces/:id/notes?q=&limit=&cursor=   → NoteSummary[] (id, title, parentId, position, updatedAt, updatedByClient, version, snippet)
 GET    /spaces/:id/tree                      → NoteTreeNode[] { id, title, parentId, position, updatedAt, children[] } (whole space, titles only)
 POST   /spaces/:id/notes { title?, markdown, parentId? } → Note
-POST   /notes/:id/move { parentId: string|null, position?: number } → Note   (400 on cycles / cross-space)
+POST   /notes/:id/move { parentId: string|null, position?: number, spaceId?: string }
+                                             → { note, moved[], fromSpace, toSpace, collisions[{title,siblingId}], warnings[] }
+                                               (subtree moves with it across spaces; 400 on cycles, 403 without edit rights in both spaces)
 GET    /notes/:id                            → Note { id, spaceId, parentId, position, title, markdown, blocks, outline, version, backlinks[], links[],
                                                       breadcrumbs[{id,title}], children[{id,title,updatedAt}], updatedAt, updatedByClient }
 PATCH  /notes/:id { version, ops: PatchOp[] } → Note   (409 { error, version, markdown } when stale)
@@ -210,7 +212,7 @@ instructions. Server `instructions` summarise the component guide; the full guid
 | `search` | `query`, `space?`, `limit?` (≤20) | hits: note_id, title, block_id, snippet, score |
 | `read_note` | `note_id`, `thread?`, `mode?: outline\|full`, `block_ids?`, `page?`, `page_size?` | outline + summary by default; blocks when full; backlinks listed |
 | `create_note` | `space?` (name or id; default space), `title`, `markdown`, `parent?` (note id, or title path like "Projects/Minne" resolved within the space), `thread?` | note_id, version, block_ids, validation errors, thread_id (+hint), url |
-| `move_note` | `note_id`, `parent?` (note id/title path, or null for top level), `position?` | note |
+| `move_note` | `note_id`, `space?` (target space id/slug/name), `parent?` (note id/title path in the target space, or null for top level), `position?` | note, moved ids, from/to space, collisions, warnings |
 | `patch_note` | `note_id`, `version`, `ops[]`, `thread?` | new version, block_ids, errors, thread_id; stale → error with current version + markdown |
 | `recent` | `space?`, `limit?` | latest threads and changed notes |
 | `save_thread` | `thread`, `title?`, `summary?`, `decisions?[]` | thread |
