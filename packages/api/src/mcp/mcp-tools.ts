@@ -533,39 +533,46 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
     }
   );
 
-  const prompt = (
-    name: string,
-    config: { title: string; description: string; argsSchema?: Record<string, z.ZodTypeAny> },
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    text: (args: any) => string
-  ) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (server as any).registerPrompt(name, config, async (args: Record<string, unknown>) => ({
-      messages: [{ role: "user", content: { type: "text", text: text(args ?? {}) } }],
-    }));
-  };
-
-  prompt("save-conversation", { title: "Save this conversation", description: "Summarise this chat's decisions and next steps into a Minne note and name the thread." }, () =>
-    [
-      "Save what matters from this conversation to Minne.",
-      "1. Search for an existing note on the topic; patch it if one fits. Otherwise create a note titled with a specific noun phrase for the outcome (never \"Chat summary\" or a date).",
-      "2. First line: what the note is for. Use a decision block for choices made (with rationale), a checklist for next steps, plain prose for everything else. Keep outcomes and decisions, not the chat transcript.",
-      "3. Pass the thread_id from the write to save_thread with a clear title, a two-sentence summary and the decisions made.",
-      "4. Tell the user what you saved and link the note.",
-    ].join("\n")
+  server.registerPrompt(
+    "save-conversation",
+    { title: "Save this conversation", description: "Summarise this chat's decisions and next steps into a Minne note and name the thread." },
+    () => ({
+      messages: [
+        {
+          role: "user" as const,
+          content: {
+            type: "text" as const,
+            text: [
+              "Save what matters from this conversation to Minne.",
+              "1. Search for an existing note on the topic; patch it if one fits. Otherwise create a note titled with a specific noun phrase for the outcome (never \"Chat summary\" or a date).",
+              "2. First line: what the note is for. Use a decision block for choices made (with rationale), a checklist for next steps, plain prose for everything else. Keep outcomes and decisions, not the chat transcript.",
+              "3. Pass the thread_id from the write to save_thread with a clear title, a two-sentence summary and the decisions made.",
+              "4. Tell the user what you saved and link the note.",
+            ].join("\n"),
+          },
+        },
+      ],
+    })
   );
 
-  prompt(
+  server.registerPrompt(
     "catch-up",
     {
       title: "Catch up",
       description: "Show recent threads and changed notes for a space.",
       argsSchema: { space: z.string().optional().describe("Space name or id; all spaces when omitted") },
     },
-    (args: { space?: string }) =>
-      [
-        `Get up to speed in Minne${args.space ? ` in the space "${args.space}"` : " across my spaces"}: call the recent tool, skim the latest threads (titles, summaries, decisions) and the most recently changed notes, then tell me in a few bullets what has happened since we last spoke. Read-only — do not write anything.`,
-      ].join("\n")
+    (args) => ({
+      messages: [
+        {
+          role: "user" as const,
+          content: {
+            type: "text" as const,
+            text: `Get up to speed in Minne${args.space ? ` in the space "${args.space}"` : " across my spaces"}: call the recent tool, skim the latest threads (titles, summaries, decisions) and the most recently changed notes, then tell me in a few bullets what has happened since we last spoke. Read-only — do not write anything.`,
+          },
+        },
+      ],
+    })
   );
 
   return server;

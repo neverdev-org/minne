@@ -1,6 +1,6 @@
 /**
- * The longer writing guide served as the MCP resource `minne://guide/writing` and as the
- * web docs page: principles plus two worked examples. Component syntax itself lives in
+ * The longer writing guide served as the MCP resource `minne://guide/writing` (resource only,
+ * not a web page): principles plus two worked examples. Component syntax itself lives in
  * core's generated guide (minne://guide/components); this file is about *judgement*.
  */
 
