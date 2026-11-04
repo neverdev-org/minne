@@ -15,8 +15,10 @@ import {
 import { cn } from "@/lib/utils";
 import { BlockRenderer } from "@/components/blocks/BlockRenderer";
 import { CopyButton } from "@/components/ui/copy-button";
+import { PageRail, columnClass, frameClass } from "@/components/OutlineRail";
 
 const METAS = COMPONENT_NAMES.map((n) => COMPONENT_META[n]);
+const RAIL_ITEMS = METAS.map((m) => ({ id: `comp-${m.name}`, text: m.title }));
 
 /** Inline Markdown in a plain string: only code spans, no raw HTML. */
 function Md({ text }: { text: string }) {
@@ -64,23 +66,8 @@ export default function ComponentsDocsPage() {
   }, []);
 
   return (
-    <div className="flex w-full min-w-0 gap-10">
-      <aside className="hidden w-44 shrink-0 md:block">
-        <nav className="sticky top-8 flex flex-col gap-0.5 pt-14" aria-label="Components">
-          <p className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Components</p>
-          {METAS.map((m) => (
-            <a
-              key={m.name}
-              href={`#comp-${m.name}`}
-              className="rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-foreground/[0.05] hover:text-foreground"
-            >
-              {m.title}
-            </a>
-          ))}
-        </nav>
-      </aside>
-
-      <div className="min-w-0 flex-1">
+    <div className={frameClass(true, "left")}>
+      <div className={columnClass(true)}>
         <header className="pt-2">
           <h1 className="text-[1.75rem] font-semibold tracking-tight">Components</h1>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -89,7 +76,8 @@ export default function ComponentsDocsPage() {
           </p>
         </header>
 
-        <div className="sticky top-[calc(3.25rem+env(safe-area-inset-top))] z-10 -mx-4 mt-4 border-b bg-background/90 px-4 py-2 backdrop-blur md:hidden">
+        {/* Below the width where the rail shows, a picker stands in for it. */}
+        <div className="sticky top-[calc(3.25rem+env(safe-area-inset-top))] z-10 -mx-4 mt-4 border-b bg-background/90 px-4 py-2 backdrop-blur sm:-mx-6 sm:px-6 md:top-[env(safe-area-inset-top)] @min-[60rem]/main:hidden">
           <select
             aria-label="Component"
             value={selected}
@@ -113,6 +101,8 @@ export default function ComponentsDocsPage() {
           ))}
         </div>
       </div>
+
+      <PageRail side="left" title="Components" items={RAIL_ITEMS} active={`comp-${selected}`} />
     </div>
   );
 }

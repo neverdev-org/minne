@@ -102,9 +102,11 @@ export function Layout() {
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
 
-      <main className={cn("min-w-0", !collapsed && "md:pl-64")}>
+      {/* @container/main: page rails size themselves by main's width, so a collapsed sidebar counts. */}
+      <main className={cn("@container/main min-w-0", !collapsed && "md:pl-64")}>
+        {/* Out of the flow, so showing or hiding the sidebar never moves the page down. */}
         {collapsed && (
-          <div className="hidden h-10 items-center px-3 md:flex">
+          <div className="fixed left-[calc(0.75rem+env(safe-area-inset-left))] top-[calc(0.75rem+env(safe-area-inset-top))] z-30 hidden md:flex">
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button variant="ghost" size="icon-sm" aria-label="Show sidebar" onClick={() => setCollapsed(false)}>
@@ -115,7 +117,8 @@ export function Layout() {
             </Tooltip>
           </div>
         )}
-        <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 md:py-8">
+        {/* When main is too narrow for the button to sit left of the content, pad past it. */}
+        <div className={cn("mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 md:py-8", collapsed && "md:@max-[70rem]/main:pl-14")}>
           <Outlet />
         </div>
       </main>
