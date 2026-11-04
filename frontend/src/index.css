@@ -146,7 +146,7 @@
   html {
     @apply font-sans antialiased;
     -webkit-text-size-adjust: 100%;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
   /* Standalone on iOS (black-translucent, viewport-fit=cover) draws the page under the
      status bar and home indicator; the insets are 0 wherever there is nothing to avoid.
@@ -154,7 +154,7 @@
   body {
     @apply bg-background text-foreground;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    overflow-x: hidden;
+    overflow-x: clip;
   }
   /* The status bar text is white: keep a brand strip behind it so it stays legible on
      light pages and scrolled content never shows through. */

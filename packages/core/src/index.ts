@@ -20,9 +20,11 @@ export {
   TEXT_COMPONENTS,
   TONES,
   STAT_TONES,
+  STAT_TONE_ALIASES,
   statToneSchema,
   ID_PREFIX,
   COMPONENT_SCHEMAS,
+  COMPONENT_META,
   isComponentName,
   isTextComponent,
   validateComponent,
@@ -37,7 +39,9 @@ export {
   chartSchema,
   columnsSchema,
 } from "./schemas.js";
-export type { ComponentName, ValidationResult } from "./schemas.js";
+export type { ComponentName, ValidationResult, ComponentMeta } from "./schemas.js";
+export { propsTable, variantExample, rootProp } from "./props.js";
+export type { PropRow, EnumValue } from "./props.js";
 
 export { parseInfoString, serializeInfoString } from "./infostring.js";
 export type { ParsedInfoString, InfoToken, InfoValue } from "./infostring.js";
