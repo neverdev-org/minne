@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { assignIds, parseNote } from "@minne/core";
+import { assignIds, parseNote, type ParsedNote } from "@minne/core";
 import { AlertCircle, Plus } from "lucide-react";
 import { COMPONENT_TEMPLATES, insertSnippet } from "@/lib/componentTemplates";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,7 @@ export function MarkdownEditor({
   placeholder,
   autoFocus,
   className,
+  onParsed,
 }: {
   id?: string;
   value: string;
@@ -28,6 +29,8 @@ export function MarkdownEditor({
   placeholder?: string;
   autoFocus?: boolean;
   className?: string;
+  /** The parse result for the current text (ids assigned); pages use its outline for the rail. */
+  onParsed?: (parsed: ParsedNote) => void;
 }) {
   const [tab, setTab] = useState<"write" | "preview">("write");
   const ref = useRef<HTMLTextAreaElement>(null);
@@ -39,6 +42,7 @@ export function MarkdownEditor({
   const deferred = useDeferredValue(value);
   const parsed = useMemo(() => parseNote(assignIds(deferred).markdown), [deferred]);
   const errors = parsed.errors;
+  useEffect(() => onParsed?.(parsed), [parsed, onParsed]);
 
   // Grow with content.
   useEffect(() => {

@@ -92,5 +92,5 @@ export default function OAuthConsentPage() {
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
-  return <div className="flex min-h-screen items-center justify-center bg-background px-4 text-sm text-muted-foreground">{children}</div>;
+  return <div className="flex min-h-app items-center justify-center bg-background px-4 text-sm text-muted-foreground">{children}</div>;
 }
