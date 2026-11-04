@@ -82,11 +82,29 @@ export interface NoteRef {
 }
 
 export interface NoteLink {
-  /** Resolved target note; null when the wikilink target does not exist (yet). */
-  noteId?: string | null;
-  id?: string | null;
+  /** Text inside `[[…]]` as written. */
+  rawTarget: string;
+  /** `[[Target|label]]` display override. */
+  label?: string | null;
+  /** Current title of the resolved target; null when unresolved or the space is hidden from the reader. */
   title?: string | null;
-  targetTitle?: string | null;
+  noteId?: string | null;
+  /** Block the `#anchor` resolved to in the target note. */
+  blockId?: string | null;
+  /** Why the link is unresolved; null when resolved. */
+  reason?: "not_found" | "ambiguous" | null;
+  /** False for cross-space links the reader cannot see: render as plain text. */
+  visible?: boolean;
+}
+
+/** One incoming link: the linking note and the block/line holding the link. */
+export interface NoteBacklink {
+  noteId: string;
+  title: string;
+  /** Block of the linking note that holds the link ("" for prose). */
+  blockId?: string;
+  rawTarget?: string;
+  context?: string;
 }
 
 export interface NoteChild extends NoteRef {
@@ -103,8 +121,10 @@ export interface Note {
   blocks: Block[];
   outline: OutlineItem[];
   version: number;
-  backlinks: NoteLink[];
+  backlinks: NoteBacklink[];
+  backlinksTotal?: number;
   links: NoteLink[];
+  linksTotal?: number;
   breadcrumbs?: NoteRef[];
   children?: NoteChild[];
   errors?: { blockId: string; message: string }[];

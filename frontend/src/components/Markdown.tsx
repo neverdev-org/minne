@@ -4,13 +4,17 @@ import remarkGfm from "remark-gfm";
 import { Link } from "react-router-dom";
 import { Image as ImageIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { WIKILINK_HREF_PREFIX, remarkWikilinks } from "@/lib/remarkWikilinks";
+import { WikiLink } from "@/components/WikiLink";
 
 /**
- * Only http(s), mailto, same-origin root-relative paths and fragments survive.
- * Anything else (javascript:, data:, vbscript:, protocol-relative) is dropped.
+ * Only http(s), mailto, same-origin root-relative paths, fragments and our internal
+ * `wikilink:` marker survive. Anything else (javascript:, data:, vbscript:, protocol-relative)
+ * is dropped; `wikilink:` is never used as a real URL, only intercepted by the `a` renderer.
  */
 export function safeUrl(url: string): string | undefined {
   const u = url.trim();
+  if (u.startsWith(WIKILINK_HREF_PREFIX)) return u;
   if (/^(https?:|mailto:)/i.test(u)) return u;
   if (u.startsWith("#")) return u;
   if (u.startsWith("/") && !u.startsWith("//")) return u;
@@ -44,6 +48,7 @@ function imageLabel(src: string): string {
 const components: Components = {
   a({ href, children, title, ...rest }) {
     const h = href ?? "";
+    if (h.startsWith(WIKILINK_HREF_PREFIX)) return <WikiLink raw={h.slice(WIKILINK_HREF_PREFIX.length)} />;
     if (!h) return <span {...rest}>{children}</span>;
     if (isExternal(h)) {
       return (
@@ -125,7 +130,7 @@ export const Markdown = memo(function Markdown({ children, className, inline, co
   const Wrapper = inline ? "span" : "div";
   return (
     <Wrapper className={cn(!inline && "note-prose", compact && "note-prose-sm", className)}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml urlTransform={safeUrl} components={comps}>
+      <ReactMarkdown remarkPlugins={[remarkGfm, remarkWikilinks]} skipHtml urlTransform={safeUrl} components={comps}>
         {children}
       </ReactMarkdown>
     </Wrapper>

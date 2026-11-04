@@ -22,13 +22,15 @@ export default function NoteNewPage() {
   const { id: spaceId = "" } = useParams<{ id: string }>();
   const [params] = useSearchParams();
   const initialParent = params.get("parent");
+  // `?title=` prefills the title: clicking an unresolved wikilink lands here.
+  const initialTitle = params.get("title") ?? "";
   const navigate = useNavigate();
   const { toast } = useToast();
   const space = useSpace(spaceId);
   const tree = useSpaceTree(spaceId);
   const create = useCreateNote(spaceId);
 
-  const [title, setTitle] = useState("");
+  const [title, setTitle] = useState(initialTitle);
   const [markdown, setMarkdown] = useState("");
   const [parentId, setParentId] = useState<string | null>(initialParent);
   const [pickParent, setPickParent] = useState(false);
@@ -111,7 +113,7 @@ export default function NoteNewPage() {
 
         <div className="grid gap-1.5">
           <Label htmlFor="nn-md">Markdown</Label>
-          <MarkdownEditor id="nn-md" value={markdown} onChange={setMarkdown} onParsed={onParsed} placeholder={"Plain prose, or a component. Use Insert for a template."} />
+          <MarkdownEditor id="nn-md" value={markdown} onChange={setMarkdown} onParsed={onParsed} wikiSpaceId={spaceId} placeholder={"Plain prose, or a component. Use Insert for a template."} />
         </div>
 
         <div className="grid gap-1.5">

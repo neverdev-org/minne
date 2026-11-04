@@ -146,7 +146,7 @@ function Editor({ note }: { note: Note }) {
         </div>
       )}
 
-      <MarkdownEditor value={text} onChange={setText} onParsed={onParsed} />
+      <MarkdownEditor value={text} onChange={setText} onParsed={onParsed} wikiSpaceId={note.spaceId} />
       </div>
       {rail && <OutlineRail outline={outline} links={false} />}
     </div>

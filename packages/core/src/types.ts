@@ -1,5 +1,7 @@
 // Shared types for @minne/core. These shapes are the contract in CLAUDE.md ("Content model").
 
+import type { ParsedWikilink } from "./wikilinks.js";
+
 export type Block =
   | { type: "heading"; id: string; depth: 1 | 2 | 3 | 4 | 5 | 6; text: string; raw: string }
   | { type: "markdown"; raw: string }
@@ -26,11 +28,16 @@ export interface OutlineItem {
   blockIds: string[];
 }
 
+/** A wikilink found while parsing, with the block it lives in (null for plain prose). */
+export interface NoteWikilink extends ParsedWikilink {
+  blockId: string | null;
+}
+
 export interface ParsedNote {
   title: string | null;
   blocks: Block[];
   outline: OutlineItem[];
-  wikilinks: string[];
+  links: NoteWikilink[];
   errors: { blockId: string; message: string }[];
 }
 

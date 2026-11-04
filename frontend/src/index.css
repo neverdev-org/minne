@@ -241,6 +241,30 @@
 .note-prose a:hover {
   text-decoration-color: var(--link);
 }
+
+/* ---------- Wikilinks (resolved render as links; unresolved as a muted dashed offer) ---------- */
+
+.wiki-link {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklch, var(--link) 40%, transparent);
+  text-underline-offset: 3px;
+}
+.wiki-link:hover {
+  text-decoration-color: var(--link);
+}
+.wiki-unresolved {
+  color: var(--muted-foreground);
+  background: none;
+  border: 0;
+  border-bottom: 1px dashed var(--muted-foreground);
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.wiki-unresolved:hover {
+  color: var(--foreground);
+}
 .note-prose strong {
   font-weight: 600;
 }

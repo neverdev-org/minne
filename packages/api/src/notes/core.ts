@@ -8,11 +8,29 @@ import {
   assignIds,
   chunkNote,
   parseNote,
+  parseWikilink,
+  prefixLinkSpace,
+  renameLinkTarget,
+  rewriteWikilinks,
+  isValidId,
   PatchError,
   COMPONENT_GUIDE,
   COMPONENT_GUIDE_SUMMARY,
 } from "@minne/core";
-import type { Block, Chunk, OutlineItem, ParsedNote, PatchOp } from "@minne/core";
+import type { Block, Chunk, NoteWikilink, OutlineItem, ParsedNote, ParsedWikilink, PatchOp } from "@minne/core";
 
-export { applyPatch, assignIds, chunkNote, parseNote, PatchError, COMPONENT_GUIDE, COMPONENT_GUIDE_SUMMARY };
-export type { Block, Chunk, OutlineItem, ParsedNote, PatchOp };
+export {
+  applyPatch,
+  assignIds,
+  chunkNote,
+  parseNote,
+  parseWikilink,
+  prefixLinkSpace,
+  renameLinkTarget,
+  rewriteWikilinks,
+  isValidId,
+  PatchError,
+  COMPONENT_GUIDE,
+  COMPONENT_GUIDE_SUMMARY,
+};
+export type { Block, Chunk, NoteWikilink, OutlineItem, ParsedNote, ParsedWikilink, PatchOp };

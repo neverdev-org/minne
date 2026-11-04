@@ -96,8 +96,15 @@ review. Read this before the next piece of work; the "Proper login" section is t
   list match what the server will store. Its Insert menu drops the templates from
   `lib/componentTemplates.ts` at the cursor; keep them in step with the guide in core.
 - `VITE_MOCK=1 npm run dev -w @minne/web` serves an in-memory API (`src/api/mock.ts`).
-- `columns` children are dealt into columns by order. Wikilinks render as text and are listed
-  under "Links to"; they are not inline links yet. No file store, so external images are chips.
+- `columns` children are dealt into columns by order. No file store, so external images are chips.
+- Wikilinks: `note_links` is fully derived (rebuilt from Markdown on every write of the source
+  note), which is why the 2026-11-04 migration just recreates the table instead of converting rows.
+  Renaming a note and moving one across spaces rewrite *other* notes' Markdown inside the same
+  transaction, each as a normal versioned write with client `system: rename` / `system: move`
+  (no thread, no user credit on the version row). The web resolves inline links through the note's
+  `links` array (a remark plugin in `lib/remarkWikilinks.ts` turns `[[…]]` into `wikilink:` hrefs);
+  cross-space targets are resolved server-side only for readers who can see the target space, and
+  arrive as `visible: false` plain text.
 - Versions endpoint has a hook but no page.
 
 ## Tooling on this workspace

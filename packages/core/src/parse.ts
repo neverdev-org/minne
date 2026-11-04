@@ -4,7 +4,8 @@ import type { RootContent, ListItem, Table, Nodes } from "mdast";
 import { parseMdast, scan, type ScanItem, type ScanComponent } from "./scan.js";
 import { isComponentName, isTextComponent, validateComponent, COMPONENT_NAMES } from "./schemas.js";
 import { buildOutline } from "./outline.js";
-import type { Block, ParsedNote } from "./types.js";
+import { WIKILINK_RE, parseWikilink } from "./wikilinks.js";
+import type { Block, NoteWikilink, ParsedNote } from "./types.js";
 
 export interface ChecklistItem {
   text: string;
@@ -18,20 +19,38 @@ function visit(node: Nodes, fn: (n: Nodes) => boolean | void): void {
   if (children) for (const c of children) visit(c, fn);
 }
 
-const WIKILINK = /\[\[([^\]|]+?)(?:\|[^\]]*)?\]\]/g;
+type LinkMap = Map<string, NoteWikilink>;
 
-/** Wikilink targets from text nodes only (not code, inline code or raw HTML). */
-export function collectWikilinks(nodes: Nodes[], into: Set<string>): void {
+function addLink(inner: string, blockId: string | null, into: LinkMap): void {
+  const link = parseWikilink(inner);
+  if (!link.target) return;
+  const key = `${blockId ?? ""}\u0000${link.raw}`;
+  if (!into.has(key)) into.set(key, { ...link, blockId });
+}
+
+/** Wikilinks from text nodes only (not code, inline code or raw HTML). */
+function collectFromNodes(nodes: Nodes[], blockId: string | null, into: LinkMap): void {
   for (const node of nodes) {
     visit(node, (n) => {
       if (n.type === "code" || n.type === "inlineCode" || n.type === "html") return false;
       if (n.type === "text") {
-        for (const m of n.value.matchAll(WIKILINK)) {
-          const target = m[1]!.trim();
-          if (target) into.add(target);
-        }
+        for (const m of n.value.matchAll(WIKILINK_RE)) addLink(m[1]!, blockId, into);
       }
     });
+  }
+}
+
+/** Wikilinks in any string value of parsed component props (YAML fields: notes, bodies, titles). */
+function collectFromValues(value: unknown, blockId: string | null, into: LinkMap, seen = new Set<unknown>()): void {
+  if (typeof value === "string") {
+    for (const m of value.matchAll(WIKILINK_RE)) addLink(m[1]!, blockId, into);
+    return;
+  }
+  if (Array.isArray(value)) for (const v of value) collectFromValues(v, blockId, into, seen);
+  else if (value && typeof value === "object") {
+    if (seen.has(value)) return;
+    seen.add(value);
+    for (const v of Object.values(value)) collectFromValues(v, blockId, into, seen);
   }
 }
 
@@ -122,7 +141,7 @@ function parseYamlBody(body: string): { data?: Record<string, unknown>; error?: 
 interface Ctx {
   full: string;
   errors: ParsedNote["errors"];
-  wikilinks: Set<string>;
+  links: LinkMap;
 }
 
 function componentBlock(item: ScanComponent, ctx: Ctx, insideColumns: boolean): Block {
@@ -156,8 +175,6 @@ function componentBlock(item: ScanComponent, ctx: Ctx, insideColumns: boolean): 
       props.rows = r.rows;
     } else if (name === "mermaid") {
       if (!item.body.trim()) return fail("mermaid: body must contain mermaid source");
-    } else if (name === "callout") {
-      collectWikilinks(parseMdast(item.body).children, ctx.wikilinks);
     }
   } else {
     const r = parseYamlBody(item.body);
@@ -167,6 +184,9 @@ function componentBlock(item: ScanComponent, ctx: Ctx, insideColumns: boolean): 
 
   const v = validateComponent(name, props);
   if (!v.ok) return fail(v.error, children ? { children } : {});
+  // Links in valid components: markdown bodies (not mermaid, that is code) and YAML string fields.
+  if (isTextComponent(name) && name !== "mermaid") collectFromNodes(parseMdast(item.body).children, item.id || null, ctx.links);
+  else if (!isTextComponent(name) && name !== "columns") collectFromValues(v.props, item.id || null, ctx.links);
   const block: Block = { ...base, props: v.props };
   if (children) block.children = children;
   return block;
@@ -177,7 +197,7 @@ function toBlock(item: ScanItem, ctx: Ctx, insideColumns = false): Block {
     case "heading":
       return { type: "heading", id: item.id, depth: item.depth, text: item.text, raw: ctx.full.slice(item.start, item.end) };
     case "markdown":
-      collectWikilinks(item.nodes as RootContent[], ctx.wikilinks);
+      collectFromNodes(item.nodes as RootContent[], null, ctx.links);
       return { type: "markdown", raw: ctx.full.slice(item.start, item.end) };
     case "component":
       return componentBlock(item, ctx, insideColumns);
@@ -186,14 +206,14 @@ function toBlock(item: ScanItem, ctx: Ctx, insideColumns = false): Block {
 
 /** Parse a note into blocks. Usually called on Markdown that already went through `assignIds`. */
 export function parseNote(markdown: string): ParsedNote {
-  const ctx: Ctx = { full: markdown, errors: [], wikilinks: new Set() };
+  const ctx: Ctx = { full: markdown, errors: [], links: new Map() };
   const blocks = scan(markdown).map((it) => toBlock(it, ctx));
   const h1 = blocks.find((b) => b.type === "heading" && b.depth === 1);
   return {
     title: h1 && h1.type === "heading" ? h1.text : null,
     blocks,
     outline: buildOutline(blocks),
-    wikilinks: [...ctx.wikilinks],
+    links: [...ctx.links.values()],
     errors: ctx.errors,
   };
 }

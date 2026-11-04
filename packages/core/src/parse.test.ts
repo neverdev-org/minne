@@ -224,7 +224,7 @@ inner
   assert.deepEqual(p.outline, []);
 });
 
-test("wikilinks come from prose and callouts only, deduped", () => {
+test("wikilinks come from prose, text components and YAML fields, not from code", () => {
   const md = `Intro [[A]] and [[B|alias]] and \`[[C]]\` and [[A]].
 
 \`\`\`ts
@@ -235,13 +235,34 @@ test("wikilinks come from prose and callouts only, deduped", () => {
 See [[E]].
 \`\`\`
 
+\`\`\`checklist id=k1
+- [ ] do [[G]]
+\`\`\`
+
+\`\`\`mermaid id=m1
+graph TD; [[H]]-->x;
+\`\`\`
+
 \`\`\`decision id=d1
-question: "[[F]]"
+question: "[[F]] worth it?"
 options:
   - label: x
+    note: like [[I]]
 \`\`\`
 `;
-  assert.deepEqual(parseNote(md).wikilinks, ["A", "B", "E"]);
+  const links = parseNote(md).links;
+  const byRaw = new Map(links.map((l) => [l.raw, l.blockId]));
+  assert.deepEqual([...byRaw.entries()].sort(), [
+    ["A", null],
+    ["B|alias", null],
+    ["E", "c1"],
+    ["F", "d1"],
+    ["G", "k1"],
+    ["I", "d1"],
+  ]);
+  const alias = links.find((l) => l.raw === "B|alias")!;
+  assert.equal(alias.target, "B");
+  assert.equal(alias.label, "alias");
 });
 
 test("parseNote(assignIds(md).markdown) round-trips raw slices", () => {
