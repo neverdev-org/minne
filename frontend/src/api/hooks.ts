@@ -22,6 +22,9 @@ export const keys = {
   recent: (space?: string) => ["recent", space ?? ""] as const,
   search: (q: string, space?: string) => ["search", q, space ?? ""] as const,
   tokens: ["tokens"] as const,
+  invites: ["invites"] as const,
+  invite: (token: string) => ["invite", token] as const,
+  users: ["users"] as const,
   signInProviders: ["auth", "providers"] as const,
   identities: ["auth", "identities"] as const,
   share: (token: string) => ["share", token] as const,
@@ -63,10 +66,11 @@ export function useUnlinkIdentity() {
 }
 
 /** `/api/auth/<provider>/start` is a full-page redirect, not an XHR: the provider sets cookies on the way back. */
-export function signInUrl(provider: string, opts: { returnTo?: string; link?: boolean } = {}): string {
+export function signInUrl(provider: string, opts: { returnTo?: string; link?: boolean; invite?: string } = {}): string {
   const p = new URLSearchParams();
   if (opts.returnTo && opts.returnTo !== "/") p.set("returnTo", opts.returnTo);
   if (opts.link) p.set("link", "1");
+  if (opts.invite) p.set("invite", opts.invite);
   const q = p.toString();
   return `/api/auth/${encodeURIComponent(provider)}/start${q ? `?${q}` : ""}`;
 }
@@ -313,6 +317,50 @@ export function useRevokeToken() {
   return useMutation({
     mutationFn: (id: string) => api.tokens.revoke(id),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.tokens }),
+  });
+}
+
+/* ---------------- invites & users (admin) ---------------- */
+
+export function useInvites(enabled = true) {
+  return useQuery({ queryKey: keys.invites, queryFn: api.invites.list, enabled });
+}
+
+export function useCreateInvite() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: api.invites.create,
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.invites }),
+  });
+}
+
+export function useRevokeInvite() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api.invites.revoke(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.invites }),
+  });
+}
+
+export function useInviteLookup(token: string | undefined) {
+  return useQuery({
+    queryKey: keys.invite(token ?? ""),
+    queryFn: () => api.invites.lookup(token!),
+    enabled: !!token,
+    retry: false,
+  });
+}
+
+export function useUsers(enabled = true) {
+  return useQuery({ queryKey: keys.users, queryFn: api.users.list, enabled });
+}
+
+export function useSetUserDisabled() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, disabled }: { id: string; disabled: boolean }) =>
+      disabled ? api.users.disable(id) : api.users.enable(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.users }),
   });
 }
 

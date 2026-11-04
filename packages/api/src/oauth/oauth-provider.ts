@@ -83,7 +83,7 @@ export class OAuthProvider implements OAuthServerProvider {
    */
   async authorize(client: OAuthClientInformationFull, params: AuthorizationParams, res: Response): Promise<void> {
     const req = res.req as Request;
-    const user = this.authService.sessionUserFromRequest(req) ?? (await this.authService.devAutoLogin(res));
+    const user = (await this.authService.sessionUserFromRequest(req)) ?? (await this.authService.devAutoLogin(res));
     if (!user) {
       const authorizeUrl = `${this.configService.apiOrigin}${req.originalUrl}`;
       res.redirect(

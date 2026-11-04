@@ -224,3 +224,44 @@ export interface StaleConflict {
   version: number;
   markdown: string;
 }
+
+export type InviteStatus = "active" | "used" | "expired" | "revoked";
+
+export interface Invite {
+  id: string;
+  note: string | null;
+  email: string | null;
+  expiresAt: string;
+  maxUses: number;
+  uses: number;
+  revokedAt: string | null;
+  createdAt: string;
+  status: InviteStatus;
+  createdBy: { id: string; username: string; displayName: string | null } | null;
+  usedBy: Array<{ id: string; username: string; displayName: string | null; usedAt: string }>;
+}
+
+export interface CreatedInvite {
+  invite: Invite;
+  token: string;
+  url: string;
+}
+
+/** GET /api/invites/lookup/:token — what the public invite page may show. */
+export interface PublicInvite {
+  status: InviteStatus | "invalid";
+  invitedBy: string | null;
+  emailLocked: boolean;
+  expiresAt: string | null;
+}
+
+export interface AdminUser {
+  id: string;
+  username: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  authProvider: string;
+  isAdmin: boolean;
+  disabledAt: string | null;
+  createdAt: string;
+}

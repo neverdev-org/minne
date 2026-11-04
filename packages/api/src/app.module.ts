@@ -16,6 +16,7 @@ import { EmbeddingsModule } from "./embeddings/embeddings.module";
 import { SharesModule } from "./shares/shares.module";
 import { RecentModule } from "./recent/recent.module";
 import { McpModule } from "./mcp/mcp.module";
+import { InvitesModule } from "./invites/invites.module";
 
 @Module({
   imports: [
@@ -34,6 +35,7 @@ import { McpModule } from "./mcp/mcp.module";
     SharesModule,
     RecentModule,
     McpModule,
+    InvitesModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: JwtAuthGuard }],
 })

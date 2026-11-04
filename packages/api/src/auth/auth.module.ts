@@ -14,12 +14,14 @@ import { GithubProvider } from "./providers/github.provider";
 import { OidcProvider } from "./providers/oidc.provider";
 import { User } from "./user.model";
 import { UserIdentity } from "./user-identity.model";
+import { UsersController } from "./users.controller";
+import { Invite, InviteUse } from "../invites/invite.model";
 
 @Module({
   imports: [
     ConfigModule,
     PassportModule,
-    SequelizeModule.forFeature([User, UserIdentity]),
+    SequelizeModule.forFeature([User, UserIdentity, Invite, InviteUse]),
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
@@ -30,7 +32,7 @@ import { UserIdentity } from "./user-identity.model";
     ApiTokensModule,
   ],
   providers: [AuthService, JwtStrategy, JwtAuthGuard, GithubProvider, OidcProvider],
-  controllers: [AuthController],
+  controllers: [AuthController, UsersController],
   exports: [AuthService, JwtAuthGuard, SequelizeModule],
 })
 export class AuthModule {}

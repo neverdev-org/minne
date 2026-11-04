@@ -105,16 +105,25 @@ export class OidcProvider implements SignInProvider {
     }
     const claims: Record<string, unknown> = { ...idClaims, ...info };
     this.logger.debug(`OIDC claims for ${idClaims.sub}: ${Object.keys(claims).join(", ")}`);
-    const str = (k: string): string | null => (typeof claims[k] === "string" && claims[k] ? (claims[k] as string) : null);
-
-    return {
-      provider: "oidc",
-      issuer: this.configService.oidc.issuerUrl,
-      providerId: idClaims.sub,
-      login: str("preferred_username"),
-      displayName: str("name") ?? str("preferred_username"),
-      avatarUrl: str("picture"),
-      email: str("email"),
-    };
+    return identityFromClaims(claims, this.configService.oidc.issuerUrl, idClaims.sub);
   }
+}
+
+/**
+ * Map OIDC claims (ID token merged with userinfo) to an identity. An address the issuer
+ * says it has not verified is dropped, so it can neither unlock an email-locked invite
+ * nor match an ALLOWED_USERS email entry. Issuers that omit `email_verified` are trusted.
+ */
+export function identityFromClaims(claims: Record<string, unknown>, issuer: string, sub: string): ExternalIdentity {
+  const str = (k: string): string | null => (typeof claims[k] === "string" && claims[k] ? (claims[k] as string) : null);
+  const unverified = claims.email_verified === false || claims.email_verified === "false";
+  return {
+    provider: "oidc",
+    issuer,
+    providerId: sub,
+    login: str("preferred_username"),
+    displayName: str("name") ?? str("preferred_username"),
+    avatarUrl: str("picture"),
+    email: unverified ? null : str("email"),
+  };
 }

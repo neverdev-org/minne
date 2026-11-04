@@ -19,6 +19,9 @@ import OAuthConsentPage from "@/pages/OAuthConsent";
 import SignInPage from "@/pages/SignIn";
 import AccountPage from "@/pages/SettingsAccount";
 import NotFoundPage from "@/pages/NotFound";
+import InvitePage from "@/pages/Invite";
+import InvitesPage from "@/pages/SettingsInvites";
+import UsersPage from "@/pages/SettingsUsers";
 
 function Authenticated() {
   const me = useMe();
@@ -47,6 +50,7 @@ export default function App() {
       {/* Public / standalone */}
       <Route path="/s/:token" element={<SharedNotePage />} />
       <Route path="/oauth/consent/:id" element={<OAuthConsentPage />} />
+      <Route path="/invite/:token" element={<InvitePage />} />
       {/* The API bounces here (with ?returnTo= and ?error=) when a session is needed. */}
       <Route path="/login" element={<SignInPage />} />
       <Route path="/signin" element={<Navigate to="/login" replace />} />
@@ -66,6 +70,8 @@ export default function App() {
         <Route path="/settings/account" element={<AccountPage />} />
         <Route path="/settings/tokens" element={<TokensPage />} />
         <Route path="/settings/connect" element={<ConnectPage />} />
+        <Route path="/settings/invites" element={<InvitesPage />} />
+        <Route path="/settings/users" element={<UsersPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
