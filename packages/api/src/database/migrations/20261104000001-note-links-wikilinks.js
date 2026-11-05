@@ -6,6 +6,8 @@
  * `to_block` carry `|label` and the `#anchor`, and `reason` explains unresolved links
  * ('not_found' | 'ambiguous'; null when resolved). The table is fully derived from note Markdown
  * (rebuilt on every write), so the fresh dev table replaces the old rows instead of migrating them.
+ * Existing deployments get their rows back from the background link backfill at API startup
+ * (NotesService.onApplicationBootstrap), not from this migration.
  */
 module.exports = {
   up: (queryInterface, Sequelize) =>

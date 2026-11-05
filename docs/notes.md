@@ -117,12 +117,20 @@ review. Read this before the next piece of work; the "Proper login" section is t
 - `columns` children are dealt into columns by order. No file store, so external images are chips.
 - Wikilinks: `note_links` is fully derived (rebuilt from Markdown on every write of the source
   note), which is why the 2026-11-04 migration just recreates the table instead of converting rows.
+  That would leave an existing deployment without rows, so `NotesService.onApplicationBootstrap`
+  starts a background backfill: notes whose Markdown contains `[[` and that have no rows yet, most
+  recently changed first, in batches of 50, each re-synced in its own short transaction as the note's
+  `updated_by` user (own space only when that is null), per-note errors logged and never fatal. A
+  no-op once every note has rows; no new index — the candidate query is a one-time sequential scan
+  and the per-link lookups use `notes (space_id, lower(title))` and `note_links (to_note_id)`.
   Renaming a note and moving one across spaces rewrite *other* notes' Markdown inside the same
   transaction, each as a normal versioned write with client `system: rename` / `system: move`
-  (no thread, no user credit on the version row). The web resolves inline links through the note's
-  `links` array (a remark plugin in `lib/remarkWikilinks.ts` turns `[[…]]` into `wikilink:` hrefs);
-  cross-space targets are resolved server-side only for readers who can see the target space, and
-  arrive as `visible: false` plain text.
+  (no thread, no user credit on the version row); a renamed note's own self-links are rewritten in
+  its own write, so it bumps one version and the caller's next patch is not stale. The web resolves
+  inline links through the note's `links` array (a remark plugin in `lib/remarkWikilinks.ts` turns
+  `[[…]]` into `wikilink:` hrefs — percent-encoded, since hast would otherwise encode the spaces,
+  `#` and `|` and the lookup by raw text would miss); cross-space targets are resolved server-side
+  only for readers who can see the target space, and arrive as `visible: false` plain text.
 - Versions endpoint has a hook but no page.
 
 ## Tooling on this workspace

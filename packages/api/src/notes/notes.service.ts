@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, type OnApplicationBootstrap } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/sequelize";
 import { Op, QueryTypes, Sequelize, Transaction } from "sequelize";
 import { applyPatch as applyUnifiedPatch, createPatch, parsePatch, reversePatch } from "diff";
@@ -134,8 +134,11 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /** Links/backlinks listed per note read (web panels and MCP); counts are returned alongside. */
 const LINK_CAP = 20;
 
+/** Notes per pass of the one-off link backfill (see onApplicationBootstrap). */
+const LINK_BACKFILL_BATCH = 50;
+
 @Injectable()
-export class NotesService {
+export class NotesService implements OnApplicationBootstrap {
   private readonly logger = new Logger(NotesService.name);
 
   constructor(
@@ -488,6 +491,80 @@ export class NotesService {
     });
   }
 
+  // -------------------------------------------------------------- link backfill
+
+  /**
+   * The migration that grew `note_links` recreated the table, so on an existing deployment every
+   * note lost its link rows until it is written again: empty backlinks panels and plain-text
+   * inline links. This rebuilds them in the background at boot (nothing in the request path waits
+   * for it) and is a cheap no-op afterwards — no candidates, no work.
+   */
+  onApplicationBootstrap(): void {
+    // Fire-and-forget: neither boot nor request handling waits, and a failure must never be an
+    // unhandled rejection that takes the process down.
+    void this.backfillMissingLinks().catch((err: unknown) =>
+      this.logger.error(`Link backfill stopped: ${err instanceof Error ? err.message : String(err)}`)
+    );
+  }
+
+  async backfillMissingLinks(): Promise<void> {
+    let ids: string[];
+    try {
+      ids = await this.linkBackfillCandidates();
+    } catch (err) {
+      this.logger.error(`Link backfill scan failed: ${err instanceof Error ? err.message : String(err)}`);
+      return;
+    }
+    if (!ids.length) {
+      this.logger.debug("Link backfill: no notes without link rows");
+      return;
+    }
+    this.logger.log(`Link backfill: rebuilding links for ${ids.length} note(s) in batches of ${LINK_BACKFILL_BATCH}`);
+    let synced = 0;
+    let skipped = 0;
+    let failed = 0;
+    for (let i = 0; i < ids.length; i += LINK_BACKFILL_BATCH) {
+      for (const id of ids.slice(i, i + LINK_BACKFILL_BATCH)) {
+        // One bad note must not stop the pass.
+        try {
+          if (await this.syncStoredLinks(id)) synced++;
+          else skipped++;
+        } catch (err) {
+          failed++;
+          this.logger.warn(`Link backfill failed for note ${id}: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
+    }
+    this.logger.log(`Link backfill done: ${synced} rebuilt, ${skipped} skipped, ${failed} failed`);
+  }
+
+  /** Notes whose Markdown mentions a link but that have no rows: one sequential scan, most recently changed first. */
+  private async linkBackfillCandidates(): Promise<string[]> {
+    const rows = (await this.sequelize.query(
+      `SELECT n.id FROM notes n
+       WHERE n.markdown LIKE '%[[%'
+         AND NOT EXISTS (SELECT 1 FROM note_links l WHERE l.from_note_id = n.id)
+       ORDER BY n.updated_at DESC, n.id DESC`,
+      { type: QueryTypes.SELECT }
+    )) as { id: string }[];
+    return rows.map((r) => r.id);
+  }
+
+  /**
+   * Re-sync one note's link rows in a short transaction, resolving as the user who last wrote it
+   * (own space only when the note has no updater). Skipped, not blocked, when a write holds the
+   * row: that write syncs the links itself. Text, version and chunks are untouched.
+   */
+  private async syncStoredLinks(noteId: string): Promise<boolean> {
+    return this.sequelize.transaction(async (transaction) => {
+      const note = await this.notes.findByPk(noteId, { transaction, lock: transaction.LOCK.UPDATE, skipLocked: true });
+      if (!note) return false;
+      const actor = note.updatedBy ? { id: note.updatedBy } : null;
+      await this.syncLinks(note, parseNote(note.markdown ?? ""), transaction, actor);
+      return true;
+    });
+  }
+
   // ----------------------------------------------------------------- reads
 
   async requireNote(noteId: string, user: AuthUser, write = false): Promise<Note> {
@@ -812,17 +889,18 @@ export class NotesService {
    * Rebuild the note's outgoing link rows: resolve every wikilink, store the outcome
    * (target, anchor, reason) and report it back to the writer. When `repointSpace` is
    * given (the note was created or renamed), unresolved links elsewhere that now match
-   * this title are re-resolved too.
+   * this title are re-resolved too. Only the writer's id matters here (which spaces may be
+   * linked to); `null` — the link backfill of an ancient note — resolves inside its own space only.
    */
   private async syncLinks(
     note: Note,
     parsed: ParsedNote,
     transaction: Transaction,
-    user: AuthUser,
+    user: Pick<AuthUser, "id"> | null,
     repointSpace?: { id: string; name: string; slug: string } | null
   ): Promise<LinkReport> {
     await this.links.destroy({ where: { fromNoteId: note.id }, transaction });
-    const accessible = await this.spacesService.accessibleSpaceIds(user.id);
+    const accessible = user ? await this.spacesService.accessibleSpaceIds(user.id) : [note.spaceId];
     const queries = this.linkQueries(transaction, accessible);
     const report: LinkReport = { resolved: 0, unresolved: [] };
     const seen = new Set<string>();
