@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Blocks, ChevronRight, Clock, FileText, Folder, Link2, LogOut, MessageSquare, Moon, PanelLeftClose, Plus, Search, Settings, Sun, Laptop, Ticket, UserRound, Users } from "lucide-react";
+import { Blocks, ChevronRight, Clock, FileText, Folder, LogOut, Moon, PanelLeftClose, Plus, Search, Settings, Sun, Laptop } from "lucide-react";
 import { useCreateSpace, useLogout, useMe, useSpaceTree, useSpaces } from "@/api/hooks";
 import type { NoteTreeNode, Space } from "@/api/types";
 import { cn, isMac } from "@/lib/utils";
@@ -24,11 +24,14 @@ export function Sidebar({
   onNavigate,
   onOpenPalette,
   onCollapse,
+  hideSearch,
 }: {
   onNavigate?: () => void;
   onOpenPalette: () => void;
   /** Desktop only: hide the sidebar (the mobile drawer has its own close button). */
   onCollapse?: () => void;
+  /** Mobile drawer: the top bar already has a search button, so skip the search box. */
+  hideSearch?: boolean;
 }) {
   const { data: spaces } = useSpaces();
   const { data: me } = useMe();
@@ -57,27 +60,23 @@ export function Sidebar({
         )}
       </div>
 
-      <div className="px-3">
-        <button
-          type="button"
-          onClick={onOpenPalette}
-          className="flex w-full items-center gap-2 rounded-md border bg-card px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <Search className="size-4" />
-          <span className="flex-1 text-left">Search…</span>
-          <kbd className="hidden rounded border bg-muted px-1.5 font-mono text-[10px] text-muted-foreground md:inline">{isMac() ? "⌘" : "Ctrl"} K</kbd>
-        </button>
-      </div>
+      {!hideSearch && (
+        <div className="px-3">
+          <button
+            type="button"
+            onClick={onOpenPalette}
+            className="flex w-full items-center gap-2 rounded-md border bg-card px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            <Search className="size-4" />
+            <span className="flex-1 text-left">Search…</span>
+            <kbd className="hidden rounded border bg-muted px-1.5 font-mono text-[10px] text-muted-foreground md:inline">{isMac() ? "⌘" : "Ctrl"} K</kbd>
+          </button>
+        </div>
+      )}
 
       <nav className="mt-3 flex flex-col gap-0.5 px-3" aria-label="Main">
         <NavLink to="/" end className={navItem} onClick={onNavigate}>
           <Clock className="size-4" /> Recent
-        </NavLink>
-        <NavLink to="/threads" className={navItem} onClick={onNavigate}>
-          <MessageSquare className="size-4" /> Threads
-        </NavLink>
-        <NavLink to="/search" className={navItem} onClick={onNavigate}>
-          <Search className="size-4" /> Search
         </NavLink>
         <NavLink to="/components" className={navItem} onClick={onNavigate}>
           <Blocks className="size-4" /> Components
@@ -107,24 +106,8 @@ export function Sidebar({
       <div className="border-t px-3 py-2">
         <nav className="flex flex-col gap-0.5" aria-label="Settings">
           <NavLink to="/settings/account" className={navItem} onClick={onNavigate}>
-            <UserRound className="size-4" /> Account
+            <Settings className="size-4" /> Settings
           </NavLink>
-          <NavLink to="/settings/tokens" className={navItem} onClick={onNavigate}>
-            <Settings className="size-4" /> API tokens
-          </NavLink>
-          <NavLink to="/settings/connect" className={navItem} onClick={onNavigate}>
-            <Link2 className="size-4" /> Connect a client
-          </NavLink>
-          {me?.isAdmin && (
-            <>
-              <NavLink to="/settings/invites" className={navItem} onClick={onNavigate}>
-                <Ticket className="size-4" /> Invites
-              </NavLink>
-              <NavLink to="/settings/users" className={navItem} onClick={onNavigate}>
-                <Users className="size-4" /> Users
-              </NavLink>
-            </>
-          )}
         </nav>
         <div className="mt-2 flex items-center justify-between gap-2 px-1 pt-1">
           <div className="min-w-0 truncate text-xs text-muted-foreground" title={me?.username}>

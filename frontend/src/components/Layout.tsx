@@ -92,6 +92,7 @@ export function Layout() {
               <X className="size-4" />
             </DialogPrimitive.Close>
             <Sidebar
+              hideSearch
               onNavigate={() => setDrawer(false)}
               onOpenPalette={() => {
                 setDrawer(false);

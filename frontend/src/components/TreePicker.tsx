@@ -19,7 +19,7 @@ export function TreePicker({
   loading?: boolean;
 }) {
   return (
-    <div className="max-h-72 overflow-y-auto rounded-lg border bg-card p-1" role="listbox" aria-label="Parent page">
+    <div className="max-h-72 overflow-x-hidden overflow-y-auto rounded-lg border bg-card p-1" role="listbox" aria-label="Parent page">
       <Row selected={value === null} onSelect={() => onChange(null)} depth={0} icon={<Folder className="size-4" />} label="Top level" />
       {loading && <div className="px-2 py-2 text-xs text-muted-foreground">Loading pages…</div>}
       {(tree ?? []).filter((n) => n.id !== excludeId).map((n) => (
@@ -108,9 +108,9 @@ function Row({
       )}
       style={{ paddingLeft: 6 + depth * 14 }}
     >
-      {toggle ?? <span className="size-5" />}
-      {icon}
-      <span className="truncate">{label}</span>
+      <span className="flex shrink-0">{toggle ?? <span className="size-5" />}</span>
+      <span className="flex shrink-0">{icon}</span>
+      <span className="min-w-0 truncate">{label}</span>
     </div>
   );
 }

@@ -84,10 +84,11 @@ export default function SpacePage() {
               }
             />
           )}
+          {/* --tree-indent: per-level indent; phones get a tighter step so deep pages keep their titles. */}
           {tree.data && tree.data.length > 0 && (
-            <ul className="rounded-xl border bg-card p-1.5">
+            <ul className="rounded-xl border bg-card p-1.5 [--tree-indent:10px] sm:[--tree-indent:18px]">
               {tree.data.map((n) => (
-                <TreeRow key={n.id} node={n} depth={0} />
+                <TreeRow key={n.id} node={n} depth={0} toggles={hasToggles(tree.data)} />
               ))}
             </ul>
           )}
@@ -98,26 +99,31 @@ export default function SpacePage() {
   );
 }
 
-function TreeRow({ node, depth }: { node: NoteTreeNode; depth: number }) {
+/** Whether anything in the tree can expand; a flat space drops the chevron column altogether. */
+function hasToggles(nodes: NoteTreeNode[]): boolean {
+  return nodes.some((n) => (n.children?.length ?? 0) > 0);
+}
+
+function TreeRow({ node, depth, toggles }: { node: NoteTreeNode; depth: number; toggles: boolean }) {
   const kids = node.children ?? [];
   const [open, setOpen] = useState(depth === 0);
   return (
     <li>
-      <div className="group flex items-center gap-1 rounded-lg hover:bg-muted/60" style={{ paddingLeft: depth * 18 }}>
+      <div className="group flex items-center gap-0.5 rounded-lg hover:bg-muted/60 sm:gap-1" style={{ paddingLeft: `calc(var(--tree-indent) * ${depth})` }}>
         {kids.length > 0 ? (
           <button
             type="button"
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
             aria-label={open ? "Collapse" : "Expand"}
-            className="flex size-7 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground"
+            className="flex size-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:text-foreground sm:size-7"
           >
             <ChevronRight className={cn("size-4 transition-transform", open && "rotate-90")} />
           </button>
         ) : (
-          <span className="size-7 shrink-0" />
+          toggles && <span className="size-5 shrink-0 sm:size-7" />
         )}
-        <Link to={`/notes/${node.id}`} className="flex min-w-0 flex-1 items-center gap-2.5 py-2 pr-3 focus-visible:outline-none">
+        <Link to={`/notes/${node.id}`} className="flex min-w-0 flex-1 items-center gap-2 py-2 pl-1 pr-3 focus-visible:outline-none sm:gap-2.5 sm:pl-1.5">
           <FileText className="size-4 shrink-0 text-muted-foreground" />
           <span className="truncate text-[0.95rem] font-medium">{node.title || "Untitled"}</span>
           {kids.length > 0 && <span className="shrink-0 text-xs text-muted-foreground">{kids.length}</span>}
@@ -129,7 +135,7 @@ function TreeRow({ node, depth }: { node: NoteTreeNode; depth: number }) {
       {open && kids.length > 0 && (
         <ul>
           {kids.map((c) => (
-            <TreeRow key={c.id} node={c} depth={depth + 1} />
+            <TreeRow key={c.id} node={c} depth={depth + 1} toggles={toggles} />
           ))}
         </ul>
       )}
