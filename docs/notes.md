@@ -130,7 +130,10 @@ review. Read this before the next piece of work; the "Proper login" section is t
   inline links through the note's `links` array (a remark plugin in `lib/remarkWikilinks.ts` turns
   `[[…]]` into `wikilink:` hrefs — percent-encoded, since hast would otherwise encode the spaces,
   `#` and `|` and the lookup by raw text would miss); cross-space targets are resolved server-side
-  only for readers who can see the target space, and arrive as `visible: false` plain text.
+  only for readers who can see the target space, and arrive as `visible: false` plain text. A space
+  whose name contains `:`, `#` or `|` cannot be used as a link prefix: `[[Space name:Title]]` reads
+  the prefix up to the first `:` and stops at the first `#` or `|` (a `/` in the name is fine — the
+  prefix is cut before the title path starts).
 - Versions endpoint has a hook but no page.
 
 ## Tooling on this workspace
