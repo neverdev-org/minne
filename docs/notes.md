@@ -101,6 +101,10 @@ review. Read this before the next piece of work; the "Proper login" section is t
 - MCP is stateless (fresh server per request) but still issues an `Mcp-Session-Id` at `initialize`
   (`mcp/mcp-session.ts`); its hash is `threads.session_key`, the key for implicit grouping. The SDK's
   stateless transport ignores the header, so an unknown id is just a new conversation.
+- The MCP `instructions` (`mcp/instructions.ts`) and the writing-guide resource
+  (`mcp/writing-guide.ts`) are hand-written copy that costs tokens in *every* chat with the
+  connector on. The snapshot test in `instructions.test.ts` (plus a word-budget test) must be
+  updated on purpose, never as a side effect of a refactor.
 
 ## Frontend details
 

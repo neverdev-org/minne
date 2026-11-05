@@ -11,7 +11,7 @@ import type { AuthUser } from "../auth/auth-user";
 import { NoAutoLogin } from "../common/decorators/no-auto-login.decorator";
 import { McpAuthExceptionFilter } from "./mcp-auth.exception-filter";
 import { buildMcpServer } from "./mcp-tools";
-import { sessionKeyFor } from "./mcp-session";
+import { isInitialize, sessionKeyFor } from "./mcp-session";
 
 function jsonRpcNotAllowed(id: unknown): Record<string, unknown> {
   return { jsonrpc: "2.0", error: { code: -32000, message: "Method not allowed." }, id };
@@ -78,7 +78,3 @@ function bodyId(req: Request): unknown {
   return req.body && typeof req.body === "object" && "id" in (req.body as object) ? (req.body as { id: unknown }).id : null;
 }
 
-function isInitialize(body: unknown): boolean {
-  const messages = Array.isArray(body) ? body : [body];
-  return messages.some((m) => m && typeof m === "object" && (m as { method?: string }).method === "initialize");
-}

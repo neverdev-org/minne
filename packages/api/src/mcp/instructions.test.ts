@@ -36,7 +36,7 @@ Mechanics:
 - create_note without space= goes to the user's default space; list_spaces and list_notes show
   where things live.
 - read_note returns an outline and summary by default; ask for mode=full or block_ids for the text.
-(thread id, note version and patch ops are covered by the cheat sheet below)
+- Thread id, note version and patch ops: see the component cheat sheet below.
 
 Threads: when a conversation that wrote notes is wrapping up, call save_thread with a clear title,
 a short summary and the decisions it made, so the user can find it later.
