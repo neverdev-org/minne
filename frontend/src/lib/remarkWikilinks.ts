@@ -24,7 +24,10 @@ function splitText(text: string): LikeNode[] {
     if (m.index! > last) out.push({ type: "text", value: text.slice(last, m.index) });
     out.push({
       type: "link",
-      url: `${WIKILINK_HREF_PREFIX}${link.raw}`,
+      // Percent-encoded on purpose: hast percent-encodes any url it does not recognise, so an
+      // already-encoded one arrives unchanged and `Markdown.tsx` can decode it back to the raw
+      // link text before handing it to <WikiLink>.
+      url: `${WIKILINK_HREF_PREFIX}${encodeURIComponent(link.raw)}`,
       children: [{ type: "text", value: link.label ?? link.target }],
     });
     last = m.index! + m[0].length;

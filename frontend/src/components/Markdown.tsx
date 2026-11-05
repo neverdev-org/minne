@@ -10,7 +10,8 @@ import { WikiLink } from "@/components/WikiLink";
 /**
  * Only http(s), mailto, same-origin root-relative paths, fragments and our internal
  * `wikilink:` marker survive. Anything else (javascript:, data:, vbscript:, protocol-relative)
- * is dropped; `wikilink:` is never used as a real URL, only intercepted by the `a` renderer.
+ * is dropped; `wikilink:` is never used as a real URL, only intercepted by the `a` renderer,
+ * where the percent-encoded raw link text is decoded back.
  */
 export function safeUrl(url: string): string | undefined {
   const u = url.trim();
@@ -23,6 +24,16 @@ export function safeUrl(url: string): string | undefined {
 
 function isExternal(href: string): boolean {
   return /^(https?:|mailto:)/i.test(href);
+}
+
+/** The plugin percent-encodes the raw link text (spaces, `#`, `|` would not survive a url). */
+function wikilinkRaw(href: string): string {
+  const raw = href.slice(WIKILINK_HREF_PREFIX.length);
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
 }
 
 /** Images load only from Minne's own file store; everything else is a link chip. */
@@ -48,7 +59,7 @@ function imageLabel(src: string): string {
 const components: Components = {
   a({ href, children, title, ...rest }) {
     const h = href ?? "";
-    if (h.startsWith(WIKILINK_HREF_PREFIX)) return <WikiLink raw={h.slice(WIKILINK_HREF_PREFIX.length)} />;
+    if (h.startsWith(WIKILINK_HREF_PREFIX)) return <WikiLink raw={wikilinkRaw(h)} />;
     if (!h) return <span {...rest}>{children}</span>;
     if (isExternal(h)) {
       return (
