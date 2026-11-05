@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Blocks, ChevronRight, Clock, FileText, Folder, Link2, LogOut, MessageSquare, Moon, PanelLeftClose, Plus, Search, Settings, Sun, Laptop, Ticket, UserRound, Users } from "lucide-react";
+import { Blocks, ChevronRight, Clock, FileText, Folder, LogOut, MessageSquare, Moon, PanelLeftClose, Plus, Search, Settings, Sun, Laptop } from "lucide-react";
 import { useCreateSpace, useLogout, useMe, useSpaceTree, useSpaces } from "@/api/hooks";
 import type { NoteTreeNode, Space } from "@/api/types";
 import { cn, isMac } from "@/lib/utils";
@@ -107,24 +107,8 @@ export function Sidebar({
       <div className="border-t px-3 py-2">
         <nav className="flex flex-col gap-0.5" aria-label="Settings">
           <NavLink to="/settings/account" className={navItem} onClick={onNavigate}>
-            <UserRound className="size-4" /> Account
+            <Settings className="size-4" /> Settings
           </NavLink>
-          <NavLink to="/settings/tokens" className={navItem} onClick={onNavigate}>
-            <Settings className="size-4" /> API tokens
-          </NavLink>
-          <NavLink to="/settings/connect" className={navItem} onClick={onNavigate}>
-            <Link2 className="size-4" /> Connect a client
-          </NavLink>
-          {me?.isAdmin && (
-            <>
-              <NavLink to="/settings/invites" className={navItem} onClick={onNavigate}>
-                <Ticket className="size-4" /> Invites
-              </NavLink>
-              <NavLink to="/settings/users" className={navItem} onClick={onNavigate}>
-                <Users className="size-4" /> Users
-              </NavLink>
-            </>
-          )}
         </nav>
         <div className="mt-2 flex items-center justify-between gap-2 px-1 pt-1">
           <div className="min-w-0 truncate text-xs text-muted-foreground" title={me?.username}>
