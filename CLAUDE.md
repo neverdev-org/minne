@@ -19,7 +19,7 @@ Implementation notes that the design pages do not cover, and the plan for real l
 | Web | `@minne/web` — Vite + React 18, Tailwind 4, shadcn/ui, react-markdown, Recharts, Mermaid |
 | Search | Postgres FTS (`tsvector`) + pgvector cosine, merged with reciprocal rank fusion |
 | Embeddings | OpenAI-compatible `/v1/embeddings` (`OPENAI_API_KEY`, `OPENAI_BASE_URL`, `EMBED_MODEL`, default `text-embedding-3-small`, 1536 dims), background in-process queue |
-| Auth (web) | `AUTH_PROVIDERS=dev,github,oidc` (any subset): `dev` auto-signs-in a fixed user; `github` and `oidc` (Matrix Authentication Service or any OIDC issuer) are real logins gated by `ALLOWED_USERS`. Cookie JWT `access_token`. Several logins can be linked to one user (`user_identities`). |
+| Auth (web) | `AUTH_PROVIDERS=dev,github,oidc` (any subset): `dev` auto-signs-in a fixed user; `github` and `oidc` (Matrix Authentication Service or any OIDC issuer) are real logins; new accounts need `ALLOWED_USERS` (whose named people are admins) or an invite link. Cookie JWT `access_token`. Several logins can be linked to one user (`user_identities`). |
 | Auth (MCP) | `Authorization: Bearer mn_…` API tokens (PAT minted in settings, or OAuth-issued). |
 | Dev ports | Vite dev server `4300` (proxies to API), API `4301`, Postgres `5433` (compose) |
 
@@ -140,7 +140,7 @@ type PatchOp =
 ## Data model (Postgres, `snake_case`, uuid PKs, `created_at/updated_at`)
 
 ```
-users          id, username, display_name, avatar_url, auth_provider (dev|github|<oidc issuer host>: how the account was created), provider_id, is_admin
+users          id, username, display_name, avatar_url, auth_provider (dev|github|<oidc issuer host>: how the account was created), provider_id, is_admin, disabled_at
 user_identities id, user_id→users, provider (github|oidc), issuer, provider_id, login, email   -- unique (provider, issuer, provider_id)
 spaces         id, owner_id→users, name, slug (unique per owner), description, created_at
 space_members  space_id, user_id, role (owner|editor|viewer)           -- owner row created with the space
@@ -159,6 +159,9 @@ api_tokens     id, user_id, name, token_hash (sha256), kind (pat|oauth), client_
                expires_at?, last_used_at?, revoked_at?
 oauth_clients, oauth_authorization_codes, oauth_authorization_requests   -- ported from the agent repo
 share_links    id, note_id, created_by, token_hash, one_time bool, expires_at?, used_at?, revoked_at?
+invites        id, token_hash, created_by→users, note?, email?, expires_at, max_uses, uses, revoked_at?,
+               space_id?, role?   -- space_id/role reserved, unused
+invite_uses    invite_id, user_id, used_at
 ```
 
 Nested pages: notes form a tree per space via `parent_id` (nullable self-FK, must be in the same space, no
@@ -183,7 +186,7 @@ models; the relative `score` is only for the web.
 GET    /auth/me                              → { id, username, displayName, avatarUrl, isAdmin, authProviders[] }
 POST   /auth/logout
 GET    /auth/providers (public)              → { dev, providers[{id,name}] }
-GET    /auth/:provider/start?returnTo=&link=1  → 302 to the provider (signed state cookie)
+GET    /auth/:provider/start?returnTo=&link=1&invite=  → 302 to the provider (signed state cookie)
 GET    /auth/:provider/callback              → 302 to returnTo, or /login?error=<code>
 GET    /auth/identities  DELETE /auth/identities/:id   (session only; 409 when removing the last)
 GET    /spaces                               → Space[]      POST /spaces { name }
@@ -212,6 +215,9 @@ GET    /tokens  POST /tokens { name } → { token: {...}, plaintext }  DELETE /t
 POST   /notes/:id/shares { oneTime?, expiresInHours? } → { url, ... }   GET /notes/:id/shares   DELETE /shares/:id
 GET    /share/:token   (public, no auth)     → Note render payload (one-time links burn on first successful read)
 GET    /oauth/requests/:id, POST /oauth/requests/:id/decision   (consent page; session only)
+GET    /invites  POST /invites { note?, email?, expiresInDays?, maxUses? } → { invite, token, url }  POST /invites/:id/revoke   (admin, session only)
+GET    /invites/lookup/:token (public, rate-limited) → { status, invitedBy, emailLocked, expiresAt }
+GET    /users  POST /users/:id/disable  POST /users/:id/enable   (admin, session only)
 GET    /health
 ```
 Origin-root (outside `/api`): `/.well-known/oauth-authorization-server`, `/.well-known/oauth-protected-resource[/api/mcp]`,
@@ -221,8 +227,15 @@ Origin-root (outside `/api`): `/.well-known/oauth-authorization-server`, `/.well
 
 All tools declare `title` + `annotations`. Note content in results is wrapped as data written by others:
 `<note_content note_id="…" written_by="…">…</note_content>` plus a one-line notice that it is data, not
-instructions. Server `instructions` summarise the component guide; the full guide is the resource
-`minne://guide/components`.
+instructions. Server `instructions` (`mcp/instructions.ts`) teach any connecting model what Minne is, when
+to search vs. write (search before answering about past work; write only when asked or after offering once),
+how to write a good note (specific title, one-line purpose, the right component per structure), and end with
+the generated `COMPONENT_GUIDE_SUMMARY` cheat sheet. At `initialize` the user's space names are appended as
+a one-line fenced user-data block (sanitised: one line, capped length and count). Two resources:
+`minne://guide/components` (generated syntax guide) and `minne://guide/writing` (`mcp/writing-guide.ts`:
+judgement + two worked examples). Two prompts (slash commands): `save-conversation` (summarise the chat's
+decisions and next steps into a note, name the thread) and `catch-up` (recent threads and changed notes for
+a space, read-only).
 
 | tool | input | output |
 |---|---|---|

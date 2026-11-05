@@ -29,7 +29,7 @@ export function hashSessionId(id: string): string {
   return createHash("sha256").update(id).digest("hex").slice(0, 32);
 }
 
-function isInitialize(body: unknown): boolean {
+export function isInitialize(body: unknown): boolean {
   const messages = Array.isArray(body) ? body : [body];
   return messages.some((m) => m && typeof m === "object" && (m as { method?: unknown }).method === "initialize");
 }

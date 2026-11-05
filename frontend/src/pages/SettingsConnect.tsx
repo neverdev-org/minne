@@ -1,10 +1,12 @@
 import { Link, NavLink } from "react-router-dom";
 import { cn } from "@/lib/utils";
+import { useMe } from "@/api/hooks";
 import { PageHeader } from "@/components/States";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Snippet } from "./SettingsTokens";
 
 export function SettingsNav() {
+  const { data: me } = useMe();
   const item = ({ isActive }: { isActive: boolean }) =>
     cn("rounded-md px-3 py-1.5 text-sm transition-colors", isActive ? "bg-card font-medium shadow-sm" : "text-muted-foreground hover:text-foreground");
   return (
@@ -18,6 +20,16 @@ export function SettingsNav() {
       <NavLink to="/settings/connect" className={item}>
         Connect a client
       </NavLink>
+      {me?.isAdmin && (
+        <>
+          <NavLink to="/settings/invites" className={item}>
+            Invites
+          </NavLink>
+          <NavLink to="/settings/users" className={item}>
+            Users
+          </NavLink>
+        </>
+      )}
     </nav>
   );
 }

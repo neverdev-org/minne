@@ -8,7 +8,13 @@ import { Card, CardContent } from "@/components/ui/card";
 
 /** Error codes the API puts on `/login?error=` after a failed provider round trip. */
 const ERRORS: Record<string, string> = {
-  not_allowed: "That account is not on this server's allow list. Ask the admin to add you to ALLOWED_USERS.",
+  not_allowed: "That account has no Minne account yet. Ask an admin for an invite link.",
+  account_disabled: "This account has been disabled by an admin.",
+  invite_invalid: "This invite link is not valid.",
+  invite_used: "This invite has already been used.",
+  invite_expired: "This invite has expired.",
+  invite_revoked: "This invite was withdrawn.",
+  invite_email_mismatch: "This invite is for a different email address. Sign in with the account that uses it, or ask for a new invite.",
   access_denied: "You cancelled the sign-in at the provider.",
   invalid_state: "The sign-in took too long or the browser lost its cookie. Try again.",
   provider_error: "The provider did not complete the sign-in. Try again.",

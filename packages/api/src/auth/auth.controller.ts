@@ -18,7 +18,7 @@ import type { CookieOptions, Request, Response } from "express";
 import { ConfigService } from "../config/config.service";
 import { Public } from "../common/decorators/public.decorator";
 import { SessionAuthOnly } from "../common/decorators/session-auth-only.decorator";
-import { AuthService, NotAllowedError } from "./auth.service";
+import { AccountDisabledError, AuthService, InviteRejectedError, NotAllowedError } from "./auth.service";
 import type { AuthUser } from "./auth-user";
 import { CurrentUser } from "./current-user.decorator";
 import { SESSION_COOKIE } from "./jwt.strategy";
@@ -87,6 +87,7 @@ export class AuthController {
     @Param("provider") providerId: string,
     @Query("returnTo") returnTo: string | undefined,
     @Query("link") link: string | undefined,
+    @Query("invite") invite: string | undefined,
     @Req() req: Request,
     @Res() res: Response
   ) {
@@ -95,9 +96,11 @@ export class AuthController {
 
     const state: AuthState = { provider: provider.id, state: randomBytes(24).toString("base64url") };
     if (typeof returnTo === "string" && returnTo) state.returnTo = returnTo;
+    // Signing up through an invite link: the token rides in the signed state cookie and is checked at the callback.
+    if (typeof invite === "string" && invite && link !== "1") state.invite = invite.slice(0, 64);
     if (link === "1") {
       // Linking only makes sense for someone who is already signed in.
-      const session = this.authService.sessionUserFromRequest(req);
+      const session = await this.authService.sessionUserFromRequest(req);
       if (!session) return this.fail(res, "sign_in_first", providerId, true);
       state.linkUserId = session.id;
     }
@@ -144,7 +147,7 @@ export class AuthController {
 
     if (state.linkUserId) {
       // The browser must still hold the same session that started the link.
-      const session = this.authService.sessionUserFromRequest(req);
+      const session = await this.authService.sessionUserFromRequest(req);
       if (!session || session.id !== state.linkUserId) return this.fail(res, "session_changed", providerId, true);
       try {
         await this.authService.linkIdentity(session.id, identity);
@@ -156,10 +159,12 @@ export class AuthController {
     }
 
     try {
-      const { user } = await this.authService.signInWithIdentity(identity);
+      const { user } = await this.authService.signInWithIdentity(identity, state.invite);
       this.authService.setSessionCookie(res, user);
     } catch (err) {
       if (err instanceof NotAllowedError) return this.fail(res, "not_allowed", providerId);
+      if (err instanceof AccountDisabledError) return this.fail(res, "account_disabled", providerId);
+      if (err instanceof InviteRejectedError) return this.fail(res, `invite_${err.reason}`, providerId, false, state.invite);
       throw err;
     }
     return res.redirect(302, resolveReturnTo(state.returnTo, this.configService));
@@ -206,8 +211,9 @@ export class AuthController {
     };
   }
 
-  private fail(res: Response, code: string, providerId: string, linking = false) {
-    const page = linking ? "/settings/account" : "/login";
+  private fail(res: Response, code: string, providerId: string, linking = false, invite?: string) {
+    // A rejected invite goes back to its own page, which explains the reason.
+    const page = linking ? "/settings/account" : invite ? `/invite/${encodeURIComponent(invite)}` : "/login";
     const url = new URL(page, `${this.configService.frontendBaseUrl}/`);
     url.searchParams.set("error", code);
     url.searchParams.set("provider", providerId);

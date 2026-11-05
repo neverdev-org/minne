@@ -22,6 +22,8 @@ export interface AuthState {
   returnTo?: string;
   /** Set when a signed-in user is connecting another identity to their account. */
   linkUserId?: string;
+  /** Invite token from `/invite/<token>`; lets an unknown identity create an account. */
+  invite?: string;
 }
 
 const sign = (value: string, secret: string): string =>

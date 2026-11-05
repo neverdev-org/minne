@@ -433,6 +433,11 @@ export async function handle(
     tokens = tokens.filter((t) => t.id !== m![1]);
     return undefined;
   }
+  if (path === "/invites" && method === "GET") return [];
+  if (path === "/users" && method === "GET")
+    return [{ id: "u1", username: "dev", displayName: "Dev user", avatarUrl: null, authProvider: "dev", isAdmin: true, disabledAt: null, createdAt: now() }];
+  if (path.startsWith("/invites/lookup/"))
+    return { status: "active", invitedBy: "Dev user", emailLocked: false, expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString() };
   if ((m = path.match(/^\/oauth\/requests\/([^/]+)$/)))
     return { id: m[1], clientName: "Claude", redirectOrigin: "https://claude.ai", scopes: ["notes"] };
   if ((m = path.match(/^\/oauth\/requests\/([^/]+)\/decision$/))) return { redirectTo: "/" };

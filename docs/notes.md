@@ -24,8 +24,22 @@ review. Read this before the next piece of work; the "Proper login" section is t
   `openid-client` v6 via dynamic `import()` (`providers/oidc.provider.ts`, code + PKCE + nonce,
   discovery cached, retried if it failed). An `http://` issuer is only accepted outside production.
 - **Who may sign up**: `ALLOWED_USERS` (`allowlist.ts`), `provider:value` matched against id,
-  login and email, `provider:*` or `*` for everyone. Existing users always sign in; the first
-  non-dev account becomes `is_admin`. With it empty nobody new gets in (logged at boot).
+  login and email, `provider:*` or `*` for everyone — or anyone holding a valid invite. People
+  *named* on `ALLOWED_USERS` (not wildcards) get `is_admin` stored on sign-in, so the env var only
+  bootstraps admins; the first non-dev account created via `ALLOWED_USERS` also becomes admin.
+  Existing users always sign in unless disabled.
+- **Invites** (`invites/`): an admin creates one in Settings → Invites (note, optional email lock,
+  expiry default 7 days, max uses default 1). Only `sha256(token)` is stored; the 256-bit token is
+  shown once as `/invite/<token>`. That page calls the public, per-IP rate-limited
+  `GET /api/invites/lookup/:token` and starts the normal login with `?invite=<token>`; the token
+  rides in the signed state cookie and `signInWithIdentity` redeems it (row lock, `uses+1`,
+  `invite_uses` row) only when the identity is new and not already on `ALLOWED_USERS`. Rejections
+  go back to the invite page as `?error=invite_<expired|used|revoked|email_mismatch|invalid>`.
+  `invites.space_id/role` are reserved for inviting into a shared space (unused).
+- **Disabling users**: Settings → Users (`/api/users`, admins only). `users.disabled_at` blocks
+  sign-in (`account_disabled`), kills cookie sessions (the JWT strategy checks it per request), and
+  revokes all the user's `api_tokens` (PATs and OAuth grants) plus unredeemed authorization codes.
+  Re-enabling does not restore tokens. Admins cannot disable themselves.
 - **Identities**: logins live in `user_identities` (provider, issuer, provider_id, unique). A
   signed-in user links another provider from Settings → Account (`/start?link=1`; the callback
   checks the session is still the one that started the link). `users.auth_provider/provider_id`
@@ -48,13 +62,13 @@ review. Read this before the next piece of work; the "Proper login" section is t
   `email` with its "Request denied" page, hence the `OIDC_SCOPES` default of `openid email`;
   `profile` is only for other issuers. The API
   logs the claim names it received at debug level.
-- `users` has `is_admin` but nothing reads it yet beyond `GET /api/auth/me`.
+- `users.is_admin` gates `/api/invites` and `/api/users` (`AuthService.assertAdmin`).
 
 ## Next steps
 
 1. Sharing between users (space_members with `editor`/`viewer` roles) is modelled and enforced in
    `SpacesService`, but there is no UI or API to invite a member yet.
-2. An admin page (users, allow list) would replace editing `ALLOWED_USERS`.
+2. Invite straight into a shared space with a role, using the reserved `invites.space_id/role`.
 3. **URL plumbing** when testing a real provider from this workspace: `API_BASE_URL`,
    `FRONTEND_BASE_URL` and the provider's callback URL must name the same host; cookies are per
    host, not per port. Share port 4300 publicly in Coder (or use a tailnet host) and put that
@@ -87,6 +101,10 @@ review. Read this before the next piece of work; the "Proper login" section is t
 - MCP is stateless (fresh server per request) but still issues an `Mcp-Session-Id` at `initialize`
   (`mcp/mcp-session.ts`); its hash is `threads.session_key`, the key for implicit grouping. The SDK's
   stateless transport ignores the header, so an unknown id is just a new conversation.
+- The MCP `instructions` (`mcp/instructions.ts`) and the writing-guide resource
+  (`mcp/writing-guide.ts`) are hand-written copy that costs tokens in *every* chat with the
+  connector on. The snapshot test in `instructions.test.ts` (plus a word-budget test) must be
+  updated on purpose, never as a side effect of a refactor.
 
 ## Frontend details
 
