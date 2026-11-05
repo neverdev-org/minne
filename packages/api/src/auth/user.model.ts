@@ -24,6 +24,10 @@ export class User extends Model {
   @Column({ type: DataType.BOOLEAN, allowNull: false, defaultValue: false })
   declare isAdmin: boolean;
 
+  /** Set when an admin disabled the account: no sign-in, no sessions, tokens revoked. */
+  @Column({ type: DataType.DATE, allowNull: true })
+  declare disabledAt: Date | null;
+
   @CreatedAt
   declare createdAt: Date;
 

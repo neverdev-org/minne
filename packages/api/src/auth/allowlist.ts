@@ -1,6 +1,7 @@
 /**
- * `ALLOWED_USERS` decides who may *create* an account. Existing users always sign
- * in. Entries are comma-separated `provider:value` pairs; `value` is matched
+ * `ALLOWED_USERS` decides who may *create* an account without an invite, and the
+ * people it names are instance admins (stored as `users.is_admin` on sign-in).
+ * Existing users always sign in unless an admin disabled them. Entries are comma-separated `provider:value` pairs; `value` is matched
  * case-insensitively against the identity's id, login/username and email.
  * `provider:*` admits everyone from that provider and a lone `*` admits anyone.
  *
@@ -26,6 +27,14 @@ export function parseAllowedUsers(raw: string | undefined): AllowEntry[] {
     entries.push({ provider: item.slice(0, idx).trim().toLowerCase(), value: item.slice(idx + 1).trim() });
   }
   return entries;
+}
+
+/**
+ * Entries that name a person (no `*`). People matched by one of these are instance
+ * admins; a wildcard admits sign-ups but never hands out admin.
+ */
+export function adminEntries(entries: AllowEntry[]): AllowEntry[] {
+  return entries.filter((e) => e.provider !== "*" && e.value !== "*");
 }
 
 export function isAllowed(
