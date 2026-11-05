@@ -1,10 +1,11 @@
 /**
- * Pure wikilink logic for the API: resolution order, anchor matching and backlink context.
+ * Pure wikilink logic for the API: resolution order, anchor matching, backlink context and the
+ * rename transform.
  * The database questions are injected as `LinkQueries` so every rule is unit-testable
  * without a database (same pattern as `move-plan.ts`).
  */
 import type { Block, ParsedWikilink } from "./core";
-import { isValidId } from "./core";
+import { isValidId, parseWikilink, renameLinkTarget } from "./core";
 
 export type LinkReason = "not_found" | "ambiguous";
 
@@ -159,6 +160,17 @@ export function groupRawTargets(rows: { fromNoteId: string; rawTarget: string }[
     out.set(r.fromNoteId, set);
   }
   return out;
+}
+
+/**
+ * Rename transform for `rewriteWikilinks`: rewrites the given raw targets (the links that resolve
+ * to the renamed note) to the new title, keeping any space prefix, path, anchor and label.
+ */
+export function renameTransform(raws: Set<string>, newTitle: string): (inner: string) => string | null {
+  return (inner) => {
+    const link = parseWikilink(inner);
+    return raws.has(link.raw) ? renameLinkTarget(link, newTitle) : null;
+  };
 }
 
 /**

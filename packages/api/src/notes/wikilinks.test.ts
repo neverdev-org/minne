@@ -1,7 +1,16 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { parseWikilink, type Block } from "./core";
-import { groupRawTargets, linkContext, linkVisible, resolveAnchorInBlocks, resolveWikilinkTarget, type LinkCandidate, type LinkQueries } from "./wikilinks";
+import { parseWikilink, rewriteWikilinks, type Block } from "./core";
+import {
+  groupRawTargets,
+  linkContext,
+  linkVisible,
+  renameTransform,
+  resolveAnchorInBlocks,
+  resolveWikilinkTarget,
+  type LinkCandidate,
+  type LinkQueries,
+} from "./wikilinks";
 
 /* ---- fake database ---- */
 
@@ -154,6 +163,19 @@ describe("groupRawTargets", () => {
     ]);
     assert.deepEqual([...map.keys()], ["n1", "n2"]);
     assert.deepEqual([...map.get("n1")!], ["A", "B|lbl"]);
+  });
+});
+
+describe("renameTransform", () => {
+  it("rewrites only the listed raw targets, keeping prefix, path, anchor and label", () => {
+    const transform = renameTransform(new Set(["Old Title", "Work:Old Title#h2|label"]), "New Title");
+    assert.equal(transform("Old Title"), "New Title");
+    assert.equal(transform("Old Title|keep me"), null);
+    assert.equal(transform("Work:Old Title#h2|label"), "Work:New Title#h2|label");
+    assert.equal(transform("Other"), null);
+
+    const markdown = "# New Title\n\nFrom [[Old Title]] to [[Other]].\n\n`[[Old Title]]`\n";
+    assert.equal(rewriteWikilinks(markdown, transform), "# New Title\n\nFrom [[New Title]] to [[Other]].\n\n`[[Old Title]]`\n");
   });
 });
 

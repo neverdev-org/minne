@@ -6,14 +6,14 @@ import type { AuthUser } from "../auth/auth-user";
 import { SpacesService } from "../spaces/spaces.service";
 import { ThreadResolution, ThreadsService, decodeCursor } from "../threads/threads.service";
 import { EmbeddingQueue } from "../embeddings/embedding-queue";
-import { applyPatch, assignIds, chunkNote, parseNote, parseWikilink, PatchError, prefixLinkSpace, renameLinkTarget, rewriteWikilinks } from "./core";
+import { applyPatch, assignIds, chunkNote, parseNote, parseWikilink, PatchError, prefixLinkSpace, rewriteWikilinks } from "./core";
 import type { Block, OutlineItem, ParsedNote, PatchOp } from "./core";
 import { Chunk } from "./chunk.model";
 import { Note } from "./note.model";
 import { NoteLink } from "./note-link.model";
 import { NoteVersion } from "./note-version.model";
 import { ensureTitle, shouldMergeVersions, snippetFromMarkdown } from "./note-helpers";
-import { LinkQueries, LinkReason, groupRawTargets, linkContext, linkVisible, resolveAnchorInBlocks, resolveWikilinkTarget } from "./wikilinks";
+import { LinkQueries, LinkReason, groupRawTargets, linkContext, linkVisible, renameTransform, resolveAnchorInBlocks, resolveWikilinkTarget } from "./wikilinks";
 import { PatchOpsSchema, describeZodError } from "./patch-op.schema";
 import { MoveError, planMove, type MovePlan } from "./move-plan";
 
@@ -236,8 +236,9 @@ export class NotesService {
   /**
    * Shared write path: lock the row, check the optimistic version, produce the
    * new markdown, re-parse, re-index, bump the version, record the diff. When the
-   * title changes, every note linking to the old title is rewritten in the same
-   * transaction (provenance "system: rename").
+   * title changes, the note's own self-links are rewritten in this write and every other
+   * note linking to the old title is rewritten in the same transaction (provenance
+   * "system: rename").
    */
   private async write(
     noteId: string,
@@ -257,12 +258,24 @@ export class NotesService {
       }
       const before = note.markdown;
       const oldTitle = note.title;
-      const markdown = produce(before);
-      const parsed = parseNote(markdown);
-      const title = (parsed.title ?? note.title).trim() || "Untitled";
+      let markdown = produce(before);
+      let parsed = parseNote(markdown);
+      let title = (parsed.title ?? note.title).trim() || "Untitled";
       const titleChanged = title.trim().toLowerCase() !== oldTitle.trim().toLowerCase();
-      // Who links to this note by its current title (before any row changes).
+      // Who links to this note by its current title (before any row changes). The note itself is
+      // not rewritten separately — that would bump its version twice — its self-links are part of
+      // this write, so the stored markdown, blocks and version are produced once.
       const linkSources = titleChanged ? await this.linkSourcesTo(note.id, transaction) : new Map<string, Set<string>>();
+      const selfRaws = linkSources.get(note.id);
+      linkSources.delete(note.id);
+      if (selfRaws?.size) {
+        const own = rewriteWikilinks(markdown, renameTransform(selfRaws, title));
+        if (own !== markdown) {
+          markdown = own;
+          parsed = parseNote(markdown);
+          title = (parsed.title ?? note.title).trim() || "Untitled";
+        }
+      }
       await note.update(
         {
           markdown,
@@ -279,10 +292,7 @@ export class NotesService {
       await this.recordVersion(note, before, markdown, expectedVersion, thread, user, transaction);
       await this.threadsService.touch(thread.thread, noteId, "patched", transaction);
       const rewritten = titleChanged
-        ? await this.rewriteLinkNotes(linkSources, (raws) => (inner) => {
-            const l = parseWikilink(inner);
-            return raws.has(l.raw) ? renameLinkTarget(l, title) : null;
-          }, "system: rename", user, transaction)
+        ? await this.rewriteLinkNotes(linkSources, (raws) => renameTransform(raws, title), "system: rename", user, transaction)
         : [];
       return { result: { note, parsed, thread, links }, rewritten };
     });
