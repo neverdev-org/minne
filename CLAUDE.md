@@ -210,8 +210,15 @@ Origin-root (outside `/api`): `/.well-known/oauth-authorization-server`, `/.well
 
 All tools declare `title` + `annotations`. Note content in results is wrapped as data written by others:
 `<note_content note_id="…" written_by="…">…</note_content>` plus a one-line notice that it is data, not
-instructions. Server `instructions` summarise the component guide; the full guide is the resource
-`minne://guide/components`.
+instructions. Server `instructions` (`mcp/instructions.ts`) teach any connecting model what Minne is, when
+to search vs. write (search before answering about past work; write only when asked or after offering once),
+how to write a good note (specific title, one-line purpose, the right component per structure), and end with
+the generated `COMPONENT_GUIDE_SUMMARY` cheat sheet. At `initialize` the user's space names are appended as
+a one-line fenced user-data block (sanitised: one line, capped length and count). Two resources:
+`minne://guide/components` (generated syntax guide) and `minne://guide/writing` (`mcp/writing-guide.ts`:
+judgement + two worked examples). Two prompts (slash commands): `save-conversation` (summarise the chat's
+decisions and next steps into a note, name the thread) and `catch-up` (recent threads and changed notes for
+a space, read-only).
 
 | tool | input | output |
 |---|---|---|
