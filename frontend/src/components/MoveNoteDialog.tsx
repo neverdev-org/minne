@@ -59,7 +59,8 @@ export function MoveNoteDialog({ note, open, onOpenChange }: { note: Note; open:
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      {/* No auto-focus: on iOS it lands on the space select and pops the picker before you can read the tree. */}
+      <DialogContent onOpenAutoFocus={(e) => e.preventDefault()}>
         <DialogHeader>
           <DialogTitle>Move “{note.title || "Untitled"}”</DialogTitle>
           <DialogDescription>
@@ -67,7 +68,7 @@ export function MoveNoteDialog({ note, open, onOpenChange }: { note: Note; open:
             {descendants > 0 && ` ${descendants} nested ${descendants === 1 ? "page moves" : "pages move"} with it.`}
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4">
+        <div className="grid gap-4 *:min-w-0">
           <div className="grid gap-1.5">
             <Label htmlFor="move-space">Space</Label>
             <select
@@ -91,7 +92,7 @@ export function MoveNoteDialog({ note, open, onOpenChange }: { note: Note; open:
           </div>
           <div className="grid gap-1.5">
             <Label id="move-parent-label">Parent page</Label>
-            <div aria-labelledby="move-parent-label">
+            <div aria-labelledby="move-parent-label" className="min-w-0">
               <TreePicker tree={targetTree.data} loading={targetTree.isLoading} value={parentId} onChange={setParentId} excludeId={crossSpace ? undefined : note.id} />
             </div>
           </div>
