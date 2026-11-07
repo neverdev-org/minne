@@ -38,9 +38,13 @@ export class ConfigService {
     return this.str("DATABASE_URL");
   }
 
-  /** Enabled sign-in methods, in the order they were listed. Unknown names are dropped. */
+  /**
+   * Enabled sign-in methods, in the order they were listed. Unknown names are dropped.
+   * Unset: `dev` in development, nothing in production (the API then refuses to start with a
+   * message naming the setting, instead of signing every visitor in as admin).
+   */
   get authProviders(): AuthProviderId[] {
-    const raw = this.str("AUTH_PROVIDERS") || this.str("AUTH_MODE") || "dev";
+    const raw = this.str("AUTH_PROVIDERS") || this.str("AUTH_MODE") || (this.isProduction ? "" : "dev");
     const ids = raw
       .split(",")
       .map((p) => p.trim().toLowerCase())
@@ -50,6 +54,12 @@ export class ConfigService {
 
   get devLoginEnabled(): boolean {
     return this.authProviders.includes("dev");
+  }
+
+  /** Explicit opt-in to the dev provider under NODE_ENV=production (a demo box, never a real instance). */
+  get allowInsecureDevLogin(): boolean {
+    const raw = this.str("ALLOW_INSECURE_DEV_LOGIN").toLowerCase();
+    return raw === "true" || raw === "1";
   }
 
   get allowedUsers(): string {

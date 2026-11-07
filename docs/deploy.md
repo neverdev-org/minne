@@ -1,6 +1,6 @@
 # Build, publish, deploy
 
-The same layout as the agent repo: one image, a GitHub release builds and pushes it, and a
+One image: a GitHub release builds and pushes it, and a
 compose layer outside the repo deploys it with `just deploy`.
 
 ## Image
@@ -61,7 +61,8 @@ Notes:
 
 - `API_BASE_URL` and `FRONTEND_BASE_URL` must both be the public https origin; the OAuth issuer and
   the MCP resource URL are derived from it, and production refuses an http issuer.
-- `AUTH_PROVIDERS=github,oidc` for a public instance; `dev` means one fixed user that anyone gets.
+- `AUTH_PROVIDERS=github,oidc` for a public instance. `dev` signs everyone in as admin; production
+  refuses to start with it (or with nothing set) unless `ALLOW_INSECURE_DEV_LOGIN=true`.
   Set `ALLOWED_USERS` before the first sign-in (the first account becomes admin). GitHub: an
   OAuth app whose callback is `<origin>/api/auth/github/callback`. Matrix: a confidential client
   in Matrix Authentication Service (`clients:` in its config) with redirect URI
