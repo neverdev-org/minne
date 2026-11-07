@@ -312,6 +312,15 @@
   text-align: left;
   vertical-align: top;
   border-bottom: 1px solid var(--border);
+  /* Not `anywhere` (inherited from .note-prose): that lets the layout squeeze a column below
+     its longest word and break "Entity" into "Enti ty" on phones. Whole words size the column;
+     only a word wider than the column breaks, and a wide table scrolls in its wrapper. */
+  overflow-wrap: break-word;
+}
+/* A URL in a cell is the one thing that should still break anywhere. */
+.note-prose th a,
+.note-prose td a {
+  overflow-wrap: anywhere;
 }
 .note-prose th {
   font-weight: 600;
