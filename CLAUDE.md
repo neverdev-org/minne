@@ -19,11 +19,11 @@ Implementation notes that the design pages do not cover, and the plan for real l
 | Web | `@minne/web` — Vite + React 18, Tailwind 4, shadcn/ui, react-markdown, Recharts, Mermaid |
 | Search | Postgres FTS (`tsvector`) + pgvector cosine, merged with reciprocal rank fusion |
 | Embeddings | OpenAI-compatible `/v1/embeddings` (`OPENAI_API_KEY`, `OPENAI_BASE_URL`, `EMBED_MODEL`, default `text-embedding-3-small`, 1536 dims), background in-process queue |
-| Auth (web) | `AUTH_PROVIDERS=dev,github,oidc` (any subset): `dev` auto-signs-in a fixed user; `github` and `oidc` (Matrix Authentication Service or any OIDC issuer) are real logins; new accounts need `ALLOWED_USERS` (whose named people are admins) or an invite link. Cookie JWT `access_token`. Several logins can be linked to one user (`user_identities`). |
+| Auth (web) | `AUTH_PROVIDERS=dev,github,oidc` (any subset): `dev` auto-signs-in a fixed admin user (refused under `NODE_ENV=production` unless `ALLOW_INSECURE_DEV_LOGIN=true`; unset in production = start-up error); `github` and `oidc` (Matrix Authentication Service or any OIDC issuer) are real logins; new accounts need `ALLOWED_USERS` (whose named people are admins) or an invite link. Cookie JWT `access_token`. Several logins can be linked to one user (`user_identities`). |
 | Auth (MCP) | `Authorization: Bearer mn_…` API tokens (PAT minted in settings, or OAuth-issued). |
 | Dev ports | Vite dev server `4300` (proxies to API), API `4301`, Postgres `5433` (compose) |
 
-Node 26 (`require(esm)` works, so the CJS Nest build can import the ESM core). TypeScript ≥ 5.8 with
+Node 24 or newer (`require(esm)` works, so the CJS Nest build can import the ESM core). TypeScript ≥ 5.8 with
 `module: nodenext` everywhere outside Vite.
 
 ## Layout
@@ -140,10 +140,10 @@ threads        id, space_id, user_id, client_id, client_name, title?, summary?, 
                started_at, last_write_at
 thread_notes   thread_id, note_id, action (created|patched|read), at
 chunks         id, note_id, block_id?, ord, text, tsv tsvector (generated, english)
-chunk_embeddings chunk_id, model, dimensions, embedding vector   PK (chunk_id, model)   -- njus-nest pattern
+chunk_embeddings chunk_id, model, dimensions, embedding vector   PK (chunk_id, model)
 api_tokens     id, user_id, name, token_hash (sha256), kind (pat|oauth), client_id?, client_name?,
                expires_at?, last_used_at?, revoked_at?
-oauth_clients, oauth_authorization_codes, oauth_authorization_requests   -- ported from the agent repo
+oauth_clients, oauth_authorization_codes, oauth_authorization_requests   -- built-in OAuth 2.1 authorization server
 share_links    id, note_id, created_by, token_hash, one_time bool, expires_at?, used_at?, revoked_at?
 invites        id, token_hash, created_by→users, note?, email?, expires_at, max_uses, uses, revoked_at?,
                space_id?, role?   -- space_id/role reserved, unused
