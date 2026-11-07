@@ -9,7 +9,7 @@ export function toVectorLiteral(embedding: number[]): string {
 }
 
 /**
- * Raw-SQL access to `chunk_embeddings` (njus-nest pattern): Sequelize has no
+ * Raw-SQL access to `chunk_embeddings`: Sequelize has no
  * vector type, so rows are written with `:embedding::vector` and read with
  * `embedding::text`.
  */

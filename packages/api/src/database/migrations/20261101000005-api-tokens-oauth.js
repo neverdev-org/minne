@@ -2,7 +2,7 @@
 
 /**
  * API tokens (sha256 hash only; kind 'pat' or 'oauth') and the OAuth 2.1
- * authorization server tables, ported from the agent repo:
+ * authorization server tables:
  * oauth_clients (RFC 7591 DCR), oauth_authorization_codes (single-use PKCE codes,
  * hashed) and oauth_authorization_requests (bridge to the SPA consent page).
  */

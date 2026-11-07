@@ -35,7 +35,7 @@ describe("GithubProvider", () => {
   it("exchanges the code and normalises the profile, fetching a private email", async () => {
     const calls = fakeFetch({
       "https://github.com/login/oauth/access_token": { body: { access_token: "gho_x", token_type: "bearer" } },
-      "https://api.github.com/user": { body: { id: 1104793, login: "joenas", name: "Jon N", avatar_url: "https://a/x.png", email: null } },
+      "https://api.github.com/user": { body: { id: 583231, login: "octocat", name: "The Octocat", avatar_url: "https://a/x.png", email: null } },
       "https://api.github.com/user/emails": {
         body: [
           { email: "old@example.org", primary: false, verified: true },
@@ -51,9 +51,9 @@ describe("GithubProvider", () => {
     assert.deepEqual(identity, {
       provider: "github",
       issuer: "github.com",
-      providerId: "1104793",
-      login: "joenas",
-      displayName: "Jon N",
+      providerId: "583231",
+      login: "octocat",
+      displayName: "The Octocat",
       avatarUrl: "https://a/x.png",
       email: "jon@example.org",
     });

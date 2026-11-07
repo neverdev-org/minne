@@ -14,7 +14,7 @@ export default defineConfig({
   server: {
     host: "0.0.0.0",
     port: 4300,
-    // Reached through the Coder port-forward hostname in dev; accept any host.
+    // Dev server only: it may be reached through a port-forward hostname, so accept any host.
     allowedHosts: true,
     proxy: {
       "/api": apiProxy,
