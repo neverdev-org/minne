@@ -4,7 +4,10 @@ import { cn } from "@/lib/utils";
 
 /** One pickable completion: the inner text of the wikilink, with a hint line. */
 export interface WikiSuggestion {
+  /** What goes between the brackets when picked (may carry a `Space:` prefix). */
   inner: string;
+  /** What the row shows; defaults to `inner`. */
+  label?: string;
   hint: string;
 }
 
@@ -29,14 +32,13 @@ export function useWikiSuggestions(spaceId: string | undefined, query: string) {
   const prefix = colon < 0 ? null : query.slice(0, colon);
   const rest = colon < 0 ? query : query.slice(colon + 1);
 
-  const target = useMemo(() => {
-    if (!prefix) return spaceId;
+  // The space the titles come from: the current one, or the one the typed prefix names.
+  const targetSpace = useMemo(() => {
+    if (!prefix) return (spaces.data ?? []).find((s) => s.id === spaceId) ?? (spaceId ? { id: spaceId, name: null } : undefined);
     const p = prefix.trim().toLowerCase();
-    const hit = (spaces.data ?? []).find(
-      (s) => s.name.toLowerCase().startsWith(p) || (s.slug ?? "").startsWith(p),
-    );
-    return hit?.id;
+    return (spaces.data ?? []).find((s) => s.name.toLowerCase().startsWith(p) || (s.slug ?? "").startsWith(p));
   }, [prefix, spaces.data, spaceId]);
+  const target = targetSpace?.id;
 
   const notes = useSpaceNotes(target, rest);
 
@@ -44,9 +46,13 @@ export function useWikiSuggestions(spaceId: string | undefined, query: string) {
     const norm = rest.trim().toLowerCase();
     const starts = (s: string) => s.toLowerCase().startsWith(norm);
     const has = (s: string) => s.toLowerCase().includes(norm);
+    // A title from another space is inserted with that space's real name as prefix, since a bare
+    // title only resolves inside the note's own space (the typed prefix is replaced along with it).
+    const spaceName = prefix ? targetSpace?.name ?? prefix : null;
     const title: (n: { id: string; title: string | null }) => WikiSuggestion = (n) => ({
-      inner: n.title || n.id,
-      hint: prefix ? `${prefix}:…` : "this space",
+      inner: spaceName ? `${spaceName}:${n.title || n.id}` : n.title || n.id,
+      label: n.title || n.id,
+      hint: spaceName ?? "this space",
     });
     const matched = (notes.data ?? []).filter((n) => starts(n.title ?? "")).concat((notes.data ?? []).filter((n) => !starts(n.title ?? "") && has(n.title ?? "")));
     const items = matched.slice(0, 12).map(title);
@@ -58,7 +64,7 @@ export function useWikiSuggestions(spaceId: string | undefined, query: string) {
       items.push(...others);
     }
     return { items, loading: notes.isFetching && !!target };
-  }, [notes.data, notes.isFetching, target, prefix, rest, spaceId, spaces.data]);
+  }, [notes.data, notes.isFetching, target, targetSpace, prefix, rest, spaceId, spaces.data]);
 }
 
 export function WikiSuggestionList({
@@ -89,7 +95,7 @@ export function WikiSuggestionList({
               onPick(item);
             }}
           >
-            <span className="min-w-0 flex-1 truncate">{item.inner}</span>
+            <span className="min-w-0 flex-1 truncate">{item.label ?? item.inner}</span>
             <span className="shrink-0 text-[11px] text-muted-foreground">{item.hint}</span>
           </button>
         </li>

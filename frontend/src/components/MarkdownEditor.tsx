@@ -56,14 +56,18 @@ export function MarkdownEditor({
 
   const pick = useCallback(
     (inner: string) => {
-      if (!token || caret === null) return;
-      const next = value.slice(0, token.start) + `[[${inner}` + value.slice(caret);
-      const pos = token.start + 2 + inner.length;
+      // Read the live caret: the tracked one is set on `select`, which can trail a fast keystroke,
+      // and splicing at a stale offset would leave the typed tail behind the inserted title.
+      const at = ref.current?.selectionStart ?? caret;
+      const tok = at === null ? null : activeWikiToken(value, at);
+      if (!tok || at === null) return;
+      const next = value.slice(0, tok.start) + `[[${inner}` + value.slice(at);
+      const pos = tok.start + 2 + inner.length;
       pendingSelection.current = [pos, pos];
       setDismissed(null);
       onChange(next);
     },
-    [token, caret, value, onChange],
+    [caret, value, onChange],
   );
 
   // Parse in the browser; deferred so typing never waits on the parser. Ids are
@@ -93,8 +97,13 @@ export function MarkdownEditor({
       el.setSelectionRange(sel[0], sel[1]);
     };
     apply();
-    // The dropdown's close handling runs after this commit; re-apply once it is done.
-    requestAnimationFrame(apply);
+    // The Insert menu's close handling refocuses after this commit; re-apply once it is done,
+    // unless a keystroke already changed the text (a fast typist after an autocomplete pick), or
+    // the caret would jump back behind what they typed.
+    const committed = el.value;
+    requestAnimationFrame(() => {
+      if (el.value === committed) apply();
+    });
   }, [value]);
 
   function insert(template: (typeof COMPONENT_TEMPLATES)[number]) {
