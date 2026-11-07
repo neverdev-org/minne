@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, type OnApplicationBootstrap } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/sequelize";
 import { Op, QueryTypes, Sequelize, Transaction } from "sequelize";
 import { applyPatch as applyUnifiedPatch, createPatch, parsePatch, reversePatch } from "diff";
@@ -6,19 +6,49 @@ import type { AuthUser } from "../auth/auth-user";
 import { SpacesService } from "../spaces/spaces.service";
 import { ThreadResolution, ThreadsService, decodeCursor } from "../threads/threads.service";
 import { EmbeddingQueue } from "../embeddings/embedding-queue";
-import { applyPatch, assignIds, chunkNote, parseNote, PatchError } from "./core";
+import { applyPatch, assignIds, chunkNote, parseNote, parseWikilink, PatchError, prefixLinkSpace, rewriteWikilinks } from "./core";
 import type { Block, OutlineItem, ParsedNote, PatchOp } from "./core";
 import { Chunk } from "./chunk.model";
 import { Note } from "./note.model";
 import { NoteLink } from "./note-link.model";
 import { NoteVersion } from "./note-version.model";
-import { ensureTitle, normalizeWikilink, shouldMergeVersions, snippetFromMarkdown } from "./note-helpers";
+import { ensureTitle, shouldMergeVersions, snippetFromMarkdown } from "./note-helpers";
+import { LinkQueries, LinkReason, groupRawTargets, linkContext, linkVisible, renameTransform, resolveAnchorInBlocks, resolveWikilinkTarget } from "./wikilinks";
 import { PatchOpsSchema, describeZodError } from "./patch-op.schema";
 import { MoveError, planMove, type MovePlan } from "./move-plan";
 
 export interface NoteRef {
   id: string;
   title: string;
+}
+
+/** What write results tell the model about the note's links (MCP `links`). */
+export interface LinkReport {
+  resolved: number;
+  unresolved: { raw: string; reason: LinkReason; candidates?: string[] }[];
+}
+
+/** One outgoing wikilink row of a note. `visible` false when the target space is private to others. */
+export interface NoteLinkDto {
+  rawTarget: string;
+  label: string | null;
+  /** Current title of the resolved target; null when unresolved or hidden. */
+  title: string | null;
+  noteId: string | null;
+  /** Block the `#anchor` resolved to in the target note. */
+  blockId: string | null;
+  reason: LinkReason | null;
+  visible: boolean;
+}
+
+/** One incoming link: the linking note, where the link sits and the text around it. */
+export interface NoteBacklinkDto {
+  noteId: string;
+  title: string;
+  /** Block of the linking note that holds the link ("" for prose). */
+  blockId: string;
+  rawTarget: string;
+  context: string;
 }
 
 export interface NoteSummaryDto {
@@ -43,9 +73,10 @@ export interface NoteDto {
   blocks: Block[];
   outline: OutlineItem[];
   version: number;
-  backlinks: NoteRef[];
-  /** Outgoing wikilinks; `id` is null while the target title does not exist yet. */
-  links: { id: string | null; title: string }[];
+  backlinks: NoteBacklinkDto[];
+  backlinksTotal: number;
+  links: NoteLinkDto[];
+  linksTotal: number;
   breadcrumbs: NoteRef[];
   children: { id: string; title: string; updatedAt: string }[];
   createdAt: string;
@@ -87,6 +118,8 @@ export interface WriteResult {
   note: Note;
   parsed: ParsedNote;
   thread: ThreadResolution;
+  /** How the note's own wikilinks resolved on this write. */
+  links: LinkReport;
 }
 
 export interface StaleVersionPayload {
@@ -98,8 +131,14 @@ export interface StaleVersionPayload {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Links/backlinks listed per note read (web panels and MCP); counts are returned alongside. */
+const LINK_CAP = 20;
+
+/** Notes per pass of the one-off link backfill (see onApplicationBootstrap). */
+const LINK_BACKFILL_BATCH = 50;
+
 @Injectable()
-export class NotesService {
+export class NotesService implements OnApplicationBootstrap {
   private readonly logger = new Logger(NotesService.name);
 
   constructor(
@@ -129,7 +168,7 @@ export class NotesService {
     const parsed = parseNote(markdown);
     const title = (parsed.title ?? input.title ?? "Untitled").trim() || "Untitled";
 
-    const { note, thread } = await this.sequelize.transaction(async (transaction) => {
+    const result = await this.sequelize.transaction(async (transaction) => {
       const thread = await this.threadsService.resolve(user, spaceId, input.thread, transaction);
       const position = await this.nextPosition(spaceId, parentId, transaction);
       const note = await this.notes.create(
@@ -148,13 +187,14 @@ export class NotesService {
         },
         { transaction }
       );
-      await this.index(note, parsed, transaction);
+      // A new title can resolve dangling links elsewhere: re-resolve them in this pass.
+      const links = await this.index(note, parsed, transaction, user, await this.spaceRow(spaceId));
       await this.recordVersion(note, "", markdown, 0, thread, user, transaction);
       await this.threadsService.touch(thread.thread, note.id, "created", transaction);
-      return { note, thread };
+      return { note, thread, links };
     });
-    this.embeddingQueue.enqueue(note.id);
-    return { note, parsed, thread };
+    this.embeddingQueue.enqueue(result.note.id);
+    return { ...result, parsed };
   }
 
   async patch(
@@ -198,7 +238,10 @@ export class NotesService {
 
   /**
    * Shared write path: lock the row, check the optimistic version, produce the
-   * new markdown, re-parse, re-index, bump the version, record the diff.
+   * new markdown, re-parse, re-index, bump the version, record the diff. When the
+   * title changes, the note's own self-links are rewritten in this write and every other
+   * note linking to the old title is rewritten in the same transaction (provenance
+   * "system: rename").
    */
   private async write(
     noteId: string,
@@ -209,7 +252,7 @@ export class NotesService {
   ): Promise<WriteResult> {
     const existing = await this.requireNote(noteId, user, true);
 
-    const result = await this.sequelize.transaction(async (transaction) => {
+    const { result, rewritten } = await this.sequelize.transaction(async (transaction) => {
       const thread = await this.threadsService.resolve(user, existing.spaceId, threadId, transaction);
       const note = await this.notes.findByPk(noteId, { transaction, lock: transaction.LOCK.UPDATE });
       if (!note) throw new NotFoundException(`Note ${noteId} not found`);
@@ -217,9 +260,25 @@ export class NotesService {
         throw new ConflictException(this.stalePayload(note));
       }
       const before = note.markdown;
-      const markdown = produce(before);
-      const parsed = parseNote(markdown);
-      const title = (parsed.title ?? note.title).trim() || "Untitled";
+      const oldTitle = note.title;
+      let markdown = produce(before);
+      let parsed = parseNote(markdown);
+      let title = (parsed.title ?? note.title).trim() || "Untitled";
+      const titleChanged = title.trim().toLowerCase() !== oldTitle.trim().toLowerCase();
+      // Who links to this note by its current title (before any row changes). The note itself is
+      // not rewritten separately — that would bump its version twice — its self-links are part of
+      // this write, so the stored markdown, blocks and version are produced once.
+      const linkSources = titleChanged ? await this.linkSourcesTo(note.id, transaction) : new Map<string, Set<string>>();
+      const selfRaws = linkSources.get(note.id);
+      linkSources.delete(note.id);
+      if (selfRaws?.size) {
+        const own = rewriteWikilinks(markdown, renameTransform(selfRaws, title));
+        if (own !== markdown) {
+          markdown = own;
+          parsed = parseNote(markdown);
+          title = (parsed.title ?? note.title).trim() || "Untitled";
+        }
+      }
       await note.update(
         {
           markdown,
@@ -232,13 +291,17 @@ export class NotesService {
         },
         { transaction }
       );
-      await this.index(note, parsed, transaction);
+      const links = await this.index(note, parsed, transaction, user, titleChanged ? await this.spaceRow(note.spaceId) : undefined);
       await this.recordVersion(note, before, markdown, expectedVersion, thread, user, transaction);
       await this.threadsService.touch(thread.thread, noteId, "patched", transaction);
-      return { note, parsed, thread };
+      const rewritten = titleChanged
+        ? await this.rewriteLinkNotes(linkSources, (raws) => renameTransform(raws, title), "system: rename", user, transaction)
+        : [];
+      return { result: { note, parsed, thread, links }, rewritten };
     });
 
     this.embeddingQueue.enqueue(noteId);
+    for (const id of rewritten) this.embeddingQueue.enqueue(id);
     return result;
   }
 
@@ -254,8 +317,9 @@ export class NotesService {
   /**
    * Move a note under another page, to the top level, and/or into another space.
    * Across spaces the whole subtree moves (ids, versions, threads and search chunks
-   * untouched; wikilinks re-resolved in the new space). The decision itself is in
-   * `planMove` (pure, tested); this gathers the facts and applies the plan.
+   * untouched; links that cross the boundary are rewritten with a space prefix,
+   * "system: move"). The decision itself is in `planMove` (pure, tested); this
+   * gathers the facts and applies the plan.
    */
   async move(
     noteId: string,
@@ -303,12 +367,49 @@ export class NotesService {
       throw err;
     }
 
-    await this.sequelize.transaction(async (transaction) => {
+    const rewritten = await this.sequelize.transaction(async (transaction) => {
+      const touched: string[] = [];
       if (plan.crossSpace) {
+        const [sourceSpace, targetSpace] = await Promise.all([this.spaceRow(note.spaceId), this.spaceRow(targetSpaceId)]);
+        // Link rows to rewrite, gathered before anything moves:
+        // outgoing = moved notes linking to notes that stay in the old space;
+        // incoming = old-space notes linking to the moved notes.
+        const outgoing = (await this.sequelize.query(
+          `SELECT l.from_note_id AS "fromNoteId", l.raw_target AS "rawTarget" FROM note_links l
+           JOIN notes t ON t.id = l.to_note_id
+           WHERE l.from_note_id IN (:moved) AND t.space_id = :oldSpace AND t.id NOT IN (:moved)`,
+          { type: QueryTypes.SELECT, replacements: { moved: plan.moved, oldSpace: note.spaceId }, transaction }
+        )) as { fromNoteId: string; rawTarget: string }[];
+        const incoming = (await this.sequelize.query(
+          `SELECT l.from_note_id AS "fromNoteId", l.raw_target AS "rawTarget" FROM note_links l
+           JOIN notes f ON f.id = l.from_note_id
+           WHERE l.to_note_id IN (:moved) AND f.space_id = :oldSpace AND f.id NOT IN (:moved)`,
+          { type: QueryTypes.SELECT, replacements: { moved: plan.moved, oldSpace: note.spaceId }, transaction }
+        )) as { fromNoteId: string; rawTarget: string }[];
+
         await this.notes.update({ spaceId: targetSpaceId }, { where: { id: { [Op.in]: plan.moved } }, transaction, silent: true });
-        // Wikilinks resolve by title within a space: re-link every moved note in its new space.
-        for (const n of await this.notes.findAll({ where: { id: { [Op.in]: plan.moved } }, transaction })) {
-          await this.index(n, parseNote(n.markdown), transaction);
+
+        // Wikilinks keep working across the move: prefix the links that now cross a space
+        // boundary, each rewrite a normal versioned write ("system: move") in this transaction.
+        if (sourceSpace) {
+          touched.push(
+            ...(await this.rewriteLinkNotes(groupRawTargets(outgoing), (raws) => (inner) => {
+              const l = parseWikilink(inner);
+              return raws.has(l.raw) ? prefixLinkSpace(l, sourceSpace.name) : null;
+            }, "system: move", user, transaction))
+          );
+        }
+        if (targetSpace) {
+          touched.push(
+            ...(await this.rewriteLinkNotes(groupRawTargets(incoming), (raws) => (inner) => {
+              const l = parseWikilink(inner);
+              return raws.has(l.raw) ? prefixLinkSpace(l, targetSpace.name) : null;
+            }, "system: move", user, transaction))
+          );
+        }
+        // Unprefixed links of the moved notes (and dangling ones) resolve against the new space.
+        for (const n of await this.notes.findAll({ where: { id: { [Op.in]: plan.moved } }, transaction, order: [["id", "ASC"]] })) {
+          await this.syncLinks(n, parseNote(n.markdown), transaction, user, targetSpace ?? undefined);
         }
       }
       const siblings = await this.notes.findAll({
@@ -329,7 +430,11 @@ export class NotesService {
           { where: { id: ids[i] }, transaction, silent: true }
         );
       }
+      return touched;
     });
+
+    // Rewritten notes changed their Markdown; their embeddings must follow.
+    for (const id of rewritten) this.embeddingQueue.enqueue(id);
 
     return {
       note: await this.get(noteId, user),
@@ -386,6 +491,80 @@ export class NotesService {
     });
   }
 
+  // -------------------------------------------------------------- link backfill
+
+  /**
+   * The migration that grew `note_links` recreated the table, so on an existing deployment every
+   * note lost its link rows until it is written again: empty backlinks panels and plain-text
+   * inline links. This rebuilds them in the background at boot (nothing in the request path waits
+   * for it) and is a cheap no-op afterwards — no candidates, no work.
+   */
+  onApplicationBootstrap(): void {
+    // Fire-and-forget: neither boot nor request handling waits, and a failure must never be an
+    // unhandled rejection that takes the process down.
+    void this.backfillMissingLinks().catch((err: unknown) =>
+      this.logger.error(`Link backfill stopped: ${err instanceof Error ? err.message : String(err)}`)
+    );
+  }
+
+  async backfillMissingLinks(): Promise<void> {
+    let ids: string[];
+    try {
+      ids = await this.linkBackfillCandidates();
+    } catch (err) {
+      this.logger.error(`Link backfill scan failed: ${err instanceof Error ? err.message : String(err)}`);
+      return;
+    }
+    if (!ids.length) {
+      this.logger.debug("Link backfill: no notes without link rows");
+      return;
+    }
+    this.logger.log(`Link backfill: rebuilding links for ${ids.length} note(s) in batches of ${LINK_BACKFILL_BATCH}`);
+    let synced = 0;
+    let skipped = 0;
+    let failed = 0;
+    for (let i = 0; i < ids.length; i += LINK_BACKFILL_BATCH) {
+      for (const id of ids.slice(i, i + LINK_BACKFILL_BATCH)) {
+        // One bad note must not stop the pass.
+        try {
+          if (await this.syncStoredLinks(id)) synced++;
+          else skipped++;
+        } catch (err) {
+          failed++;
+          this.logger.warn(`Link backfill failed for note ${id}: ${err instanceof Error ? err.message : String(err)}`);
+        }
+      }
+    }
+    this.logger.log(`Link backfill done: ${synced} rebuilt, ${skipped} skipped, ${failed} failed`);
+  }
+
+  /** Notes whose Markdown mentions a link but that have no rows: one sequential scan, most recently changed first. */
+  private async linkBackfillCandidates(): Promise<string[]> {
+    const rows = (await this.sequelize.query(
+      `SELECT n.id FROM notes n
+       WHERE n.markdown LIKE '%[[%'
+         AND NOT EXISTS (SELECT 1 FROM note_links l WHERE l.from_note_id = n.id)
+       ORDER BY n.updated_at DESC, n.id DESC`,
+      { type: QueryTypes.SELECT }
+    )) as { id: string }[];
+    return rows.map((r) => r.id);
+  }
+
+  /**
+   * Re-sync one note's link rows in a short transaction, resolving as the user who last wrote it
+   * (own space only when the note has no updater). Skipped, not blocked, when a write holds the
+   * row: that write syncs the links itself. Text, version and chunks are untouched.
+   */
+  private async syncStoredLinks(noteId: string): Promise<boolean> {
+    return this.sequelize.transaction(async (transaction) => {
+      const note = await this.notes.findByPk(noteId, { transaction, lock: transaction.LOCK.UPDATE, skipLocked: true });
+      if (!note) return false;
+      const actor = note.updatedBy ? { id: note.updatedBy } : null;
+      await this.syncLinks(note, parseNote(note.markdown ?? ""), transaction, actor);
+      return true;
+    });
+  }
+
   // ----------------------------------------------------------------- reads
 
   async requireNote(noteId: string, user: AuthUser, write = false): Promise<Note> {
@@ -397,25 +576,70 @@ export class NotesService {
 
   async get(noteId: string, user: AuthUser): Promise<NoteDto> {
     const note = await this.requireNote(noteId, user);
-    return this.toDto(note);
+    return this.toDto(note, user);
   }
 
-  async toDto(note: Note): Promise<NoteDto> {
-    const [backlinks, links, breadcrumbs, children] = await Promise.all([
+  /**
+   * Note + links. Outgoing links carry the raw text as written; targets in spaces the
+   * reader cannot see are stripped to `visible: false` (the raw link may leak nothing).
+   * Lists are capped at 20 with the full counts alongside.
+   */
+  async toDto(note: Note, user: AuthUser): Promise<NoteDto> {
+    const accessible = new Set(await this.spacesService.accessibleSpaceIds(user.id));
+    const [linkRows, backlinkRows, backlinksTotal, breadcrumbs, children] = await Promise.all([
       this.sequelize.query(
-        `SELECT n.id, n.title FROM note_links l JOIN notes n ON n.id = l.from_note_id
-         WHERE l.to_note_id = :id ORDER BY lower(n.title)`,
-        { type: QueryTypes.SELECT, replacements: { id: note.id } }
-      ) as Promise<NoteRef[]>,
-      this.sequelize.query(
-        `SELECT l.to_note_id AS id, COALESCE(n.title, l.target_title) AS title
+        `SELECT l.raw_target AS "rawTarget", l.label, l.to_note_id AS "noteId", l.to_block AS "blockId",
+                l.reason, n.title, n.space_id AS "spaceId"
          FROM note_links l LEFT JOIN notes n ON n.id = l.to_note_id
-         WHERE l.from_note_id = :id ORDER BY lower(l.target_title)`,
+         WHERE l.from_note_id = :id ORDER BY lower(l.raw_target)`,
         { type: QueryTypes.SELECT, replacements: { id: note.id } }
-      ) as Promise<{ id: string | null; title: string }[]>,
+      ) as Promise<
+        { rawTarget: string; label: string | null; noteId: string | null; blockId: string | null; reason: LinkReason | null; title: string | null; spaceId: string | null }[]
+      >,
+      this.sequelize.query(
+        `SELECT * FROM (
+           SELECT DISTINCT ON (l.from_note_id) f.id AS "noteId", f.title, l.from_block AS "blockId", l.raw_target AS "rawTarget"
+           FROM note_links l JOIN notes f ON f.id = l.from_note_id
+           WHERE l.to_note_id = :id AND f.id <> :id AND (f.space_id = :spaceId OR f.space_id IN (:accessible))
+           ORDER BY l.from_note_id, lower(l.raw_target)
+         ) t ORDER BY lower(t.title) LIMIT ${LINK_CAP}`,
+        { type: QueryTypes.SELECT, replacements: { id: note.id, spaceId: note.spaceId, accessible: [...accessible] } }
+      ) as Promise<{ noteId: string; title: string; blockId: string; rawTarget: string }[]>,
+      this.sequelize.query(
+        `SELECT count(DISTINCT l.from_note_id)::int AS cnt FROM note_links l JOIN notes f ON f.id = l.from_note_id
+         WHERE l.to_note_id = :id AND f.id <> :id AND (f.space_id = :spaceId OR f.space_id IN (:accessible))`,
+        { type: QueryTypes.SELECT, replacements: { id: note.id, spaceId: note.spaceId, accessible: [...accessible] } }
+      ) as Promise<{ cnt: number }[]>,
       this.breadcrumbs(note),
       this.children(note.id),
     ]);
+
+    const links: NoteLinkDto[] = linkRows.map((l) => {
+      const visible = linkVisible(l.spaceId, note.spaceId, accessible);
+      return {
+        rawTarget: l.rawTarget,
+        label: l.label,
+        title: visible ? l.title : null,
+        noteId: visible ? l.noteId : null,
+        blockId: visible ? l.blockId : null,
+        reason: l.noteId ? null : l.reason,
+        visible,
+      };
+    });
+
+    // One entry per linking note (first link wins); context from the block or line holding it.
+    const perNote = new Map<string, { noteId: string; title: string; blockId: string; rawTarget: string }>();
+    for (const row of backlinkRows) if (!perNote.has(row.noteId)) perNote.set(row.noteId, row);
+    const picked = [...perNote.values()].slice(0, LINK_CAP);
+    const sources = picked.length
+      ? await this.notes.findAll({ where: { id: { [Op.in]: picked.map((p) => p.noteId) } }, attributes: ["id", "markdown", "blocks"] })
+      : [];
+    const byId = new Map(sources.map((s) => [s.id, s]));
+    const backlinks: NoteBacklinkDto[] = picked.map((p) => {
+      const src = byId.get(p.noteId);
+      return { ...p, context: linkContext(src?.markdown ?? "", src?.blocks ?? [], p.blockId ?? "", p.rawTarget) };
+    });
+
     return {
       id: note.id,
       spaceId: note.spaceId,
@@ -427,7 +651,9 @@ export class NotesService {
       outline: note.outline,
       version: note.version,
       backlinks,
-      links,
+      backlinksTotal: backlinksTotal[0]?.cnt ?? 0,
+      links: links.slice(0, LINK_CAP),
+      linksTotal: linkRows.length,
       breadcrumbs,
       children,
       createdAt: note.createdAt.toISOString(),
@@ -624,35 +850,14 @@ export class NotesService {
   }
 
   /** Wikilinks + search chunks for a freshly parsed note; runs inside the write transaction. */
-  private async index(note: Note, parsed: ParsedNote, transaction: Transaction): Promise<void> {
-    // Outgoing links: resolve by title within the space (case-insensitive).
-    await this.links.destroy({ where: { fromNoteId: note.id }, transaction });
-    const titles = [...new Set(parsed.wikilinks.map(normalizeWikilink).filter(Boolean))];
-    for (const targetTitle of titles) {
-      const target = await this.notes.findOne({
-        where: {
-          spaceId: note.spaceId,
-          [Op.and]: [Sequelize.where(Sequelize.fn("lower", Sequelize.col("title")), targetTitle.toLowerCase())],
-        },
-        attributes: ["id"],
-        transaction,
-      });
-      await this.links.create(
-        { fromNoteId: note.id, targetTitle: targetTitle.slice(0, 255), toNoteId: target?.id ?? null },
-        { transaction }
-      );
-    }
-    // Incoming links: resolve dangling links that now match this title, unlink ones that no longer do.
-    await this.sequelize.query(
-      `UPDATE note_links SET to_note_id = NULL WHERE to_note_id = :id AND lower(target_title) <> lower(:title)`,
-      { replacements: { id: note.id, title: note.title }, transaction }
-    );
-    await this.sequelize.query(
-      `UPDATE note_links l SET to_note_id = :id FROM notes f
-       WHERE l.from_note_id = f.id AND f.space_id = :spaceId AND f.id <> :id
-         AND l.to_note_id IS NULL AND lower(l.target_title) = lower(:title)`,
-      { replacements: { id: note.id, spaceId: note.spaceId, title: note.title }, transaction }
-    );
+  private async index(
+    note: Note,
+    parsed: ParsedNote,
+    transaction: Transaction,
+    user: AuthUser,
+    repointSpace?: { id: string; name: string; slug: string } | null
+  ): Promise<LinkReport> {
+    const links = await this.syncLinks(note, parsed, transaction, user, repointSpace);
 
     // Chunks: keep rows whose text is unchanged (their embeddings survive), replace the rest.
     const next = chunkNote(parsed);
@@ -677,6 +882,215 @@ export class NotesService {
     }
     const stale = existing.filter((c) => !keep.has(c.id)).map((c) => c.id);
     if (stale.length) await this.chunks.destroy({ where: { id: { [Op.in]: stale } }, transaction });
+    return links;
+  }
+
+  /**
+   * Rebuild the note's outgoing link rows: resolve every wikilink, store the outcome
+   * (target, anchor, reason) and report it back to the writer. When `repointSpace` is
+   * given (the note was created or renamed), unresolved links elsewhere that now match
+   * this title are re-resolved too. Only the writer's id matters here (which spaces may be
+   * linked to); `null` — the link backfill of an ancient note — resolves inside its own space only.
+   */
+  private async syncLinks(
+    note: Note,
+    parsed: ParsedNote,
+    transaction: Transaction,
+    user: Pick<AuthUser, "id"> | null,
+    repointSpace?: { id: string; name: string; slug: string } | null
+  ): Promise<LinkReport> {
+    await this.links.destroy({ where: { fromNoteId: note.id }, transaction });
+    const accessible = user ? await this.spacesService.accessibleSpaceIds(user.id) : [note.spaceId];
+    const queries = this.linkQueries(transaction, accessible);
+    const report: LinkReport = { resolved: 0, unresolved: [] };
+    const seen = new Set<string>();
+    for (const link of parsed.links) {
+      const fromBlock = link.blockId ?? "";
+      const rawTarget = link.raw.slice(0, 255);
+      const key = `${fromBlock}\u0000${rawTarget}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const r = await resolveWikilinkTarget(link, note.spaceId, queries);
+      let toBlock: string | null = null;
+      if (r.noteId && link.anchor) {
+        const targetBlocks = r.noteId === note.id ? parsed.blocks : (await this.notes.findByPk(r.noteId, { attributes: ["blocks"], transaction }))?.blocks ?? [];
+        toBlock = resolveAnchorInBlocks(targetBlocks, link.anchor);
+      }
+      await this.links.create(
+        {
+          fromNoteId: note.id,
+          fromBlock,
+          rawTarget,
+          label: link.label ? link.label.slice(0, 255) : null,
+          toNoteId: r.noteId,
+          toBlock,
+          reason: r.reason,
+        },
+        { transaction }
+      );
+      if (r.noteId) report.resolved += 1;
+      else
+        report.unresolved.push({
+          raw: link.raw,
+          reason: r.reason ?? "not_found",
+          ...(r.candidates.length ? { candidates: r.candidates } : {}),
+        });
+    }
+    if (repointSpace) await this.repointUnresolved(note, repointSpace, queries, transaction);
+    return report;
+  }
+
+  /**
+   * Create/rename: links elsewhere that could not resolve before may resolve now. Candidates
+   * are dangling rows in this space, or rows in any space carrying this space's `name:` prefix,
+   * pre-filtered by the title text; the resolver has the final say.
+   */
+  private async repointUnresolved(
+    note: Note,
+    space: { id: string; name: string; slug: string },
+    queries: LinkQueries,
+    transaction: Transaction
+  ): Promise<void> {
+    const needle = `%${note.title.trim().toLowerCase().replace(/[%_]/g, "\\$&")}%`;
+    const rows = (await this.sequelize.query(
+      `SELECT l.from_note_id AS "fromNoteId", l.from_block AS "fromBlock", l.raw_target AS "rawTarget", f.space_id AS "fromSpaceId"
+       FROM note_links l JOIN notes f ON f.id = l.from_note_id
+       WHERE l.to_note_id IS NULL AND f.id <> :noteId
+         AND (f.space_id = :spaceId
+              OR (position(':' in l.raw_target) > 0
+                  AND (lower(split_part(l.raw_target, ':', 1)) = lower(:spaceName) OR split_part(l.raw_target, ':', 1) = :spaceSlug)))
+         AND lower(l.raw_target) LIKE :needle
+       LIMIT 200`,
+      {
+        type: QueryTypes.SELECT,
+        replacements: { noteId: note.id, spaceId: space.id, spaceName: space.name, spaceSlug: space.slug, needle },
+        transaction,
+      }
+    )) as { fromNoteId: string; fromBlock: string; rawTarget: string; fromSpaceId: string }[];
+
+    for (const row of rows) {
+      const r = await resolveWikilinkTarget(parseWikilink(row.rawTarget), row.fromSpaceId, queries);
+      if (!r.noteId) continue;
+      await this.links.update(
+        { toNoteId: r.noteId, reason: null },
+        { where: { fromNoteId: row.fromNoteId, fromBlock: row.fromBlock, rawTarget: row.rawTarget }, transaction }
+      );
+    }
+  }
+
+  /** `LinkQueries` over Sequelize, scoped to the spaces the writer can see. */
+  private linkQueries(transaction: Transaction, accessible: string[]): LinkQueries {
+    const order: [string, string][] = [
+      ["position", "ASC"],
+      ["createdAt", "ASC"],
+    ];
+    const byTitle = (spaceId: string, title: string, parentId?: string | null) =>
+      this.notes.findAll({
+        where: {
+          spaceId,
+          ...(parentId === undefined ? {} : { parentId: parentId as string | null }),
+          [Op.and]: [Sequelize.where(Sequelize.fn("lower", Sequelize.col("title")), title.trim().toLowerCase())],
+        },
+        attributes: ["id", "title"],
+        order,
+        limit: 6,
+        transaction,
+      });
+    return {
+      byTitle: async (spaceId, title) => (await byTitle(spaceId, title)).map((n) => ({ id: n.id, title: n.title })),
+      byTitleUnder: async (spaceId, parentId, title) => (await byTitle(spaceId, title, parentId)).map((n) => ({ id: n.id, title: n.title })),
+      spaceByName: async (ref) => {
+        if (!accessible.length) return [];
+        const rows = (await this.sequelize.query(
+          `SELECT id FROM spaces WHERE id IN (:ids) AND (slug = :slug OR lower(name) = lower(:name)) LIMIT 2`,
+          { type: QueryTypes.SELECT, replacements: { ids: accessible, slug: ref.trim().toLowerCase(), name: ref.trim() }, transaction }
+        )) as { id: string }[];
+        return rows;
+      },
+    };
+  }
+
+  /** Sources (note id → raw targets) whose links currently resolve to `noteId`. */
+  private async linkSourcesTo(noteId: string, transaction: Transaction): Promise<Map<string, Set<string>>> {
+    const rows = (await this.sequelize.query(
+      `SELECT from_note_id AS "fromNoteId", raw_target AS "rawTarget" FROM note_links WHERE to_note_id = :id`,
+      { type: QueryTypes.SELECT, replacements: { id: noteId }, transaction }
+    )) as { fromNoteId: string; rawTarget: string }[];
+    return groupRawTargets(rows);
+  }
+
+  /**
+   * Rewrite the given raw targets in the source notes' Markdown (rename / cross-space move):
+   * each changed note gets a versioned write with `provenance` as its client id, inside the
+   * caller's transaction, and its links are re-synced. Returns the ids whose text changed.
+   */
+  private async rewriteLinkNotes(
+    sources: Map<string, Set<string>>,
+    transformFor: (raws: Set<string>) => (inner: string) => string | null,
+    provenance: string,
+    user: AuthUser,
+    transaction: Transaction
+  ): Promise<string[]> {
+    const touched: string[] = [];
+    for (const noteId of [...sources.keys()].sort()) {
+      const raws = sources.get(noteId)!;
+      const transform = transformFor(raws);
+      const source = await this.notes.findByPk(noteId, { transaction, lock: transaction.LOCK.UPDATE });
+      if (!source) continue;
+      const before = source.markdown;
+      const markdown = rewriteWikilinks(before, transform);
+      if (markdown === before) continue;
+      const parsed = parseNote(markdown);
+      const title = (parsed.title ?? source.title).trim() || "Untitled";
+      const baseVersion = source.version;
+      await source.update(
+        {
+          markdown,
+          title,
+          blocks: parsed.blocks,
+          outline: parsed.outline,
+          version: baseVersion + 1,
+          updatedBy: user.id,
+          updatedByClient: provenance,
+        },
+        { transaction }
+      );
+      await this.syncLinks(source, parsed, transaction, user);
+      await this.recordSystemVersion(source, before, markdown, baseVersion, provenance, transaction);
+      touched.push(noteId);
+    }
+    return touched;
+  }
+
+  /** Version row for a system rewrite (rename / move housekeeping): no thread, no user credit. */
+  private async recordSystemVersion(
+    note: Note,
+    before: string,
+    after: string,
+    beforeVersion: number,
+    clientId: string,
+    transaction: Transaction
+  ): Promise<void> {
+    await this.versionRows.create(
+      {
+        noteId: note.id,
+        version: note.version,
+        baseVersion: beforeVersion,
+        diff: createPatch(`${note.id}.md`, before, after),
+        clientId,
+        threadId: null,
+        userId: null,
+      },
+      { transaction }
+    );
+  }
+
+  private async spaceRow(spaceId: string): Promise<{ id: string; name: string; slug: string } | null> {
+    const [row] = (await this.sequelize.query(`SELECT id, name, slug FROM spaces WHERE id = :id`, {
+      type: QueryTypes.SELECT,
+      replacements: { id: spaceId },
+    })) as { id: string; name: string; slug: string }[];
+    return row ?? null;
   }
 
   /**

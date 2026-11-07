@@ -5,6 +5,7 @@ export type {
   MarkdownBlock,
   ComponentBlock,
   ParsedNote,
+  NoteWikilink,
   OutlineItem,
   PatchOp,
   PatchErrorCode,
@@ -46,8 +47,10 @@ export type { PropRow, EnumValue } from "./props.js";
 export { parseInfoString, serializeInfoString } from "./infostring.js";
 export type { ParsedInfoString, InfoToken, InfoValue } from "./infostring.js";
 
-export { parseNote, collectWikilinks } from "./parse.js";
+export { parseNote } from "./parse.js";
 export type { ChecklistItem } from "./parse.js";
+export { WIKILINK_RE, parseWikilink, renameLinkTarget, prefixLinkSpace, rewriteWikilinks } from "./wikilinks.js";
+export type { ParsedWikilink } from "./wikilinks.js";
 export { buildOutline, componentIds } from "./outline.js";
 export { assignIds } from "./ids.js";
 export { applyPatch } from "./patch.js";

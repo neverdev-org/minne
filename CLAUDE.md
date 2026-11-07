@@ -93,6 +93,17 @@ Components and props (zod schemas live in `packages/core/src/schemas.ts`, the gu
 Fail soft: an unknown component name or invalid props yields `{type:'component', error}`; the renderer
 shows the raw fence as a code block, and writes return the error (write still succeeds — the model fixes it).
 
+### Wikilinks
+
+`[[Title]]` links a note by title (case-insensitive, own space first); `[[Title|label]]` sets the text,
+`[[Title#h2]]` / `[[Title#Heading text]]` a block, `[[Parent/Child]]` a title path, `[[Space name:Title]]`
+another space. Markdown keeps the human-readable form; parsing (`@minne/core`: `wikilinks.ts`) collects links
+from prose, text-component bodies and YAML string fields — never from code, mermaid or headings. Every write
+upserts `note_links` rows and reports `{resolved, unresolved:[{raw, reason: not_found|ambiguous, candidates?}]}`.
+Resolution order: exact title (own space) → title path → space prefix; several exact matches stay unresolved as
+ambiguous. Renaming a note rewrites `[[old…]]` in every linking note ("system: rename"); moving across spaces
+prefixes the links that now cross the boundary ("system: move"); both are versioned writes in one transaction.
+
 ### Parsed shape (shared between API and web; the web never parses Markdown itself)
 
 ```ts
@@ -102,8 +113,10 @@ type Block =
   | { type: "component"; id: string; name: string; props: Record<string, unknown> | null;
       body: string; raw: string; error?: string; children?: Block[] /* columns */ };
 
-interface ParsedNote { title: string | null; blocks: Block[]; outline: OutlineItem[]; wikilinks: string[];
+interface ParsedNote { title: string | null; blocks: Block[]; outline: OutlineItem[]; links: NoteWikilink[];
                        errors: { blockId: string; message: string }[] }
+interface NoteWikilink { raw: string; target: string; space: string | null; path: string[];
+                         anchor: string | null; label: string | null; blockId: string | null }
 interface OutlineItem { id: string; depth: number; text: string; blockIds: string[] /* components under it */ }
 ```
 
@@ -134,7 +147,8 @@ space_members  space_id, user_id, role (owner|editor|viewer)           -- owner 
 notes          id, space_id, parent_id→notes (nullable, same space; nested pages), position int,
                title, markdown, blocks jsonb, outline jsonb, version int,
                created_by→users, updated_by_client (oauth client id or 'web'), updated_by→users, updated_at
-note_links     from_note_id, to_note_id, target_title                   -- from [[wikilinks]]; to_note_id null if unresolved
+note_links     from_note_id, from_block ("" = prose), raw_target, label?, to_note_id?, to_block?,
+               reason? (not_found|ambiguous)          -- one row per [[wikilink]] occurrence; to_note_id null = unresolved
 note_versions  id, note_id, version, diff text (unified), client_id, thread_id?, user_id, created_at
 threads        id, space_id, user_id, client_id, client_name, title?, summary?, decisions jsonb?,
                started_at, last_write_at
@@ -182,8 +196,11 @@ GET    /spaces/:id/tree                      → NoteTreeNode[] { id, title, par
 POST   /spaces/:id/notes { title?, markdown, parentId? } → Note
 POST   /notes/:id/move { parentId: string|null, position?: number, spaceId?: string }
                                              → { note, moved[], fromSpace, toSpace, collisions[{title,siblingId}], warnings[] }
-                                               (subtree moves with it across spaces; 400 on cycles, 403 without edit rights in both spaces)
-GET    /notes/:id                            → Note { id, spaceId, parentId, position, title, markdown, blocks, outline, version, backlinks[], links[],
+                                               (subtree moves with it across spaces; 400 on cycles, 403 without edit rights in both spaces;
+                                                links crossing the boundary are rewritten with a `Space name:` prefix in the same transaction)
+GET    /notes/:id                            → Note { id, spaceId, parentId, position, title, markdown, blocks, outline, version,
+                                                      backlinks[{noteId,title,blockId,rawTarget,context}] (20) + backlinksTotal,
+                                                      links[{rawTarget,label,title,noteId,blockId,reason,visible}] (20) + linksTotal,
                                                       breadcrumbs[{id,title}], children[{id,title,updatedAt}], updatedAt, updatedByClient }
 PATCH  /notes/:id { version, ops: PatchOp[] } → Note   (409 { error, version, markdown } when stale)
 PUT    /notes/:id { version, markdown, title? } → Note (whole-text save from the web editor; 409 when stale)
@@ -223,10 +240,10 @@ a space, read-only).
 | tool | input | output |
 |---|---|---|
 | `search` | `query`, `space?`, `limit?` (≤20) | hits: note_id, title, block_id, snippet, score |
-| `read_note` | `note_id`, `thread?`, `mode?: outline\|full`, `block_ids?`, `page?`, `page_size?` | outline + summary by default; blocks when full; backlinks listed |
-| `create_note` | `space?` (name or id; default space), `title`, `markdown`, `parent?` (note id, or title path like "Projects/Minne" resolved within the space), `thread?` | note_id, version, block_ids, validation errors, thread_id (+hint), url |
+| `read_note` | `note_id`, `thread?`, `mode?: outline\|full`, `block_ids?`, `page?`, `page_size?` | outline + summary by default; blocks when full; links and backlinks listed ({note_id, title, block_id?}, capped at 20 with totals) |
+| `create_note` | `space?` (name or id; default space), `title`, `markdown`, `parent?` (note id, or title path like "Projects/Minne" resolved within the space), `thread?` | note_id, version, block_ids, validation errors, links {resolved, unresolved[]}, thread_id (+hint), url |
 | `move_note` | `note_id`, `space?` (target space id/slug/name), `parent?` (note id/title path in the target space, or null for top level), `position?` | note, moved ids, from/to space, collisions, warnings |
-| `patch_note` | `note_id`, `version`, `ops[]`, `thread?` | new version, block_ids, errors, thread_id; stale → error with current version + markdown |
+| `patch_note` | `note_id`, `version`, `ops[]`, `thread?` | new version, block_ids, errors, links {resolved, unresolved[]}, thread_id; stale → error with current version + markdown |
 | `recent` | `space?`, `limit?` | latest threads and changed notes |
 | `save_thread` | `thread`, `title?`, `summary?`, `decisions?[]` | thread |
 | `list_spaces` | — | spaces the user can see |

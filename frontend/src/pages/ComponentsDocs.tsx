@@ -18,7 +18,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { PageRail, columnClass, frameClass } from "@/components/OutlineRail";
 
 const METAS = COMPONENT_NAMES.map((n) => COMPONENT_META[n]);
-const RAIL_ITEMS = METAS.map((m) => ({ id: `comp-${m.name}`, text: m.title }));
+const RAIL_ITEMS = [...METAS.map((m) => ({ id: `comp-${m.name}`, text: m.title })), { id: "links", text: "Links" }];
 
 /** Inline Markdown in a plain string: only code spans, no raw HTML. */
 function Md({ text }: { text: string }) {
@@ -99,6 +99,7 @@ export default function ComponentsDocsPage() {
           {METAS.map((m) => (
             <ComponentSection key={m.name} meta={m} />
           ))}
+          <LinksSection />
         </div>
       </div>
 
@@ -222,5 +223,45 @@ function PropsTable({ rows }: { rows: PropRow[] }) {
         </tbody>
       </table>
     </div>
+  );
+}
+
+const LINK_FORMS: { text: string; meaning: string }[] = [
+  { text: "[[Minne]]", meaning: "the note titled “Minne” in this space (case-insensitive; renames follow automatically)" },
+  { text: "[[Minne|the project]]", meaning: "same link, shown as “the project”" },
+  { text: "[[Minne#h2]]", meaning: "the heading or component with block id h2 inside that note; [[Minne#Design]] matches heading text" },
+  { text: "[[Projects/Minne]]", meaning: "the note “Minne” under the page “Projects” — use the path when two notes share a title" },
+  { text: "[[Work Deep:Minne]]", meaning: "the note “Minne” in another space, by its space name" },
+];
+
+/** Wikilink syntax, kept in sync with `@minne/core` (the server resolves these on every write). */
+function LinksSection() {
+  return (
+    <section id="links" className="scroll-mt-[calc(7.5rem+env(safe-area-inset-top))] md:scroll-mt-24">
+      <h2 className="text-xl font-semibold tracking-tight">Links</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Notes link each other with wikilinks in prose, callouts, checklists, tables and component text — never inside
+        code. Unresolved and ambiguous targets are reported back on every write, and resolving a link gives both sides:
+        a link here and a backlink there.
+      </p>
+      <div className="mt-4 overflow-x-auto rounded-xl border">
+        <table className="w-full min-w-[32rem] border-collapse text-sm">
+          <thead>
+            <tr className="border-b bg-muted/50 text-left text-xs uppercase tracking-wide text-muted-foreground">
+              <th className="px-3 py-2 font-semibold">Write</th>
+              <th className="px-3 py-2 font-semibold">Means</th>
+            </tr>
+          </thead>
+          <tbody>
+            {LINK_FORMS.map((f) => (
+              <tr key={f.text} className="border-b border-border/60 last:border-0 align-top">
+                <td className="whitespace-nowrap px-3 py-2 font-mono text-xs">{f.text}</td>
+                <td className="px-3 py-2 text-muted-foreground">{f.meaning}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }

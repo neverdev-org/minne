@@ -29,7 +29,7 @@ export class NotesController {
   @Post("spaces/:id/notes")
   async create(@Param("id", ParseUUIDPipe) spaceId: string, @Body() dto: CreateNoteDto, @CurrentUser() user: AuthUser) {
     const { note } = await this.notesService.create(spaceId, user, dto);
-    return this.notesService.toDto(note);
+    return this.notesService.toDto(note, user);
   }
 
   @Get("notes/:id")
@@ -40,13 +40,13 @@ export class NotesController {
   @Patch("notes/:id")
   async patch(@Param("id", ParseUUIDPipe) id: string, @Body() dto: PatchNoteDto, @CurrentUser() user: AuthUser) {
     const { note } = await this.notesService.patch(id, user, dto);
-    return this.notesService.toDto(note);
+    return this.notesService.toDto(note, user);
   }
 
   @Put("notes/:id")
   async replace(@Param("id", ParseUUIDPipe) id: string, @Body() dto: ReplaceNoteDto, @CurrentUser() user: AuthUser) {
     const { note } = await this.notesService.replace(id, user, dto);
-    return this.notesService.toDto(note);
+    return this.notesService.toDto(note, user);
   }
 
   @Post("notes/:id/move")

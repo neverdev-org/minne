@@ -74,6 +74,15 @@ supply (\`^[a-z][a-z0-9_-]{0,31}$\`) and renames duplicates; write results list 
 ids when you rewrite a block so links and patches stay stable. Ordinary paragraphs and lists have
 no id: change them with \`find_replace\` or \`replace_section\`.
 
+## Links
+
+\`[[Note title]]\` links a note by title (case-insensitive) inside this space; renames follow
+automatically. \`[[Title|label]]\` sets the text, \`[[Title#h2]]\` or \`[[Title#Heading text]]\` aims at
+a heading or component id, \`[[Parent/Child]]\` picks by page path, \`[[Space name:Title]]\` reaches
+another space. Links in prose, callouts, checklists, tables and YAML text fields count; links in
+code do not. Write results report \`links\` (resolved count + unresolved/ambiguous targets with
+candidates) — fix typos there.
+
 ## Patching (patch_note ops)
 
 Ops apply in order against the note \`version\` you read; a stale version returns the current text.

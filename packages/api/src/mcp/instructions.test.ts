@@ -38,6 +38,10 @@ Mechanics:
 - read_note returns an outline and summary by default; ask for mode=full or block_ids for the text.
 - Thread id, note version and patch ops: see the component cheat sheet below.
 
+Links: [[Title]] links a note by title, [[Title|label]] sets the text, [[Title#h2]] or [[Title#Heading text]]
+aims at a block, [[Parent/Child]] a title path, [[Space name:Title]] another space; renames and cross-space
+moves rewrite links for you. Write results report links {resolved, unresolved} — fix unresolved targets.
+
 Threads: when a conversation that wrote notes is wrapping up, call save_thread with a clear title,
 a short summary and the decisions it made, so the user can find it later.
 

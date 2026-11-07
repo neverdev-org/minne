@@ -1,9 +1,10 @@
-import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { assignIds, parseNote, type ParsedNote } from "@minne/core";
 import { AlertCircle, Plus } from "lucide-react";
 import { COMPONENT_TEMPLATES, insertSnippet } from "@/lib/componentTemplates";
 import { cn } from "@/lib/utils";
 import { BlockRenderer } from "@/components/blocks/BlockRenderer";
+import { WikiSuggestionList, activeWikiToken, useWikiSuggestions } from "@/components/WikiAutocomplete";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -12,7 +13,8 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 /**
  * The Markdown editor used by the new-note and edit pages: Write / Preview tabs
  * (GitHub style, so it fits a phone), an Insert menu that drops a component
- * template at the cursor, and validation from the same parser the server runs.
+ * template at the cursor, `[[` title autocomplete (pass `wikiSpaceId`), and
+ * validation from the same parser the server runs.
  */
 export function MarkdownEditor({
   id,
@@ -21,6 +23,7 @@ export function MarkdownEditor({
   placeholder,
   autoFocus,
   className,
+  wikiSpaceId,
   onParsed,
 }: {
   id?: string;
@@ -29,12 +32,43 @@ export function MarkdownEditor({
   placeholder?: string;
   autoFocus?: boolean;
   className?: string;
+  /** Space whose note titles `[[` completes; omit to disable autocomplete. */
+  wikiSpaceId?: string;
   /** The parse result for the current text (ids assigned); pages use its outline for the rail. */
   onParsed?: (parsed: ParsedNote) => void;
 }) {
   const [tab, setTab] = useState<"write" | "preview">("write");
   const ref = useRef<HTMLTextAreaElement>(null);
   const pendingSelection = useRef<[number, number] | null>(null);
+  const [caret, setCaret] = useState<number | null>(null);
+  const [dismissed, setDismissed] = useState<string | null>(null);
+  const [active, setActive] = useState(0);
+
+  // The `[[` token under the caret; suggestions filter it (deferred so typing never waits).
+  const token = useMemo(() => (caret === null ? null : activeWikiToken(value, caret)), [value, caret]);
+  const deferredQuery = useDeferredValue(token?.query ?? "");
+  const suggestions = useWikiSuggestions(wikiSpaceId, token && deferredQuery === token.query ? deferredQuery : "");
+  const open = !!wikiSpaceId && tab === "write" && !!token && token.query === deferredQuery && dismissed !== token.query && suggestions.items.length > 0;
+  useEffect(() => setActive(0), [token?.query]);
+  useEffect(() => {
+    if (!token) setDismissed(null);
+  }, [token]);
+
+  const pick = useCallback(
+    (inner: string) => {
+      // Read the live caret: the tracked one is set on `select`, which can trail a fast keystroke,
+      // and splicing at a stale offset would leave the typed tail behind the inserted title.
+      const at = ref.current?.selectionStart ?? caret;
+      const tok = at === null ? null : activeWikiToken(value, at);
+      if (!tok || at === null) return;
+      const next = value.slice(0, tok.start) + `[[${inner}` + value.slice(at);
+      const pos = tok.start + 2 + inner.length;
+      pendingSelection.current = [pos, pos];
+      setDismissed(null);
+      onChange(next);
+    },
+    [caret, value, onChange],
+  );
 
   // Parse in the browser; deferred so typing never waits on the parser. Ids are
   // assigned first, exactly as the server does on write, so the preview and the
@@ -63,8 +97,13 @@ export function MarkdownEditor({
       el.setSelectionRange(sel[0], sel[1]);
     };
     apply();
-    // The dropdown's close handling runs after this commit; re-apply once it is done.
-    requestAnimationFrame(apply);
+    // The Insert menu's close handling refocuses after this commit; re-apply once it is done,
+    // unless a keystroke already changed the text (a fast typist after an autocomplete pick), or
+    // the caret would jump back behind what they typed.
+    const committed = el.value;
+    requestAnimationFrame(() => {
+      if (el.value === committed) apply();
+    });
   }, [value]);
 
   function insert(template: (typeof COMPONENT_TEMPLATES)[number]) {
@@ -104,20 +143,50 @@ export function MarkdownEditor({
       </div>
 
       <TabsContent value="write" forceMount className={cn(tab !== "write" && "hidden")}>
-        <Textarea
-          ref={ref}
-          id={id}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          placeholder={placeholder}
-          autoFocus={autoFocus}
-          spellCheck={false}
-          autoCapitalize="off"
-          autoCorrect="off"
-          className="min-h-80 resize-none font-mono text-base leading-relaxed md:text-[13.5px]"
-          aria-label="Markdown"
-          aria-invalid={errors.length > 0 || undefined}
-        />
+        <div className="relative">
+          <Textarea
+            ref={ref}
+            id={id}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onSelect={(e) => setCaret((e.target as HTMLTextAreaElement).selectionStart)}
+            onClick={() => setCaret(ref.current?.selectionStart ?? null)}
+            onBlur={() => setCaret(null)}
+            placeholder={placeholder}
+            autoFocus={autoFocus}
+            spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
+            className="min-h-80 resize-none font-mono text-base leading-relaxed md:text-[13.5px]"
+            aria-label="Markdown"
+            aria-invalid={errors.length > 0 || undefined}
+            onKeyDown={(e) => {
+              if (!open) return;
+              if (e.key === "ArrowDown") {
+                e.preventDefault();
+                setActive((i) => (i + 1) % suggestions.items.length);
+              } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                setActive((i) => (i - 1 + suggestions.items.length) % suggestions.items.length);
+              } else if (e.key === "Enter" || e.key === "Tab") {
+                e.preventDefault();
+                const item = suggestions.items[active];
+                if (item) pick(item.inner);
+              } else if (e.key === "Escape") {
+                e.preventDefault();
+                setDismissed(token?.query ?? "");
+              }
+            }}
+          />
+          {open && (
+            <WikiSuggestionList
+              items={suggestions.items}
+              active={active}
+              onPick={(item) => pick(item.inner)}
+              onHover={setActive}
+            />
+          )}
+        </div>
         {errors.length > 0 ? (
           <ul className="mt-2 space-y-1 text-xs" aria-live="polite">
             {errors.map((e, i) => (

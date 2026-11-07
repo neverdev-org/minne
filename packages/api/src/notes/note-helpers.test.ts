@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { ensureTitle, normalizeWikilink, shouldMergeVersions, snippetFromMarkdown } from "./note-helpers";
+import { ensureTitle, shouldMergeVersions, snippetFromMarkdown } from "./note-helpers";
 
 describe("shouldMergeVersions", () => {
   const now = new Date("2026-11-01T12:00:00Z");
@@ -36,10 +36,7 @@ describe("snippetFromMarkdown", () => {
   });
 });
 
-describe("normalizeWikilink / ensureTitle", () => {
-  it("drops alias and heading fragments", () => {
-    assert.equal(normalizeWikilink("Auth#Flow|see auth"), "Auth");
-  });
+describe("ensureTitle", () => {
   it("prepends an H1 only when missing", () => {
     assert.equal(ensureTitle("body", "T", false), "# T\n\nbody");
     assert.equal(ensureTitle("# Own\nbody", "T", true), "# Own\nbody");

@@ -14,11 +14,6 @@ export function shouldMergeVersions(
   return age >= 0 && age <= windowMs;
 }
 
-/** `[[Title|alias]]` / `[[Title#Heading]]` → `Title`. */
-export function normalizeWikilink(raw: string): string {
-  return raw.split("|")[0].split("#")[0].trim();
-}
-
 /** Short plain-text preview: first prose paragraphs, no headings, no fenced blocks, no inline markup. */
 export function snippetFromMarkdown(markdown: string, max = 200): string {
   // Line scanner rather than a regex: a lazy fence regex can pair a closing fence with the

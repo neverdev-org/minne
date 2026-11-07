@@ -1,16 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
+import { parseWikilink } from "@minne/core";
 import { AlertCircle, ArrowRightLeft, ChevronRight, CornerDownRight, FileText, Hash, Link2, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { keys, useDeleteNote, useNote, usePatchNote, useSpace } from "@/api/hooks";
 import { errorMessage, isApiError } from "@/api/client";
-import type { Note, NoteLink } from "@/api/types";
+import type { Note, NoteBacklink, NoteLink } from "@/api/types";
 import type { Block, ChecklistItem } from "@/lib/blocks";
 import { formatDateTime, timeAgo } from "@/lib/utils";
 import { useToast } from "@/lib/toast";
 import { BlockRenderer } from "@/components/blocks/BlockRenderer";
 import { OutlineRail, columnClass, frameClass, hasRail } from "@/components/OutlineRail";
 import { ClientBadge } from "@/components/ClientBadge";
+import { WikilinksProvider } from "@/components/WikiLink";
 import { ErrorState, EmptyState } from "@/components/States";
 import { MoveNoteDialog } from "@/components/MoveNoteDialog";
 import { ShareMenu } from "@/components/ShareDialog";
@@ -97,8 +99,18 @@ function NoteView({ note }: { note: Note }) {
   const bodyBlocks = first && first.type === "heading" && first.depth === 1 ? note.blocks.slice(1) : note.blocks;
   const backlinks = note.backlinks ?? [];
   const links = note.links ?? [];
+  // Wikilinks inside the note resolve through this map (see Markdown.tsx / WikiLink.tsx).
+  const wikilinks = useMemo(
+    () => ({
+      spaceId: note.spaceId,
+      byRaw: new Map(links.map((l) => [l.rawTarget, l])),
+      onCreate: (title: string) => navigate(`/spaces/${note.spaceId}/new?title=${encodeURIComponent(title)}`),
+    }),
+    [note.spaceId, links, navigate],
+  );
 
   return (
+    <WikilinksProvider value={wikilinks}>
     <div className={frameClass(showRail)}>
       <article className={columnClass(showRail)}>
         {/* Breadcrumbs */}
@@ -204,8 +216,8 @@ function NoteView({ note }: { note: Note }) {
         {/* Links */}
         {(backlinks.length > 0 || links.length > 0) && (
           <section className="mt-10 grid gap-6 sm:grid-cols-2">
-            <LinkList title="Linked from" links={backlinks} empty="No backlinks" />
-            <LinkList title="Links to" links={links} empty="No outgoing links" />
+            <BacklinksPanel links={backlinks} total={note.backlinksTotal ?? backlinks.length} />
+            <OutgoingPanel links={links} total={note.linksTotal ?? links.length} onCreate={wikilinks.onCreate} />
           </section>
         )}
 
@@ -258,39 +270,79 @@ function NoteView({ note }: { note: Note }) {
         </DialogContent>
       </Dialog>
     </div>
+    </WikilinksProvider>
   );
 }
 
-function linkTarget(l: NoteLink): { id: string | null; title: string } {
-  const id = l.noteId ?? l.id ?? null;
-  return { id, title: l.title ?? l.targetTitle ?? (id ? id : "unresolved") };
+function displayLinkText(l: NoteLink): string {
+  const wl = parseWikilink(l.rawTarget);
+  return l.label ?? l.title ?? wl.target;
 }
 
-function LinkList({ title, links, empty }: { title: string; links: NoteLink[]; empty: string }) {
+function OutgoingPanel({ links, total, onCreate }: { links: NoteLink[]; total: number; onCreate: (title: string) => void }) {
   return (
     <div>
-      <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{title}</h2>
+      <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Links to</h2>
       {links.length === 0 ? (
-        <div className="text-sm text-muted-foreground">{empty}</div>
+        <div className="text-sm text-muted-foreground">No outgoing links</div>
       ) : (
         <ul className="flex flex-col gap-1 text-sm">
           {links.map((l, i) => {
-            const t = linkTarget(l);
+            const wl = parseWikilink(l.rawTarget);
+            const display = displayLinkText(l);
             return (
-              <li key={`${t.id ?? t.title}-${i}`} className="flex items-center gap-2">
-                <Link2 className="size-3.5 shrink-0 text-muted-foreground" />
-                {t.id ? (
-                  <Link to={`/notes/${t.id}`} className="truncate text-link hover:underline">
-                    {t.title}
+              <li key={`${l.rawTarget}-${i}`} className="flex items-baseline gap-2">
+                <Link2 className="size-3.5 shrink-0 translate-y-0.5 text-muted-foreground" />
+                {l.noteId ? (
+                  <Link to={`/notes/${l.noteId}${l.blockId ? `#${l.blockId}` : ""}`} className="truncate text-link hover:underline">
+                    {display}
                   </Link>
-                ) : (
-                  <span className="truncate text-muted-foreground" title="No note with this title yet">
-                    [[{t.title}]]
+                ) : l.visible === false ? (
+                  <span className="truncate text-muted-foreground">{display}</span>
+                ) : l.reason === "ambiguous" ? (
+                  <span className="truncate text-muted-foreground underline decoration-dashed underline-offset-4" title="Several notes share this title">
+                    {display}
                   </span>
+                ) : (
+                  <button
+                    type="button"
+                    className="wiki-unresolved truncate text-left"
+                    title="No note with this title yet — click to create it"
+                    onClick={() => onCreate(wl.path[wl.path.length - 1] ?? wl.target)}
+                  >
+                    {display}
+                  </button>
                 )}
               </li>
             );
           })}
+          {total > links.length && <li className="text-xs text-muted-foreground">…and {total - links.length} more</li>}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function BacklinksPanel({ links, total }: { links: NoteBacklink[]; total: number }) {
+  return (
+    <div>
+      <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Linked from</h2>
+      {links.length === 0 ? (
+        <div className="text-sm text-muted-foreground">No backlinks</div>
+      ) : (
+        <ul className="flex flex-col gap-2 text-sm">
+          {links.map((b) => (
+            <li key={b.noteId} className="min-w-0">
+              <div className="flex items-baseline gap-2">
+                <CornerDownRight className="size-3.5 shrink-0 translate-y-0.5 text-muted-foreground" />
+                <Link to={`/notes/${b.noteId}${b.blockId ? `#${b.blockId}` : ""}`} className="truncate font-medium text-link hover:underline">
+                  {b.title || "Untitled"}
+                </Link>
+              </div>
+              {b.context && <div className="mt-0.5 truncate pl-5 text-xs text-muted-foreground" title={b.context}>{b.context}</div>}
+            </li>
+          ))}
+          {total > links.length && <li className="text-xs text-muted-foreground">…and {total - links.length} more</li>}
         </ul>
       )}
     </div>

@@ -179,6 +179,8 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
     parent_id: result.note.parentId ?? null,
     block_ids: blockIdMap(result.parsed.blocks),
     errors: result.parsed.errors.map((e) => ({ block_id: e.blockId, message: e.message })),
+    // Wikilinks of this note: counts plus what failed to resolve, so the model can fix typos.
+    links: result.links,
     thread_id: result.thread.thread.id,
     // Repeated on every write, not only the first: models drop the id otherwise.
     thread_hint: THREAD_HINT(result.thread.thread.id),
@@ -248,7 +250,7 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
     {
       title: "Read a note",
       description:
-        "Read-only. Default mode=outline returns the title, headings and component block ids with labels, a short prose summary, breadcrumbs, children and backlinks, plus the version needed for patch_note. mode=full returns raw block markdown paginated (page_size default 30, max 100); block_ids returns just those blocks. Pass thread to record the read.",
+        "Read-only. Default mode=outline returns the title, headings and component block ids with labels, a short prose summary, breadcrumbs, children, links and backlinks (resolved ones, capped, with totals), plus the version needed for patch_note. mode=full returns raw block markdown paginated (page_size default 30, max 100); block_ids returns just those blocks. Pass thread to record the read.",
       inputSchema: ReadNoteInput,
       annotations: READ_ONLY,
     },
@@ -258,7 +260,7 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
         const { thread } = await deps.threadsService.resolve(user, note.spaceId, args.thread);
         await deps.threadsService.touch(thread, note.id, "read");
       }
-      const dto = await deps.notesService.toDto(note);
+      const dto = await deps.notesService.toDto(note, user);
       const meta = {
         note_id: dto.id,
         title: dto.title,
@@ -267,8 +269,13 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
         parent_id: dto.parentId,
         breadcrumbs: dto.breadcrumbs,
         children: dto.children,
-        backlinks: dto.backlinks,
-        links: dto.links,
+        // Resolved wikilinks and backlinks, capped at 20 each with the total alongside.
+        backlinks: dto.backlinks.map((b) => ({ note_id: b.noteId, title: b.title, ...(b.blockId ? { block_id: b.blockId } : {}) })),
+        backlinks_total: dto.backlinksTotal,
+        links: dto.links
+          .filter((l) => l.noteId)
+          .map((l) => ({ note_id: l.noteId!, title: l.title ?? l.rawTarget, ...(l.blockId ? { block_id: l.blockId } : {}) })),
+        links_total: dto.linksTotal,
         updated_at: dto.updatedAt,
         written_by: dto.updatedByClient,
         url: noteUrl(dto.id),
@@ -326,7 +333,7 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
     {
       title: "Create a note",
       description:
-        "Search first; prefer patch_note for an existing note. Creates a new note (additive, never overwrites). Title: a specific noun phrase for the outcome, never \"Notes\" or a date; first line: what the note is for. Markdown may use component fences (see the component guide). Returns note_id, version, the assigned block ids, component validation errors (the note is still saved), thread_id and the web url. Use parent to nest it under another page.",
+        "Search first; prefer patch_note for an existing note. Creates a new note (additive, never overwrites). Title: a specific noun phrase for the outcome, never \"Notes\" or a date; first line: what the note is for. Markdown may use component fences and [[wikilinks]] (see the component guide). Returns note_id, version, the assigned block ids, component validation errors (the note is still saved), links (resolved count + unresolved/ambiguous targets to fix), thread_id and the web url. Use parent to nest it under another page.",
       inputSchema: CreateNoteInput,
       annotations: WRITE_ADDITIVE,
     },
@@ -348,7 +355,7 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
     {
       title: "Patch a note",
       description:
-        "Edits an existing note in place with block-level operations (append, replace_block, insert_after/before, delete_block, replace_section, find_replace, set_title, toggle_check). Requires the version you last read; a stale version fails and returns the current version and full markdown so you can retry. Returns the new version, block ids, validation errors and thread_id.",
+        "Edits an existing note in place with block-level operations (append, replace_block, insert_after/before, delete_block, replace_section, find_replace, set_title, toggle_check). Requires the version you last read; a stale version fails and returns the current version and full markdown so you can retry. Returns the new version, block ids, validation errors, links (resolved count + unresolved/ambiguous targets to fix) and thread_id. Renaming a note rewrites [[old title]] links in other notes (provenance system: rename).",
       inputSchema: PatchNoteInput,
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false },
     },
@@ -387,7 +394,7 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
     {
       title: "Move a note",
       description:
-        "Moves a note (and its children) under another page (parent = note id or title path) or to the top level (parent omitted), optionally to another space (space = id, slug, or name). Content, version history, threads, and search index are preserved. The caller needs edit rights in both source and target spaces. Fails on cycles, cross-space parent references, or missing permission. Returns the moved note ids, collisions (same title as a sibling in the target), and warnings (incoming links from the source space).",
+        "Moves a note (and its children) under another page (parent = note id or title path) or to the top level (parent omitted), optionally to another space (space = id, slug, or name). Content, version history, threads, and search index are preserved. The caller needs edit rights in both source and target spaces. Fails on cycles, cross-space parent references, or missing permission. Returns the moved note ids, collisions (same title as a sibling in the target), and warnings (incoming links from the source space). Across spaces, links that now cross a boundary are rewritten with a `Space name:` prefix (provenance system: move).",
       inputSchema: MoveNoteInput,
       annotations: WRITE_IDEMPOTENT,
     },
