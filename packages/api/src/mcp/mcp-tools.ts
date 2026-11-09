@@ -7,6 +7,7 @@ import type { SearchService } from "../search/search.service";
 import type { ThreadsService } from "../threads/threads.service";
 import type { SpacesService } from "../spaces/spaces.service";
 import { COMPONENT_GUIDE } from "../notes/core";
+import { captureMcpToolError } from "../sentry/sentry";
 import { serverInstructions } from "./instructions";
 import { WRITING_GUIDE, WRITING_GUIDE_RESOURCE_URI } from "./writing-guide";
 import { blockIdMap } from "../notes/note-helpers";
@@ -34,6 +35,8 @@ export interface McpDeps {
   threadsService: ThreadsService;
   spacesService: SpacesService;
   frontendBaseUrl: string;
+  /** Per-request id, for correlating a tool failure with its server logs. */
+  requestId?: string;
 }
 
 type ToolResult = {
@@ -126,7 +129,7 @@ function errorResult(payload: Record<string, unknown>, text?: string): ToolResul
  */
 const logger = new Logger("McpTools");
 
-function toToolResult(err: unknown): ToolResult {
+function toToolResult(err: unknown, ctx?: { tool: string; user: AuthUser; requestId?: string; args?: Record<string, unknown> }): ToolResult {
   if (err instanceof HttpException) {
     const body = err.getResponse();
     const payload: Record<string, unknown> =
@@ -138,6 +141,18 @@ function toToolResult(err: unknown): ToolResult {
   // Anything else is a bug or an infrastructure failure: log the stack so the server
   // log explains it, and give the model a code plus the message so it can report it.
   logger.error(`Tool call failed: ${err instanceof Error ? err.stack ?? err.message : String(err)}`);
+  if (ctx) {
+    const a = ctx.args ?? {};
+    captureMcpToolError(err, {
+      tool: ctx.tool,
+      requestId: ctx.requestId,
+      userId: ctx.user.id,
+      clientId: ctx.user.clientId,
+      space: typeof a.space === "string" ? a.space : null,
+      noteId: typeof a.note_id === "string" ? a.note_id : null,
+      threadId: typeof a.thread === "string" ? a.thread : null,
+    });
+  }
   return errorResult({ error: "internal_error", message: err instanceof Error ? err.message : String(err) });
 }
 
@@ -201,7 +216,7 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
       try {
         return await handler(parsed.data as never);
       } catch (err) {
-        return toToolResult(err);
+        return toToolResult(err, { tool: name, user, requestId: deps.requestId, args: parsed.data as Record<string, unknown> });
       }
     });
   };

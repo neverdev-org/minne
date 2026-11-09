@@ -35,7 +35,7 @@ export class McpController {
   ) {}
 
   @Post()
-  async handle(@Req() req: Request & { user: AuthUser }, @Res() res: Response) {
+  async handle(@Req() req: Request & { user: AuthUser; id?: string }, @Res() res: Response) {
     // Issued at initialize, echoed by the client afterwards: tells conversations apart.
     const sessionKey = sessionKeyFor(req, res);
     // Instructions are only sent with the initialize response, so the user's space
@@ -50,6 +50,7 @@ export class McpController {
         threadsService: this.threadsService,
         spacesService: this.spacesService,
         frontendBaseUrl: this.configService.frontendBaseUrl,
+        requestId: req.id,
       },
       { ...req.user, sessionKey },
       spaceNames

@@ -56,5 +56,6 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           build-args: |
             APP_VERSION=${{ env.TAG }}
+            VITE_SENTRY_RELEASE=${{ env.TAG }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
