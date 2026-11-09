@@ -17,11 +17,12 @@ COPY packages/core/ packages/core/
 COPY packages/api/ packages/api/
 COPY frontend/ frontend/
 # Error tracking is off unless a DSN is passed in; the frontend bundle bakes these at
-# build time (empty DSN => the SDK never initialises). VITE_SENTRY_RELEASE tags web
-# error events (usually the same image tag / git SHA as APP_VERSION).
+# build time (empty DSN => the SDK never initialises). Web error events carry the same
+# release as the server: APP_VERSION (the image tag), unless VITE_SENTRY_RELEASE overrides it.
+ARG APP_VERSION=dev
 ARG VITE_SENTRY_DSN=
 ARG VITE_SENTRY_ENVIRONMENT=production
-ARG VITE_SENTRY_RELEASE=dev
+ARG VITE_SENTRY_RELEASE=${APP_VERSION}
 RUN VITE_SENTRY_DSN="$VITE_SENTRY_DSN" \
     VITE_SENTRY_ENVIRONMENT="$VITE_SENTRY_ENVIRONMENT" \
     VITE_SENTRY_RELEASE="$VITE_SENTRY_RELEASE" \

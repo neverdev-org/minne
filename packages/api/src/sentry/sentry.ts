@@ -81,7 +81,9 @@ export { Sentry };
  * headers/cookies) defensively, and cap any long string a breadcrumb could hold.
  */
 const SECRET_HEADERS = ["authorization", "cookie", "set-cookie", "x-api-token"];
-function scrubEvent(event: Sentry.ErrorEvent): Sentry.ErrorEvent {
+export function scrubEvent(event: Sentry.ErrorEvent): Sentry.ErrorEvent {
+  // The SDK fills in the client address even with sendDefaultPii off; the user id is enough.
+  if (event.user) delete event.user.ip_address;
   const req = event.request as Record<string, unknown> | undefined;
   if (req) {
     delete req["data"];

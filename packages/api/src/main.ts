@@ -32,9 +32,14 @@ import { SentryExceptionFilter } from "./sentry/sentry-exception.filter";
 import { createSpaFallback } from "./spa-fallback";
 import { setStaticHeaders } from "./static-headers";
 
-/** Correlates one request across logs and error events; the id is sent as a tag. */
+/**
+ * Correlates one request across logs and error events; the id is sent as a tag. A
+ * client-supplied X-Request-Id is honoured only when it looks like an id.
+ */
+const REQUEST_ID_RE = /^[A-Za-z0-9_.:-]{1,64}$/;
 function requestId(req: Request & { id?: string }, _res: Response, next: NextFunction) {
-  req.id = (req.headers["x-request-id"] as string | undefined) ?? randomUUID();
+  const given = req.headers["x-request-id"];
+  req.id = typeof given === "string" && REQUEST_ID_RE.test(given) ? given : randomUUID();
   next();
 }
 
@@ -57,7 +62,7 @@ async function bootstrap() {
 
   // Captures unhandled faults and 5xx responses, then defers to Nest's default filter.
   // Only in the chain when a DSN is configured, so a plain install pays nothing.
-  if (sentryEnabled()) app.useGlobalFilters(new SentryExceptionFilter(app.get(HttpAdapterHost)));
+  if (sentryEnabled()) app.useGlobalFilters(new SentryExceptionFilter(app.get(HttpAdapterHost).httpAdapter));
 
   // Production serves the built SPA from the same origin (the image copies
   // frontend/dist next to packages/). Dev uses the Vite server instead.
