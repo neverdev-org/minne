@@ -18,6 +18,7 @@ import { RecentModule } from "./recent/recent.module";
 import { McpModule } from "./mcp/mcp.module";
 import { InvitesModule } from "./invites/invites.module";
 import { DebugErrorModule } from "./sentry/debug-error.module";
+import { SentryModule } from "./sentry/sentry.module";
 
 @Module({
   imports: [
@@ -37,6 +38,7 @@ import { DebugErrorModule } from "./sentry/debug-error.module";
     RecentModule,
     McpModule,
     InvitesModule,
+    SentryModule,
     DebugErrorModule.register(),
   ],
   providers: [{ provide: APP_GUARD, useClass: JwtAuthGuard }],

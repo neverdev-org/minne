@@ -53,6 +53,9 @@ services:
       OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
       EMBED_MODEL: ${EMBED_MODEL:-text-embedding-3-small}
       EMBED_DIMENSIONS: ${EMBED_DIMENSIONS:-1536}
+      # Error tracking (optional, Sentry-compatible). Empty = off. A DSN is not a secret.
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_WEB_DSN: ${SENTRY_WEB_DSN:-}
     secrets:
       - minne_database_url
       - minne_jwt_secret

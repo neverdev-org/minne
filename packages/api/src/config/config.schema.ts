@@ -57,4 +57,6 @@ export const configValidationSchema = Joi.object({
   SENTRY_ENVIRONMENT: Joi.string().allow("").optional(),
   // Tags events so regressions are traceable; defaults to APP_VERSION (the image tag / git SHA).
   SENTRY_RELEASE: Joi.string().allow("").optional(),
+  // DSN handed to the browser at runtime via GET /api/config (never baked into the image).
+  SENTRY_WEB_DSN: Joi.string().allow("").optional(),
 });

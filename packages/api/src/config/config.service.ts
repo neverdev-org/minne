@@ -147,6 +147,12 @@ export class ConfigService {
     return v ? v : undefined;
   }
 
+  /** DSN for the web app, served to the browser by GET /api/config; empty = web tracking off. */
+  get sentryWebDsn(): string | undefined {
+    const v = this.str("SENTRY_WEB_DSN").trim();
+    return v ? v : undefined;
+  }
+
   get sentryEnvironment(): string {
     return this.str("SENTRY_ENVIRONMENT").trim() || this.nodeEnv;
   }

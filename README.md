@@ -38,9 +38,11 @@ works with any Sentry-compatible backend such as [GlitchTip](https://glitchtip.c
 default**: with no `SENTRY_DSN` set the SDK is never initialised, nothing is sent, and there is no
 overhead — so a fresh open-source install never reports to anyone else's instance.
 
-To turn it on, set `SENTRY_DSN` (and optionally `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`) in `.env`;
-the web bundle reads `VITE_SENTRY_DSN` / `VITE_SENTRY_RELEASE` at build time. Every point at a
-backend **you** control.
+To turn it on, set `SENTRY_DSN` for the server and `SENTRY_WEB_DSN` for the browser (the same DSN,
+or a second project), plus optionally `SENTRY_ENVIRONMENT` and `SENTRY_RELEASE`, wherever the API gets
+its environment. Both are runtime settings: the API hands the web app its DSN through
+`GET /api/config` when the page loads, so nothing is baked into the image and the published image
+reports nowhere until you point it somewhere **you** control.
 
 **What is sent:** the error type and stack, the request method and route, a request id, the space /
 note / thread ids an MCP call was given, and the user id. **Note bodies, markdown, search queries and
@@ -55,7 +57,7 @@ curl 'http://localhost:4301/api/_debug/error'            # a 500 → reported wh
 curl 'http://localhost:4301/api/_debug/error?type=http'  # a 404 → not reported (expected client error)
 ```
 
-To turn it off, clear `SENTRY_DSN` (and the `VITE_SENTRY_*` vars) and rebuild/restart.
+To turn it off, clear `SENTRY_DSN` and `SENTRY_WEB_DSN` and restart.
 
 ## Build, publish, deploy
 

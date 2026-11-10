@@ -1,20 +1,32 @@
 import * as Sentry from "@sentry/react";
 
+interface PublicConfig {
+  sentry: { dsn: string; environment: string; release: string | null } | null;
+}
+
 /**
  * Frontend error tracking (errors only — no tracing, replay or profiling).
- * Configured purely by Vite build-time env vars; with no VITE_SENTRY_DSN the SDK
- * is never initialised, so a plain or open-source build reports nothing and pays
- * no overhead. The DSN may point at sentry.io or a self-hosted GlitchTip/Sentry.
+ * The settings come from the server at runtime (GET /api/config, fed by SENTRY_WEB_DSN),
+ * never from the build, so one published image serves everyone: with no web DSN the
+ * endpoint says `sentry: null`, the SDK is never initialised, and nothing is sent.
+ * The DSN may point at sentry.io or a self-hosted GlitchTip/Sentry.
  */
-export function initSentry(): void {
-  const env = import.meta.env;
-  const dsn = (env.VITE_SENTRY_DSN as string | undefined)?.trim();
-  if (!dsn) return;
+export async function initSentry(): Promise<void> {
+  let config: PublicConfig;
+  try {
+    const res = await fetch("/api/config", { credentials: "same-origin" });
+    if (!res.ok) return;
+    config = (await res.json()) as PublicConfig;
+  } catch {
+    return;
+  }
+  const web = config.sentry;
+  if (!web?.dsn) return;
 
   Sentry.init({
-    dsn,
-    environment: (env.VITE_SENTRY_ENVIRONMENT as string | undefined)?.trim() || env.MODE,
-    release: (env.VITE_SENTRY_RELEASE as string | undefined)?.trim() || undefined,
+    dsn: web.dsn,
+    environment: web.environment,
+    release: web.release ?? undefined,
     tracesSampleRate: 0,
     maxBreadcrumbs: 20,
     // Never leave the browser for note bodies or request payloads.
@@ -25,6 +37,7 @@ export function initSentry(): void {
         delete req.cookies;
         delete req.headers;
       }
+      if (event.user) delete event.user.ip_address;
       if (event.extra) event.extra = scrub(event.extra) as Record<string, unknown>;
       return event;
     },

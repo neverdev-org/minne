@@ -8,9 +8,6 @@ const apiProxy = { target: "http://localhost:4301", changeOrigin: true };
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   base: "/",
-  // The repo-root .env is the single config source for every package (see the API's
-  // main.ts); read the VITE_* keys (e.g. VITE_SENTRY_DSN) from there too.
-  envDir: path.resolve(__dirname, ".."),
   resolve: {
     alias: { "@": path.resolve(__dirname, "./src") },
   },
