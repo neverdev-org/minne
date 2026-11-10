@@ -65,7 +65,7 @@ ${BT}
 ## Next steps
 
 ${BT}checklist id=k1
-- [x] Port the OAuth 2.1 + DCR implementation from the agent repo
+- [x] Implement OAuth 2.1 with dynamic client registration
 - [ ] Verify DCR against the Claude and ChatGPT connectors
 - [ ] Document API-token minting in settings
 ${BT}

@@ -25,7 +25,7 @@ services:
     #   OPENAI_API_KEY_FILE: /run/secrets/openai_api_key
 
   db:
-    # Nightly logical backup hook for offen/docker-volume-backup, same pattern as the agent stack.
+    # Nightly logical backup hook for offen/docker-volume-backup.
     labels:
       docker-volume-backup.exec-label: minne-database
       docker-volume-backup.exec-pre-backup: >-

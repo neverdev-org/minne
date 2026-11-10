@@ -16,6 +16,8 @@ export const configValidationSchema = Joi.object({
   // AUTH_MODE is the pre-login name of the same setting and still accepted.
   AUTH_PROVIDERS: Joi.string().optional(),
   AUTH_MODE: Joi.string().optional(),
+  // dev under NODE_ENV=production is refused unless this is "true" (a throwaway demo only).
+  ALLOW_INSECURE_DEV_LOGIN: Joi.string().optional(),
   // Who may create an account: "github:<login>,oidc:<username|email>", "oidc:*", or "*".
   ALLOWED_USERS: Joi.string().allow("").optional(),
 

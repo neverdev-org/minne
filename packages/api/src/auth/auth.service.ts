@@ -7,6 +7,7 @@ import { ConfigService } from "../config/config.service";
 import { SpacesService } from "../spaces/spaces.service";
 import { AuthUser, WEB_CLIENT } from "./auth-user";
 import { adminEntries, isAllowed, parseAllowedUsers } from "./allowlist";
+import { checkAuthProviders } from "./provider-guard";
 import { checkInvite, hashInviteToken, InviteRejection, isPlausibleInviteToken } from "../invites/invite-rules";
 import { Invite, InviteUse } from "../invites/invite.model";
 import { ApiToken } from "../api-tokens/api-token.model";
@@ -56,9 +57,13 @@ export class AuthService implements OnModuleInit {
 
   async onModuleInit(): Promise<void> {
     const providers = this.configService.authProviders;
-    if (providers.length === 0) {
-      throw new Error("AUTH_PROVIDERS lists no known provider (expected a comma list of dev, github, oidc)");
-    }
+    const guard = checkAuthProviders({
+      providers,
+      isProduction: this.configService.isProduction,
+      allowInsecureDevLogin: this.configService.allowInsecureDevLogin,
+    });
+    if (guard.error) throw new Error(guard.error);
+    for (const w of guard.warnings) this.logger.warn(w);
     if (providers.includes("github") && (!this.configService.github.clientId || !this.configService.github.clientSecret)) {
       throw new Error("AUTH_PROVIDERS includes github but GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET are not set");
     }
@@ -68,12 +73,7 @@ export class AuthService implements OnModuleInit {
         throw new Error("AUTH_PROVIDERS includes oidc but OIDC_ISSUER_URL / OIDC_CLIENT_ID are missing or invalid");
       }
     }
-    if (this.configService.devLoginEnabled) {
-      if (this.configService.isProduction) {
-        this.logger.warn("AUTH_PROVIDERS includes dev in production: anyone who reaches this server is signed in");
-      }
-      await this.ensureDevUser();
-    }
+    if (this.configService.devLoginEnabled) await this.ensureDevUser();
     if (providers.some((p) => p !== "dev") && parseAllowedUsers(this.configService.allowedUsers).length === 0) {
       this.logger.warn("ALLOWED_USERS is empty: existing users can sign in, new accounts need an invite");
     }

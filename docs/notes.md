@@ -71,7 +71,7 @@ review. Read this before the next piece of work; the "Proper login" section is t
 2. Invite straight into a shared space with a role, using the reserved `invites.space_id/role`.
 3. **URL plumbing** when testing a real provider from this workspace: `API_BASE_URL`,
    `FRONTEND_BASE_URL` and the provider's callback URL must name the same host; cookies are per
-   host, not per port. Share port 4300 publicly in Coder (or use a tailnet host) and put that
+   host, not per port. Expose port 4300 under one hostname (a port-forward or a tailnet host) and put that
    URL in both variables.
 
 ## API details worth knowing

@@ -1,0 +1,4 @@
+# Fold the owner's own identities so git shortlog and changelog tools count one author.
+# Commits made by coding agents keep their own author on purpose.
+Jon N <jon@jonnev.se> joenas <jon@jonnev.se>
+Jon N <jon@jonnev.se> <jon@never.dev>

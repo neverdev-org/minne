@@ -5,7 +5,7 @@
  * case-insensitively against the identity's id, login/username and email.
  * `provider:*` admits everyone from that provider and a lone `*` admits anyone.
  *
- *   ALLOWED_USERS=github:joenas,oidc:jon,oidc:jon@example.org
+ *   ALLOWED_USERS=github:octocat,oidc:alice,oidc:alice@example.org
  */
 export interface AllowEntry {
   provider: string;

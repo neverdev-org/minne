@@ -4,19 +4,19 @@ import { isAllowed, parseAllowedUsers } from "./allowlist";
 
 describe("ALLOWED_USERS", () => {
   it("parses provider:value pairs and ignores junk", () => {
-    assert.deepEqual(parseAllowedUsers(" github:joenas, oidc:jon@example.org ,,nope, :x, *"), [
-      { provider: "github", value: "joenas" },
-      { provider: "oidc", value: "jon@example.org" },
+    assert.deepEqual(parseAllowedUsers(" github:octocat, oidc:alice@example.org ,,nope, :x, *"), [
+      { provider: "github", value: "octocat" },
+      { provider: "oidc", value: "alice@example.org" },
       { provider: "*", value: "*" },
     ]);
     assert.deepEqual(parseAllowedUsers(undefined), []);
     assert.deepEqual(parseAllowedUsers(""), []);
   });
   it("matches any candidate case-insensitively within the provider", () => {
-    const entries = parseAllowedUsers("github:JoeNas,oidc:jon@example.org");
-    assert.equal(isAllowed(entries, { provider: "github", candidates: ["1104793", "joenas", null] }), true);
-    assert.equal(isAllowed(entries, { provider: "oidc", candidates: ["sub-1", "jon", "JON@example.org"] }), true);
-    assert.equal(isAllowed(entries, { provider: "oidc", candidates: ["sub-1", "joenas"] }), false);
+    const entries = parseAllowedUsers("github:OctoCat,oidc:alice@example.org");
+    assert.equal(isAllowed(entries, { provider: "github", candidates: ["583231", "octocat", null] }), true);
+    assert.equal(isAllowed(entries, { provider: "oidc", candidates: ["sub-1", "alice", "ALICE@example.org"] }), true);
+    assert.equal(isAllowed(entries, { provider: "oidc", candidates: ["sub-1", "octocat"] }), false);
     assert.equal(isAllowed(entries, { provider: "github", candidates: [] }), false);
   });
   it("supports wildcards per provider and globally", () => {
