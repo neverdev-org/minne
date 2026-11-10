@@ -30,6 +30,33 @@ Open http://localhost:4300. In `AUTH_MODE=dev` a fixed `dev` user is signed in a
 
 The component guide every model reads is the MCP resource `minne://guide/components`.
 
+## Error tracking (optional)
+
+Minne can report unhandled server faults and failed requests — including errors inside MCP
+tool handlers (`create_note`, `search`, `patch_note`, …) — through the Sentry SDK, which also
+works with any Sentry-compatible backend such as [GlitchTip](https://glitchtip.com). It is **off by
+default**: with no `SENTRY_DSN` set the SDK is never initialised, nothing is sent, and there is no
+overhead — so a fresh open-source install never reports to anyone else's instance.
+
+To turn it on, set `SENTRY_DSN` (and optionally `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`) in `.env`;
+the web bundle reads `VITE_SENTRY_DSN` / `VITE_SENTRY_RELEASE` at build time. Every point at a
+backend **you** control.
+
+**What is sent:** the error type and stack, the request method and route, a request id, the space /
+note / thread ids an MCP call was given, and the user id. **Note bodies, markdown, search queries and
+other content are never sent** — request bodies, cookies, auth headers and long strings are scrubbed
+before anything leaves the process, and personal data (`sendDefaultPii`) is off. Events are tagged
+with the release (the image tag / git SHA), so regressions are traceable.
+
+Verify it in dev (this route is not registered in production):
+
+```bash
+curl 'http://localhost:4301/api/_debug/error'            # a 500 → reported when a DSN is set
+curl 'http://localhost:4301/api/_debug/error?type=http'  # a 404 → not reported (expected client error)
+```
+
+To turn it off, clear `SENTRY_DSN` (and the `VITE_SENTRY_*` vars) and rebuild/restart.
+
 ## Build, publish, deploy
 
 See `docs/deploy.md`: `./docker.sh build` for a local image, a GitHub release to publish it to your

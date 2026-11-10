@@ -130,4 +130,20 @@ export class ConfigService {
   get embedDimensions(): number {
     return this.num("EMBED_DIMENSIONS", 1536);
   }
+
+  /** Sentry DSN; empty (default) disables error tracking entirely. */
+  get sentryDsn(): string | undefined {
+    const v = this.str("SENTRY_DSN").trim();
+    return v ? v : undefined;
+  }
+
+  get sentryEnvironment(): string {
+    return this.str("SENTRY_ENVIRONMENT").trim() || this.nodeEnv;
+  }
+
+  /** Release tag for events: SENTRY_RELEASE, else the baked APP_VERSION (image tag / git SHA). */
+  get sentryRelease(): string | undefined {
+    const v = this.str("SENTRY_RELEASE").trim() || this.str("APP_VERSION").trim();
+    return v && v !== "dev" ? v : undefined;
+  }
 }

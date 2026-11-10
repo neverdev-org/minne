@@ -46,4 +46,13 @@ export const configValidationSchema = Joi.object({
   OPENAI_BASE_URL: Joi.string().allow("").optional(),
   EMBED_MODEL: Joi.string().default("text-embedding-3-small"),
   EMBED_DIMENSIONS: Joi.number().integer().min(1).default(1536),
+
+  // Error tracking (Sentry-compatible: sentry.io or a self-hosted GlitchTip/Sentry).
+  // Empty DSN = fully disabled, the SDK is never initialised. Never set for open-source
+  // installs that should not report to someone else's instance.
+  SENTRY_DSN: Joi.string().allow("").optional(),
+  // Defaults to NODE_ENV when unset.
+  SENTRY_ENVIRONMENT: Joi.string().allow("").optional(),
+  // Tags events so regressions are traceable; defaults to APP_VERSION (the image tag / git SHA).
+  SENTRY_RELEASE: Joi.string().allow("").optional(),
 });
