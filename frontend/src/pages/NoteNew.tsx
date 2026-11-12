@@ -24,6 +24,8 @@ export default function NoteNewPage() {
   const initialParent = params.get("parent");
   // `?title=` prefills the title: clicking an unresolved wikilink lands here.
   const initialTitle = params.get("title") ?? "";
+  // `?body=` carries text over from the home page's quick-capture composer.
+  const initialBody = params.get("body") ?? "";
   const navigate = useNavigate();
   const { toast } = useToast();
   const space = useSpace(spaceId);
@@ -31,7 +33,7 @@ export default function NoteNewPage() {
   const create = useCreateNote(spaceId);
 
   const [title, setTitle] = useState(initialTitle);
-  const [markdown, setMarkdown] = useState("");
+  const [markdown, setMarkdown] = useState(initialBody);
   const [parentId, setParentId] = useState<string | null>(initialParent);
   const [pickParent, setPickParent] = useState(false);
   const [outline, setOutline] = useState<OutlineItem[]>([]);

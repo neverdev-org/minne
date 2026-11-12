@@ -152,7 +152,7 @@ note_links     from_note_id, from_block ("" = prose), raw_target, label?, to_not
 note_versions  id, note_id, version, diff text (unified), client_id, thread_id?, user_id, created_at
 threads        id, space_id, user_id, client_id, client_name, title?, summary?, decisions jsonb?,
                started_at, last_write_at
-thread_notes   thread_id, note_id, action (created|patched|read), at
+thread_notes   thread_id, note_id, action (created|patched|moved|read), at
 chunks         id, note_id, block_id?, ord, text, tsv tsvector (generated, english)
 chunk_embeddings chunk_id, model, dimensions, embedding vector   PK (chunk_id, model)
 api_tokens     id, user_id, name, token_hash (sha256), kind (pat|oauth), client_id?, client_name?,
@@ -211,6 +211,9 @@ GET    /threads?space=&limit=&cursor=        → Thread[] (with note summaries)
 GET    /threads/:id                          → Thread + notes + actions
 POST   /threads/:id/notes/:noteId/move { toThreadId: string|null } → { sourceDeleted, thread, target }   (null = remove from thread)
 GET    /recent?space=                        → { threads: Thread[], notes: NoteSummary[] }
+GET    /api/activity?space=&limit=&before=   → { events: ActivityEvent[], next } (home feed: same note+actor+UTC day
+                                             merged into one line; MCP writes from thread_notes, web edits from
+                                             note_versions with client 'web', moves as `moved` actions)
 GET    /tokens  POST /tokens { name } → { token: {...}, plaintext }  DELETE /tokens/:id
 POST   /notes/:id/shares { oneTime?, expiresInHours? } → { url, ... }   GET /notes/:id/shares   DELETE /shares/:id
 GET    /share/:token   (public, no auth)     → Note render payload (one-time links burn on first successful read)

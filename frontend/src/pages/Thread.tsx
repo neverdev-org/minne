@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRightLeft, Check, Eye, FilePlus2, MoreHorizontal, Pencil, Unlink } from "lucide-react";
+import { ArrowLeft, ArrowRightLeft, Check, Eye, FilePlus2, MoreHorizontal, MoveRight, Pencil, Unlink } from "lucide-react";
 import { useMoveThreadNote, useThread, useThreads } from "@/api/hooks";
 import { errorMessage } from "@/api/client";
 import type { Thread, ThreadAction, ThreadNoteEntry } from "@/api/types";
@@ -37,6 +37,7 @@ export function threadEntries(t: Thread): ThreadNoteEntry[] {
 const ACTION: Record<ThreadAction, { label: string; icon: typeof Check; variant: "success" | "info" | "outline" }> = {
   created: { label: "created", icon: FilePlus2, variant: "success" },
   patched: { label: "patched", icon: Pencil, variant: "info" },
+  moved: { label: "moved", icon: MoveRight, variant: "outline" },
   read: { label: "read", icon: Eye, variant: "outline" },
 };
 

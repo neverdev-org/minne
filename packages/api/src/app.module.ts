@@ -15,6 +15,7 @@ import { SearchModule } from "./search/search.module";
 import { EmbeddingsModule } from "./embeddings/embeddings.module";
 import { SharesModule } from "./shares/shares.module";
 import { RecentModule } from "./recent/recent.module";
+import { ActivityModule } from "./activity/activity.module";
 import { McpModule } from "./mcp/mcp.module";
 import { InvitesModule } from "./invites/invites.module";
 import { DebugErrorModule } from "./sentry/debug-error.module";
@@ -36,6 +37,7 @@ import { SentryModule } from "./sentry/sentry.module";
     EmbeddingsModule,
     SharesModule,
     RecentModule,
+    ActivityModule,
     McpModule,
     InvitesModule,
     SentryModule,

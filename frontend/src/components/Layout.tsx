@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, Outlet, useLocation, useNavigationType } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate, useNavigationType } from "react-router-dom";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Menu, PanelLeftOpen, Search, X } from "lucide-react";
 import { Mark } from "./Mark";
@@ -26,6 +26,7 @@ export function Layout() {
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const { pathname } = useLocation();
   const navigationType = useNavigationType();
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (navigationType !== "POP" && !window.location.hash) window.scrollTo(0, 0);
@@ -40,6 +41,11 @@ export function Layout() {
   }, [collapsed]);
 
   useEffect(() => {
+    // Quick capture: `n` (outside inputs) or Ctrl/⌘+N opens the home composer from anywhere.
+    const focusCapture = () => {
+      if (window.location.pathname === "/") window.dispatchEvent(new CustomEvent("minne:capture"));
+      else navigate("/?capture=1");
+    };
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -49,10 +55,19 @@ export function Layout() {
         e.preventDefault();
         setCollapsed((c) => !c);
       }
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "n") {
+        e.preventDefault();
+        focusCapture();
+      } else if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === "n") {
+        const t = e.target as HTMLElement | null;
+        if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+        e.preventDefault();
+        focusCapture();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [navigate]);
 
   return (
     <div className="min-h-app">

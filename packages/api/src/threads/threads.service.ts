@@ -241,7 +241,7 @@ export class ThreadsService {
         userId: t.userId,
         clientId: t.clientId,
         clientName: t.clientName,
-        title: t.title ?? deriveThreadTitle(notes.map((n) => n.title)),
+        title: t.title ?? deriveThreadTitle(t.clientName, t.lastWriteAt),
         named: !!t.title,
         summary: t.summary ?? null,
         decisions: t.decisions ?? null,

@@ -2,7 +2,7 @@ import { Column, DataType, ForeignKey, Model, Table } from "sequelize-typescript
 import { Note } from "../notes/note.model";
 import { Thread } from "./thread.model";
 
-export type ThreadAction = "created" | "patched" | "read";
+export type ThreadAction = "created" | "patched" | "moved" | "read";
 
 /** One row per (thread, note, action); `at` is the latest occurrence. */
 @Table({ tableName: "thread_notes", underscored: true, timestamps: false })
