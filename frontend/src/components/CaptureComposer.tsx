@@ -14,7 +14,7 @@ import { Check, ChevronDown, Maximize2, Pencil, Send } from "lucide-react";
 import { useCreateNote, useSpaces } from "@/api/hooks";
 import { errorMessage } from "@/api/client";
 import type { Note } from "@/api/types";
-import { isMac } from "@/lib/utils";
+import { cn, isMac } from "@/lib/utils";
 import { useToast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { WikiSuggestionList, activeWikiToken, useWikiSuggestions } from "@/components/WikiAutocomplete";
@@ -162,7 +162,7 @@ export const CaptureComposer = forwardRef<
     useImperativeHandle(ref, () => ({
       focus: () => {
         setOpen(true);
-        requestAnimationFrame(() => titleInputRef.current?.focus());
+        titleInputRef.current?.focus();
       },
     }));
     const titleInputRef = useRef<HTMLInputElement>(null);
@@ -212,51 +212,54 @@ export const CaptureComposer = forwardRef<
       );
     }
 
-    if (!open) {
-      return (
-        <div className="mb-6 flex h-12 items-center gap-2.5 rounded-xl border bg-card px-3.5 shadow-sm transition-shadow focus-within:border-ring focus-within:shadow">
-          <Pencil className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-          <input
-            value={title}
-            onChange={(e) => {
-              setTitle(e.target.value);
-              setOpen(true);
-              requestAnimationFrame(() => titleInputRef.current?.focus());
-            }}
-            onFocus={() => setOpen(true)}
-            onKeyDown={collapseOnEscape}
-            placeholder="Jot something down…"
-            aria-label="Quick note"
-            className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-          />
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="shrink-0 rounded-full border bg-muted/40 px-2.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
-            title="Where this note goes"
-          >
-            {space?.name ?? "Space"}
-          </button>
-        </div>
-      );
-    }
-
+    // One input in both states: it is the focused element when the box opens, so focus (and the
+    // phone keyboard, which only appears for a focus inside a tap) is never lost to a remount.
     return (
-      <div ref={boxRef} onKeyDown={collapseOnEscape} className="mb-6 rounded-xl border bg-card p-3 shadow-md">
+      <div
+        ref={boxRef}
+        onKeyDown={collapseOnEscape}
+        className={cn(
+          "mb-6 rounded-xl border bg-card transition-shadow",
+          open ? "p-3 shadow-md" : "flex h-12 items-center gap-2.5 px-3.5 shadow-sm focus-within:border-ring focus-within:shadow",
+        )}
+      >
+        {!open && <Pencil className="size-4 shrink-0 text-muted-foreground" aria-hidden />}
         <input
           ref={titleInputRef}
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !body.trim()) {
               e.preventDefault();
               save();
             }
           }}
-          placeholder="Title"
-          aria-label="Note title"
-          className="w-full bg-transparent text-base font-medium outline-none placeholder:font-normal placeholder:text-muted-foreground"
+          placeholder={open ? "Title" : "Jot something down…"}
+          aria-label={open ? "Note title" : "Quick note"}
+          className={cn(
+            "min-w-0 flex-1 bg-transparent outline-none placeholder:font-normal placeholder:text-muted-foreground",
+            open ? "w-full text-base font-medium" : "text-sm",
+          )}
         />
+        {!open && (
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(true);
+              titleInputRef.current?.focus();
+            }}
+            className="shrink-0 rounded-full border bg-muted/40 px-2.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
+            title="Where this note goes"
+          >
+            {space?.name ?? "Space"}
+          </button>
+        )}
+        {open && (
+        <>
         <div className="relative mt-1">
           <textarea
             ref={taRef}
@@ -342,6 +345,8 @@ export const CaptureComposer = forwardRef<
         <p className="mt-1.5 text-[11px] text-muted-foreground">
           Plain lines only here — components and nesting live in the <Link to={fullEditorUrl} className="text-link underline-offset-2 hover:underline">full editor</Link>.
         </p>
+        </>
+        )}
       </div>
     );
   }

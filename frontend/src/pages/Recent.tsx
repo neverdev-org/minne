@@ -50,13 +50,14 @@ export default function RecentPage() {
   const [params, setParams] = useSearchParams();
 
   // `/?capture=1` (from the global n shortcut on other pages) opens the composer.
+  // Wait for the feed: until it has loaded the page shows a skeleton and the composer is not mounted.
   useEffect(() => {
-    if (!params.get("capture")) return;
+    if (!params.get("capture") || activity.isLoading) return;
     composer.current?.focus();
     const next = new URLSearchParams(params);
     next.delete("capture");
     setParams(next, { replace: true });
-  }, [params, setParams]);
+  }, [params, setParams, activity.isLoading]);
 
   // The global shortcut fired while this page is mounted.
   useCaptureEvent(() => composer.current?.focus());

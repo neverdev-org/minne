@@ -61,6 +61,8 @@ export function Layout() {
       } else if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === "n") {
         const t = e.target as HTMLElement | null;
         if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+        // Not from inside an open dialog, menu or palette: leaving them for a letter key is a surprise.
+        if (t?.closest?.('[role="dialog"], [role="menu"], [role="listbox"], [cmdk-root]')) return;
         e.preventDefault();
         focusCapture();
       }
