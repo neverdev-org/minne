@@ -430,6 +430,10 @@ export class NotesService implements OnApplicationBootstrap {
           { where: { id: ids[i] }, transaction, silent: true }
         );
       }
+      // The move is an activity event too: record it on the caller's current thread
+      // (same implicit rules as any other write) so the home page can show it.
+      const movedThread = await this.threadsService.resolve(user, targetSpaceId, null, transaction);
+      await this.threadsService.touch(movedThread.thread, note.id, "moved", transaction);
       return touched;
     });
 

@@ -1,5 +1,7 @@
 import type { PatchOp } from "@/lib/blocks";
 import type {
+  ActivityEvent,
+  ActivityPage,
   AdminUser,
   ApiToken,
   CreatedInvite,
@@ -197,6 +199,12 @@ export const api = {
     request<Partial<RecentPayload>>("GET", "/recent", undefined, { space }).then((r) => ({
       threads: asList<Thread>(r?.threads ?? []),
       notes: asList<NoteSummary>(r?.notes ?? []),
+    })),
+
+  activity: (opts?: { space?: string; limit?: number; before?: string }) =>
+    request<Partial<ActivityPage>>("GET", "/activity", undefined, opts).then((r) => ({
+      events: asList<ActivityEvent>(r?.events ?? []),
+      next: r?.next ?? null,
     })),
 
   tokens: {

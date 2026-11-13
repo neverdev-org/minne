@@ -1,3 +1,4 @@
+import { useCallback } from "react";
 import {
   useMutation,
   useQuery,
@@ -6,7 +7,7 @@ import {
 } from "@tanstack/react-query";
 import type { PatchOp } from "@/lib/blocks";
 import { api, isApiError } from "./client";
-import type { Note, NoteSummary, Space, Thread, User } from "./types";
+import type { ActivityEvent, ActivityPage, Note, NoteSummary, Space, Thread, User } from "./types";
 
 export const keys = {
   me: ["me"] as const,
@@ -20,6 +21,7 @@ export const keys = {
   threads: (space?: string) => ["threads", space ?? ""] as const,
   thread: (id: string) => ["thread", id] as const,
   recent: (space?: string) => ["recent", space ?? ""] as const,
+  activity: (space?: string) => ["activity", space ?? ""] as const,
   search: (q: string, space?: string) => ["search", q, space ?? ""] as const,
   tokens: ["tokens"] as const,
   invites: ["invites"] as const,
@@ -296,6 +298,42 @@ export function useThread(id: string | undefined) {
 
 export function useRecent(space?: string) {
   return useQuery({ queryKey: keys.recent(space), queryFn: () => api.recent(space) });
+}
+
+export function useActivity(space?: string) {
+  return useQuery({
+    queryKey: keys.activity(space),
+    queryFn: () => api.activity({ space, limit: 40 }),
+    placeholderData: (prev) => prev,
+  });
+}
+
+/** Insert a freshly created event at the top of the cached feed without refetching. */
+export function usePrependActivity() {
+  const qc = useQueryClient();
+  return useCallback(
+    (event: ActivityEvent, space?: string) => {
+      qc.setQueryData<ActivityPage | undefined>(keys.activity(space), (prev) => {
+        if (!prev || prev.events.some((e) => e.id === event.id)) return prev;
+        return { ...prev, events: [event, ...prev.events] };
+      });
+    },
+    [qc],
+  );
+}
+
+/** Drop every line about a note (used by the composer's Undo). */
+export function usePruneActivity() {
+  const qc = useQueryClient();
+  return useCallback(
+    (noteId: string, space?: string) => {
+      qc.setQueryData<ActivityPage | undefined>(keys.activity(space), (prev) => {
+        if (!prev) return prev;
+        return { ...prev, events: prev.events.filter((e) => e.note?.id !== noteId) };
+      });
+    },
+    [qc],
+  );
 }
 
 /* ---------------- tokens ---------------- */

@@ -423,6 +423,25 @@ export async function handle(
   if (path === "/threads") return threads;
   if ((m = path.match(/^\/threads\/([^/]+)$/))) return threads.find((t) => t.id === m![1]);
   if (path === "/recent") return { threads, notes: Object.values(notes).map(summary) };
+  if (path === "/activity") {
+    const events = threads
+      .flatMap((t) =>
+        (t.actions ?? [])
+          .filter((a) => a.action !== "read")
+          .map((a) => ({
+            id: `${a.action}:${a.noteId}:client:${t.clientId}:${String(a.at).slice(0, 10)}`,
+            at: a.at,
+            day: String(a.at).slice(0, 10),
+            kind: a.action,
+            note: { id: a.noteId, title: notes[a.noteId]?.title ?? "Untitled", spaceId: t.spaceId, spaceName: "Notes" },
+            actor: { kind: "client" as const, clientId: t.clientId, clientName: t.clientName },
+            count: 1,
+            threadIds: [t.id],
+          })),
+      )
+      .sort((x, y) => String(y.at).localeCompare(String(x.at)));
+    return { events, next: null };
+  }
   if (path === "/tokens" && method === "GET") return tokens;
   if (path === "/tokens" && method === "POST") {
     const t: ApiToken = { id: `tk${tokens.length + 1}`, name: b.name as string, kind: "pat", createdAt: now() };

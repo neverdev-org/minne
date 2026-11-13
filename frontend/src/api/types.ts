@@ -144,7 +144,7 @@ export interface NoteVersion {
   createdAt: string;
 }
 
-export type ThreadAction = "created" | "patched" | "read";
+export type ThreadAction = "created" | "patched" | "moved" | "read";
 
 export interface ThreadNoteEntry {
   noteId: string;
@@ -159,6 +159,8 @@ export interface Thread {
   clientId: string | null;
   clientName: string | null;
   title: string | null;
+  /** False when the title is derived ("<client> · <date>") rather than set via save_thread. */
+  named?: boolean;
   summary: string | null;
   decisions: string[] | null;
   startedAt: string;
@@ -183,6 +185,27 @@ export interface SearchHit {
 export interface RecentPayload {
   threads: Thread[];
   notes: NoteSummary[];
+}
+
+export type ActivityKind = "created" | "patched" | "moved" | "deleted";
+
+/** One merged line of GET /api/activity: one actor's writes to one note on one day. */
+export interface ActivityEvent {
+  id: string;
+  /** Latest time in the merged group (ISO); the page regroups by local day from this. */
+  at: string;
+  /** YYYY-MM-DD as the server saw it (UTC). */
+  day: string;
+  kind: ActivityKind;
+  note: { id: string; title: string; spaceId: string; spaceName: string } | null;
+  actor: { kind: "client"; clientId: string; clientName: string } | { kind: "web"; userId: string; displayName: string };
+  count: number;
+  threadIds: string[];
+}
+
+export interface ActivityPage {
+  events: ActivityEvent[];
+  next: string | null;
 }
 
 export interface ApiToken {

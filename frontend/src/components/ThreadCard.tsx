@@ -1,19 +1,30 @@
 import { Link } from "react-router-dom";
 import { MessageSquare } from "lucide-react";
 import type { Thread } from "@/api/types";
-import { timeAgo, cn } from "@/lib/utils";
+import { clientLabel, timeAgo, cn } from "@/lib/utils";
 import { ClientBadge } from "./ClientBadge";
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** Mirrors the server's rule: unnamed threads read "<client> · <date>", never a note title. */
 export function threadTitle(t: Thread): string {
   if (t.title) return t.title;
+  const who = t.clientName?.trim() || clientLabel(t.clientId);
+  const d = new Date(t.lastWriteAt);
+  const day = Number.isNaN(d.getTime()) ? "" : ` · ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
+  return `${who}${day}`;
+}
+
+/** Note titles an unnamed thread touched, shown under the derived title in lists. */
+export function threadNoteTitles(t: Thread): string {
   const names = (t.notes ?? []).map((n) => n.title).filter(Boolean) as string[];
-  if (names.length === 0) return "Untitled thread";
   const shown = names.slice(0, 3).join(", ");
   return names.length > 3 ? `${shown} +${names.length - 3}` : shown;
 }
 
 export function ThreadCard({ thread, className }: { thread: Thread; className?: string }) {
   const notes = thread.notes ?? [];
+  const unnamed = thread.named === false ? threadNoteTitles(thread) : "";
   return (
     <Link
       to={`/threads/${thread.id}`}
@@ -33,10 +44,14 @@ export function ThreadCard({ thread, className }: { thread: Thread; className?: 
         {thread.summary && <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{thread.summary}</p>}
         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <ClientBadge client={thread.clientId} name={thread.clientName} />
-          {notes.length > 0 && (
-            <span>
-              {notes.length} {notes.length === 1 ? "note" : "notes"}
-            </span>
+          {unnamed ? (
+            <span className="min-w-0 truncate italic">{unnamed}</span>
+          ) : (
+            notes.length > 0 && (
+              <span>
+                {notes.length} {notes.length === 1 ? "note" : "notes"}
+              </span>
+            )
           )}
         </div>
       </div>

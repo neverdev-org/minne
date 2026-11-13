@@ -31,10 +31,9 @@ describe("canJoinImplicitly", () => {
 });
 
 describe("deriveThreadTitle", () => {
-  it("joins the first two titles and counts the rest", () => {
-    assert.equal(deriveThreadTitle(["Auth", "Search", "Deploy"]), "Auth, Search +1");
-    assert.equal(deriveThreadTitle(["Auth"]), "Auth");
-    assert.equal(deriveThreadTitle([]), "Empty thread");
-    assert.equal(deriveThreadTitle(["  ", "X"]), "X");
+  it("names an unnamed thread after its client and date, never a note title", () => {
+    assert.equal(deriveThreadTitle("Claude", new Date("2026-11-10T18:00:00Z")), "Claude · 10 Nov");
+    assert.equal(deriveThreadTitle("  ", new Date("2026-01-05T00:00:00Z")), "Client · 5 Jan");
+    assert.equal(deriveThreadTitle(null, new Date("2026-12-31T23:59:59Z")), "Client · 31 Dec");
   });
 });

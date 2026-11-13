@@ -24,16 +24,21 @@ export function canJoinImplicitly(
   return thread.claimedAt === null && withinReuseWindow(thread.lastWriteAt, now, windowMs);
 }
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "10 Nov" — the date half of a derived thread title (UTC, so the server is deterministic). */
+export function threadTitleDate(at: Date): string {
+  return `${at.getUTCDate()} ${MONTHS[at.getUTCMonth()]}`;
+}
+
 /**
- * Unnamed threads get a title from the notes they touched, in order of first
- * touch: "A", "A, B", "A, B +2".
+ * Unnamed threads are never named after a note: several conversations about one
+ * note would all show the same title. They read "<client> · <date>" instead;
+ * lists show the touched note titles underneath.
  */
-export function deriveThreadTitle(noteTitles: string[], max = 2): string {
-  const titles = noteTitles.map((t) => t.trim()).filter(Boolean);
-  if (titles.length === 0) return "Empty thread";
-  const shown = titles.slice(0, max).join(", ");
-  const rest = titles.length - max;
-  return rest > 0 ? `${shown} +${rest}` : shown;
+export function deriveThreadTitle(clientName: string | null, lastWriteAt: Date): string {
+  const name = clientName?.trim() || "Client";
+  return `${name} · ${threadTitleDate(lastWriteAt)}`;
 }
 
 export const THREAD_HINT = (id: string) => `Pass thread=${id} on later calls`;
