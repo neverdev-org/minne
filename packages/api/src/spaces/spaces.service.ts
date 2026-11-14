@@ -83,6 +83,11 @@ export class SpacesService {
     return rows.map((r) => r.id);
   }
 
+  /** Space by id, without an access check (callers check the role). */
+  async findById(spaceId: string): Promise<Space | null> {
+    return this.spaces.findByPk(spaceId);
+  }
+
   /** Role of the user in the space, or null when not a member. */
   async roleIn(spaceId: string, userId: string): Promise<SpaceRole | null> {
     const space = await this.spaces.findByPk(spaceId, { attributes: ["id", "ownerId"] });

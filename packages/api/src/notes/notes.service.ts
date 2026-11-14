@@ -16,6 +16,7 @@ import { ensureTitle, shouldMergeVersions, snippetFromMarkdown } from "./note-he
 import { LinkQueries, LinkReason, groupRawTargets, linkContext, linkVisible, renameTransform, resolveAnchorInBlocks, resolveWikilinkTarget } from "./wikilinks";
 import { PatchOpsSchema, describeZodError } from "./patch-op.schema";
 import { MoveError, planMove, type MovePlan } from "./move-plan";
+import { resolvePlacement, type Placement } from "./parent-ref";
 
 export interface NoteRef {
   id: string;
@@ -789,6 +790,29 @@ export class NotesService implements OnApplicationBootstrap {
       userId: v.userId ?? null,
       createdAt: v.createdAt.toISOString(),
     }));
+  }
+
+  /**
+   * Target space + parent for create_note / move_note. A parent note id decides the space
+   * (a mismatching `space` is an error); a title path resolves in `space`, else the fallback
+   * (the default space, or `fallbackSpaceId` such as the moved note's own space).
+   */
+  async resolvePlacement(
+    user: AuthUser,
+    input: { space?: string | null; parent?: string | null },
+    fallbackSpaceId?: string
+  ): Promise<Placement> {
+    return resolvePlacement(
+      {
+        noteById: (id) => this.notes.findByPk(id, { attributes: ["id", "spaceId"] }),
+        roleIn: (spaceId) => this.spacesService.roleIn(spaceId, user.id),
+        spaceById: (spaceId) => this.spacesService.findById(spaceId),
+        resolveSpace: async (ref) =>
+          !ref && fallbackSpaceId ? this.spacesService.assertAccess(fallbackSpaceId, user.id) : this.spacesService.resolve(user.id, ref),
+        resolveTitlePath: (spaceId, path) => this.resolveParentRef(spaceId, path),
+      },
+      input
+    );
   }
 
   /**

@@ -68,10 +68,12 @@ const ReadNoteInput = z.object({
 });
 
 const CreateNoteInput = z.object({
-  space: optional(z.string()).describe("Space id, slug or name; your default space when omitted"),
+  space: optional(z.string()).describe("Space id, slug or name; when omitted: the parent's space for a parent id, else your default space"),
   title: z.string().min(1).max(255),
   markdown: z.string().describe("GFM Markdown with component fences; the H1 is added from `title` if missing"),
-  parent: optional(z.string()).describe('Parent note id, or a title path like "Projects/Minne" (case-insensitive)'),
+  parent: optional(z.string()).describe(
+    'Parent note id (the note is created in the parent\'s space; space may be omitted), or a title path like "Projects/Minne" (case-insensitive, resolved in space or your default space)'
+  ),
   thread: optional(z.string().uuid()),
 });
 
@@ -84,8 +86,10 @@ const PatchNoteInput = z.object({
 
 const MoveNoteInput = z.object({
   note_id: z.string().uuid(),
-  space: optional(z.string()).describe("Space id, slug or name to move the note into; omit for within-space moves"),
-  parent: optional(z.string()).describe("Parent note id or title path in the target space; null/omitted moves the note to the top level"),
+  space: optional(z.string()).describe("Space id, slug or name to move the note into; omit to stay in the current space (or to follow a parent id)"),
+  parent: optional(z.string()).describe(
+    "Parent note id (the note moves into the parent's space) or title path in the target space; null/omitted moves the note to the top level"
+  ),
   position: optional(z.number().int().min(0)).describe("Index among siblings (default: last)"),
 });
 
@@ -348,17 +352,16 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
     {
       title: "Create a note",
       description:
-        "Search first; prefer patch_note for an existing note. Creates a new note (additive, never overwrites). Title: a specific noun phrase for the outcome, never \"Notes\" or a date; first line: what the note is for. Markdown may use component fences and [[wikilinks]] (see the component guide). Returns note_id, version, the assigned block ids, component validation errors (the note is still saved), links (resolved count + unresolved/ambiguous targets to fix), thread_id and the web url. Use parent to nest it under another page.",
+        "Search first; prefer patch_note for an existing note. Creates a new note (additive, never overwrites). Title: a specific noun phrase for the outcome, never \"Notes\" or a date; first line: what the note is for. Markdown may use component fences and [[wikilinks]] (see the component guide). Returns note_id, version, the assigned block ids, component validation errors (the note is still saved), links (resolved count + unresolved/ambiguous targets to fix), thread_id and the web url. Use parent to nest it under another page; with a parent id the note is created in the parent's space (space may be omitted; a different space is an error).",
       inputSchema: CreateNoteInput,
       annotations: WRITE_ADDITIVE,
     },
     async (args: z.infer<typeof CreateNoteInput>) => {
-      const space = await deps.spacesService.resolve(user.id, args.space);
-      const parent = args.parent ? await deps.notesService.resolveParentRef(space.id, args.parent) : null;
+      const { space, parentId } = await deps.notesService.resolvePlacement(user, { space: args.space, parent: args.parent });
       const result = await deps.notesService.create(space.id, user, {
         title: args.title,
         markdown: args.markdown,
-        parentId: parent?.id ?? null,
+        parentId,
         thread: args.thread ?? null,
       });
       return textAndJson(writePayload(result));
@@ -409,19 +412,17 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
     {
       title: "Move a note",
       description:
-        "Moves a note (and its children) under another page (parent = note id or title path) or to the top level (parent omitted), optionally to another space (space = id, slug, or name). Content, version history, threads, and search index are preserved. The caller needs edit rights in both source and target spaces. Fails on cycles, cross-space parent references, or missing permission. Returns the moved note ids, collisions (same title as a sibling in the target), and warnings (incoming links from the source space). Across spaces, links that now cross a boundary are rewritten with a `Space name:` prefix (provenance system: move).",
+        "Moves a note (and its children) under another page (parent = note id or title path) or to the top level (parent omitted), optionally to another space (space = id, slug, or name). Content, version history, threads, and search index are preserved. The caller needs edit rights in both source and target spaces. A parent id decides the target space (a different space argument is an error). Fails on cycles or missing permission. Returns the moved note ids, collisions (same title as a sibling in the target), and warnings (incoming links from the source space). Across spaces, links that now cross a boundary are rewritten with a `Space name:` prefix (provenance system: move).",
       inputSchema: MoveNoteInput,
       annotations: WRITE_IDEMPOTENT,
     },
     async (args: z.infer<typeof MoveNoteInput>) => {
       const note = await deps.notesService.requireNote(args.note_id, user, true);
-      const targetSpace = args.space ? await deps.spacesService.resolve(user.id, args.space) : null;
-      const resolveSpace = targetSpace?.id ?? note.spaceId;
-      const parent = args.parent ? await deps.notesService.resolveParentRef(resolveSpace, args.parent) : null;
+      const placement = await deps.notesService.resolvePlacement(user, { space: args.space, parent: args.parent }, note.spaceId);
       const result = await deps.notesService.move(note.id, user, {
-        parentId: parent?.id ?? null,
+        parentId: placement.parentId,
         position: args.position ?? null,
-        targetSpaceId: targetSpace?.id,
+        targetSpaceId: placement.space.id,
       });
       return textAndJson({
         note_id: result.note.id,
