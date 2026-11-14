@@ -244,8 +244,8 @@ a space, read-only).
 |---|---|---|
 | `search` | `query`, `space?`, `limit?` (≤20) | hits: note_id, title, block_id, snippet, score |
 | `read_note` | `note_id`, `thread?`, `mode?: outline\|full`, `block_ids?`, `page?`, `page_size?` | outline + summary by default; blocks when full; links and backlinks listed ({note_id, title, block_id?}, capped at 20 with totals) |
-| `create_note` | `space?` (name or id; default space), `title`, `markdown`, `parent?` (note id, or title path like "Projects/Minne" resolved within the space), `thread?` | note_id, version, block_ids, validation errors, links {resolved, unresolved[]}, thread_id (+hint), url |
-| `move_note` | `note_id`, `space?` (target space id/slug/name), `parent?` (note id/title path in the target space, or null for top level), `position?` | note, moved ids, from/to space, collisions, warnings |
+| `create_note` | `space?` (name or id; default space), `title`, `markdown`, `parent?` (note id, which also decides the space, so `space` may be omitted and a different one is an error; or a title path like "Projects/Minne" resolved within the space), `thread?` | note_id, version, block_ids, validation errors, links {resolved, unresolved[]}, thread_id (+hint), url |
+| `move_note` | `note_id`, `space?` (target space id/slug/name), `parent?` (note id, which decides the target space; or a title path in the target space; null for top level), `position?` | note, moved ids, from/to space, collisions, warnings |
 | `patch_note` | `note_id`, `version`, `ops[]`, `thread?` | new version, block_ids, errors, links {resolved, unresolved[]}, thread_id; stale → error with current version + markdown |
 | `recent` | `space?`, `limit?` | latest threads and changed notes |
 | `save_thread` | `thread`, `title?`, `summary?`, `decisions?[]` | thread |
