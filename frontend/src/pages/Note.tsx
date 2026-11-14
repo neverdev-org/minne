@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { parseWikilink } from "@minne/core";
-import { AlertCircle, ArrowRightLeft, ChevronRight, CornerDownRight, FileText, Hash, Link2, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { AlertCircle, ArrowRightLeft, CornerDownRight, FileText, Hash, Link2, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { keys, useDeleteNote, useNote, usePatchNote, useSpace } from "@/api/hooks";
 import { errorMessage, isApiError } from "@/api/client";
 import type { Note, NoteBacklink, NoteLink } from "@/api/types";
@@ -11,7 +11,7 @@ import { formatDateTime, timeAgo } from "@/lib/utils";
 import { useToast } from "@/lib/toast";
 import { BlockRenderer } from "@/components/blocks/BlockRenderer";
 import { OutlineRail, columnClass, frameClass, hasRail } from "@/components/OutlineRail";
-import { ClientBadge } from "@/components/ClientBadge";
+import { NoteHeader } from "@/components/NoteHeader";
 import { WikilinksProvider } from "@/components/WikiLink";
 import { ErrorState, EmptyState } from "@/components/States";
 import { MoveNoteDialog } from "@/components/MoveNoteDialog";
@@ -20,7 +20,6 @@ import { Button } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 export default function NotePage() {
   const { id = "" } = useParams<{ id: string }>();
@@ -113,29 +112,14 @@ function NoteView({ note }: { note: Note }) {
     <WikilinksProvider value={wikilinks}>
     <div className={frameClass(showRail)}>
       <article className={columnClass(showRail)}>
-        {/* Breadcrumbs */}
-        <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
-          <Link to={`/spaces/${note.spaceId}`} className="hover:text-foreground">
-            {space.data?.name ?? "Space"}
-          </Link>
-          {(note.breadcrumbs ?? []).map((b) => (
-            <span key={b.id} className="flex items-center gap-1">
-              <ChevronRight className="size-3.5" />
-              <Link to={`/notes/${b.id}`} className="max-w-48 truncate hover:text-foreground">
-                {b.title || "Untitled"}
-              </Link>
-            </span>
-          ))}
-        </nav>
-
-        {/* Header */}
-        <header className="mb-6">
-          <div className="flex items-start justify-between gap-4">
-            <h1 className="text-3xl font-semibold leading-tight tracking-tight">{note.title || "Untitled"}</h1>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <Button asChild variant="outline" size="sm" className="hidden sm:inline-flex">
+        <NoteHeader
+          note={note}
+          spaceName={space.data?.name}
+          actions={
+            <>
+              <Button asChild variant="outline" size="sm">
                 <Link to={`/notes/${note.id}/edit`}>
-                  <Pencil /> Edit markdown
+                  <Pencil /> Edit
                 </Link>
               </Button>
               <ShareMenu noteId={note.id} />
@@ -146,9 +130,6 @@ function NoteView({ note }: { note: Note }) {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onSelect={() => navigate(`/notes/${note.id}/edit`)} className="sm:hidden">
-                    <Pencil /> Edit markdown
-                  </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => navigate(`/spaces/${note.spaceId}/new?parent=${note.id}`)}>
                     <Plus /> New page inside
                   </DropdownMenuItem>
@@ -164,20 +145,9 @@ function NoteView({ note }: { note: Note }) {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-            </div>
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-            <ClientBadge client={note.updatedByClient} />
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span>updated {timeAgo(note.updatedAt)}</span>
-              </TooltipTrigger>
-              <TooltipContent>{formatDateTime(note.updatedAt)}</TooltipContent>
-            </Tooltip>
-            <span>v{note.version}</span>
-            <span className="font-mono">{note.id.length > 12 ? note.id.slice(0, 8) + "…" : note.id}</span>
-          </div>
-        </header>
+            </>
+          }
+        />
 
         {note.errors && note.errors.length > 0 && (
           <div className="mb-5 flex gap-2 rounded-lg border border-tone-warning/40 bg-tone-warning/10 px-3.5 py-2.5 text-sm">
@@ -227,7 +197,7 @@ function NoteView({ note }: { note: Note }) {
           </span>
           <Button asChild variant="ghost" size="xs">
             <Link to={`/notes/${note.id}/edit`}>
-              <Pencil /> Edit markdown
+              <Pencil /> Edit
             </Link>
           </Button>
         </footer>

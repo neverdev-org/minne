@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { AlertCircle, ArrowLeft, Save } from "lucide-react";
-import { useNote, usePutNote } from "@/api/hooks";
+import { AlertCircle, Save } from "lucide-react";
+import { useNote, usePutNote, useSpace } from "@/api/hooks";
 import { errorMessage, isApiError } from "@/api/client";
 import type { Note, StaleConflict } from "@/api/types";
-import { isMac, timeAgo } from "@/lib/utils";
+import { isMac } from "@/lib/utils";
 import { useToast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
 import { MarkdownEditor } from "@/components/MarkdownEditor";
@@ -12,7 +12,7 @@ import { OutlineRail, columnClass, frameClass, hasRail } from "@/components/Outl
 import type { OutlineItem } from "@/lib/blocks";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/States";
-import { ClientBadge } from "@/components/ClientBadge";
+import { NoteHeader } from "@/components/NoteHeader";
 
 export default function NoteEditPage() {
   const { id = "" } = useParams<{ id: string }>();
@@ -31,7 +31,13 @@ function Editor({ note }: { note: Note }) {
   const [conflict, setConflict] = useState<StaleConflict | null>(null);
   // Start from the saved outline so the frame matches the view the moment the editor opens.
   const [outline, setOutline] = useState<OutlineItem[]>(note.outline ?? []);
-  const onParsed = useCallback((p: { outline: OutlineItem[] }) => setOutline(p.outline), []);
+  // The header shows the H1 as it is typed, so a rename is visible before saving.
+  const [title, setTitle] = useState<string | null>(note.title);
+  const onParsed = useCallback((p: { outline: OutlineItem[]; title: string | null }) => {
+    setOutline(p.outline);
+    setTitle(p.title);
+  }, []);
+  const space = useSpace(note.spaceId);
   const rail = hasRail(outline);
   const dirty = text !== note.markdown;
 
@@ -78,28 +84,24 @@ function Editor({ note }: { note: Note }) {
 
   return (
     <div className={frameClass(rail)}>
-      <div className={columnClass(rail)}>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
-          <Link to={`/notes/${note.id}`} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="size-4" /> {note.title || "Untitled"}
-          </Link>
-          <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-            <span>Editing v{version}</span>
-            <ClientBadge client={note.updatedByClient} />
-            <span>updated {timeAgo(note.updatedAt)}</span>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" asChild>
-            <Link to={`/notes/${note.id}`}>Cancel</Link>
-          </Button>
-          <Button size="sm" onClick={() => save()} disabled={put.isPending || !!conflict}>
-            <Save /> {put.isPending ? "Saving…" : "Save"}
-            <kbd className="ml-1 hidden rounded border border-primary-foreground/30 px-1 font-mono text-[10px] opacity-80 sm:inline">{isMac() ? "⌘" : "Ctrl"}S</kbd>
-          </Button>
-        </div>
-      </div>
+      <article className={columnClass(rail)}>
+      <NoteHeader
+        note={note}
+        spaceName={space.data?.name}
+        title={title}
+        status={<span className="text-foreground/70">editing</span>}
+        actions={
+          <>
+            <Button variant="outline" size="sm" asChild>
+              <Link to={`/notes/${note.id}`}>Cancel</Link>
+            </Button>
+            <Button size="sm" onClick={() => save()} disabled={put.isPending || !!conflict}>
+              <Save /> {put.isPending ? "Saving…" : "Save"}
+              <kbd className="ml-1 hidden rounded border border-primary-foreground/30 px-1 font-mono text-[10px] opacity-80 sm:inline">{isMac() ? "⌘" : "Ctrl"}S</kbd>
+            </Button>
+          </>
+        }
+      />
 
       {conflict && (
         <div className="mb-4 rounded-xl border border-tone-warning/50 bg-tone-warning/10 p-4 text-sm">
@@ -147,7 +149,7 @@ function Editor({ note }: { note: Note }) {
       )}
 
       <MarkdownEditor value={text} onChange={setText} onParsed={onParsed} wikiSpaceId={note.spaceId} />
-      </div>
+      </article>
       {rail && <OutlineRail outline={outline} links={false} />}
     </div>
   );
