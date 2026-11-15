@@ -37,6 +37,15 @@ jobs:
         if: ${{ !cancelled() && env.DEPS_OK == '1' }}
         run: npm run build -w @minne/core
 
+      # Typecheck needs core's build output; lint does not, but runs here so one job shows everything.
+      - name: Typecheck
+        if: ${{ !cancelled() && env.DEPS_OK == '1' }}
+        run: npm run typecheck
+
+      - name: Lint and format check
+        if: ${{ !cancelled() && env.DEPS_OK == '1' }}
+        run: npx biome ci .
+
       - name: Test core
         if: ${{ !cancelled() && env.DEPS_OK == '1' }}
         run: npm test -w @minne/core
@@ -49,6 +58,10 @@ jobs:
         if: ${{ !cancelled() && env.DEPS_OK == '1' }}
         run: npm test -w @minne/api
 
+      - name: Test frontend
+        if: ${{ !cancelled() && env.DEPS_OK == '1' }}
+        run: npm test -w @minne/web
+
       - name: Build frontend
         if: ${{ !cancelled() && env.DEPS_OK == '1' }}
         run: npm run build -w @minne/web
@@ -56,3 +69,21 @@ jobs:
       - name: Build image
         if: ${{ !cancelled() && env.DEPS_OK == '1' }}
         run: docker build -t minne:ci .
+
+  # Advisory until the framework upgrades land: the remaining findings all need major bumps.
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
