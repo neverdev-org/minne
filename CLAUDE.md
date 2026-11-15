@@ -15,7 +15,7 @@ Implementation notes that the design pages do not cover, and the plan for real l
 |---|---|
 | Monorepo | npm workspaces: `packages/core`, `packages/api`, `frontend` |
 | Domain core | `@minne/core` — ESM TypeScript, remark + zod. Parse, validate, assign IDs, patch, outline, chunk. No I/O. |
-| API + MCP | `@minne/api` — NestJS 10, Sequelize (sequelize-typescript), Postgres 16 + pgvector, `@modelcontextprotocol/sdk` 1.30 (streamable HTTP), built-in OAuth 2.1 + DCR |
+| API + MCP | `@minne/api` — NestJS 10, Sequelize (sequelize-typescript), Postgres 16 + pgvector, `@modelcontextprotocol/sdk` 1.32 (streamable HTTP), built-in OAuth 2.1 + DCR |
 | Web | `@minne/web` — Vite + React 18, Tailwind 4, shadcn/ui, react-markdown, Recharts, Mermaid |
 | Search | Postgres FTS (`tsvector`) + pgvector cosine, merged with reciprocal rank fusion |
 | Embeddings | OpenAI-compatible `/v1/embeddings` (`OPENAI_API_KEY`, `OPENAI_BASE_URL`, `EMBED_MODEL`, default `text-embedding-3-small`, 1536 dims), background in-process queue |
