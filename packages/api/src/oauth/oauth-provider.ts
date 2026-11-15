@@ -1,7 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/sequelize";
-import { Sequelize } from "sequelize";
-import { randomBytes, randomUUID } from "crypto";
+import type { Sequelize } from "sequelize";
+import { randomBytes, randomUUID } from "node:crypto";
 import type { Request, Response } from "express";
 import type { AuthorizationParams, OAuthServerProvider } from "@modelcontextprotocol/sdk/server/auth/provider.js";
 import type { OAuthRegisteredClientsStore } from "@modelcontextprotocol/sdk/server/auth/clients.js";
@@ -18,8 +18,8 @@ import {
 } from "@modelcontextprotocol/sdk/server/auth/errors.js";
 import { ApiToken, hashApiToken } from "../api-tokens/api-token.model";
 import { TOKEN_PREFIX } from "../api-tokens/api-tokens.service";
-import { AuthService } from "../auth/auth.service";
-import { ConfigService } from "../config/config.service";
+import type { AuthService } from "../auth/auth.service";
+import type { ConfigService } from "../config/config.service";
 import { OAuthClient } from "./oauth-client.model";
 import { OAuthAuthorizationCode, hashCode } from "./oauth-authorization-code.model";
 import { OAuthAuthorizationRequest } from "./oauth-authorization-request.model";

@@ -1,4 +1,4 @@
-import { ArgumentsHost, Catch, HttpStatus } from "@nestjs/common";
+import { type ArgumentsHost, Catch, HttpStatus } from "@nestjs/common";
 import { BaseExceptionFilter } from "@nestjs/core";
 import type { Request, Response } from "express";
 import type { AuthUser } from "../auth/auth-user";

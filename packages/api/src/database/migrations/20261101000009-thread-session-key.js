@@ -1,5 +1,3 @@
-"use strict";
-
 /**
  * `session_key`: hash of the MCP session the thread was started from. Writes
  * without an explicit thread only join a thread from the same session, so

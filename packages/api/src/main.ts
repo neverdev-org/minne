@@ -1,6 +1,6 @@
 import { parse as parseDotenv } from "dotenv";
-import { existsSync, readFileSync } from "fs";
-import { join } from "path";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 // The repo-root .env is the single source of configuration for every package;
 // load it before anything reads process.env so `npm run start:dev -w @minne/api`
@@ -15,7 +15,7 @@ if (existsSync(dotenvPath)) {
 }
 
 import "reflect-metadata";
-import { randomUUID } from "crypto";
+import { randomUUID } from "node:crypto";
 import { Logger, ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { HttpAdapterHost } from "@nestjs/core";

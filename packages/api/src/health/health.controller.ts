@@ -1,6 +1,6 @@
 import { Controller, Get } from "@nestjs/common";
 import { InjectConnection } from "@nestjs/sequelize";
-import { Sequelize } from "sequelize";
+import type { Sequelize } from "sequelize";
 import { Public } from "../common/decorators/public.decorator";
 
 @Controller("health")

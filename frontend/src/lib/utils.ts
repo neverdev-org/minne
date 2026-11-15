@@ -78,7 +78,7 @@ export function clientLabel(client: string | null | undefined): string {
 }
 
 export function truncate(s: string, n: number): string {
-  return s.length > n ? s.slice(0, n - 1) + "…" : s;
+  return s.length > n ? `${s.slice(0, n - 1)}…` : s;
 }
 
 export function isMac(): boolean {

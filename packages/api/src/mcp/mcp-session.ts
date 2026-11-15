@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { Request, Response } from "express";
 
 const HEADER = "mcp-session-id";

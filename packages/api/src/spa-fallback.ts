@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import { join } from "path";
+import { join } from "node:path";
 
 /**
  * Serves the SPA's index.html for client-side routes in production.

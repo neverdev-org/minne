@@ -73,7 +73,7 @@ export function MarkdownEditor({
       const at = ref.current?.selectionStart ?? caret;
       const tok = at === null ? null : activeWikiToken(value, at);
       if (!tok || at === null) return;
-      const next = value.slice(0, tok.start) + `[[${inner}` + value.slice(at);
+      const next = `${value.slice(0, tok.start)}[[${inner}${value.slice(at)}`;
       const pos = tok.start + 2 + inner.length;
       pendingSelection.current = [pos, pos];
       setDismissed(null);

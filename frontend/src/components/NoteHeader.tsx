@@ -59,7 +59,7 @@ export function NoteHeader({
           <TooltipContent>{formatDateTime(note.updatedAt)}</TooltipContent>
         </Tooltip>
         <span>v{note.version}</span>
-        <span className="font-mono">{note.id.length > 12 ? note.id.slice(0, 8) + "…" : note.id}</span>
+        <span className="font-mono">{note.id.length > 12 ? `${note.id.slice(0, 8)}…` : note.id}</span>
         {status}
       </div>
     </header>

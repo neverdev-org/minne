@@ -2,7 +2,7 @@
 // included), and a variant builder that swaps one enum prop in an example. Reads zod v3
 // internals (`_def`) only through the small unwrap/typeOf below; no I/O.
 import YAML from "yaml";
-import { z } from "zod";
+import type { z } from "zod";
 import { isTextComponent } from "./schemas.js";
 import { serializeInfoString } from "./infostring.js";
 import { scan, flattenItems } from "./scan.js";

@@ -1,5 +1,3 @@
-"use strict";
-
 /**
  * API tokens (sha256 hash only; kind 'pat' or 'oauth') and the OAuth 2.1
  * authorization server tables:

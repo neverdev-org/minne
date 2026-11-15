@@ -1,5 +1,3 @@
-"use strict";
-
 /**
  * notes (a tree per space via parent_id/position), note_links (wikilinks),
  * threads + thread_notes (conversation bookkeeping) and note_versions (unified

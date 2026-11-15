@@ -1,5 +1,3 @@
-"use strict";
-
 /** Public share links: only the sha256 of the URL token is stored. */
 module.exports = {
   up: (queryInterface, Sequelize) =>

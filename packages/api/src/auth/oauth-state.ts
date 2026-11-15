@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 /** A login round trip through GitHub / the OIDC issuer must finish within this window. */
 export const AUTH_STATE_TTL_MS = 10 * 60 * 1000;

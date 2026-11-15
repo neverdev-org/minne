@@ -1,6 +1,6 @@
-import { ArgumentsHost, Catch, ExceptionFilter, UnauthorizedException } from "@nestjs/common";
+import { type ArgumentsHost, Catch, type ExceptionFilter, UnauthorizedException } from "@nestjs/common";
 import type { Response } from "express";
-import { ConfigService } from "../config/config.service";
+import type { ConfigService } from "../config/config.service";
 import { mcpResourceMetadataUrl } from "./mcp-resource";
 
 /**

@@ -1,8 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import { InjectConnection } from "@nestjs/sequelize";
-import { QueryTypes, Sequelize } from "sequelize";
+import { QueryTypes, type Sequelize } from "sequelize";
 import type { AuthUser } from "../auth/auth-user";
-import { SpacesService } from "../spaces/spaces.service";
+import type { SpacesService } from "../spaces/spaces.service";
 import { mergeActivity, type ActivityEvent, type ActivityKind, type ActivityRow } from "./activity-merge";
 
 /** Raw rows are merged per (note, actor, day), so the window is wider than the limit. */

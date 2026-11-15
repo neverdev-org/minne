@@ -1,7 +1,13 @@
 import { Injectable, Logger } from "@nestjs/common";
 import type * as OpenIdClient from "openid-client";
-import { ConfigService } from "../../config/config.service";
-import { CallbackChecks, ExternalIdentity, ProviderError, SignInProvider, StartResult } from "./external-identity";
+import type { ConfigService } from "../../config/config.service";
+import {
+  type CallbackChecks,
+  type ExternalIdentity,
+  ProviderError,
+  type SignInProvider,
+  type StartResult,
+} from "./external-identity";
 
 type Configuration = OpenIdClient.Configuration;
 

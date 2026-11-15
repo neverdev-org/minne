@@ -1,10 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/sequelize";
-import { Op, QueryTypes, Sequelize, Transaction } from "sequelize";
+import { Op, QueryTypes, type Sequelize, type Transaction } from "sequelize";
 import type { AuthUser } from "../auth/auth-user";
-import { SpacesService } from "../spaces/spaces.service";
+import type { SpacesService } from "../spaces/spaces.service";
 import { Thread } from "./thread.model";
-import { ThreadAction, ThreadNote } from "./thread-note.model";
+import { type ThreadAction, ThreadNote } from "./thread-note.model";
 import { canJoinImplicitly, deriveThreadTitle } from "./thread-window";
 
 export interface ThreadNoteRef {

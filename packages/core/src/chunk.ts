@@ -23,9 +23,9 @@ export function markdownToText(markdown: string): string {
         const box = node.checked === true ? "[x] " : node.checked === false ? "[ ] " : "";
         let first = true;
         for (const c of node.children) {
-          if (c.type === "list") walk(c, prefix + "  ");
+          if (c.type === "list") walk(c, `${prefix}  `);
           else {
-            lines.push(`${prefix}${first ? "- " + box : "  "}${mdToString(c).trim()}`);
+            lines.push(`${prefix}${first ? `- ${box}` : "  "}${mdToString(c).trim()}`);
             first = false;
           }
         }

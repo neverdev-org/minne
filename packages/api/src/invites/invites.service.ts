@@ -1,15 +1,15 @@
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectModel } from "@nestjs/sequelize";
 import { User } from "../auth/user.model";
-import { ConfigService } from "../config/config.service";
-import { CreateInviteDto } from "./dto/create-invite.dto";
+import type { ConfigService } from "../config/config.service";
+import type { CreateInviteDto } from "./dto/create-invite.dto";
 import { Invite, InviteUse } from "./invite.model";
 import {
   DEFAULT_INVITE_DAYS,
   generateInviteToken,
   hashInviteToken,
   inviteStatus,
-  InviteStatus,
+  type InviteStatus,
   isPlausibleInviteToken,
 } from "./invite-rules";
 

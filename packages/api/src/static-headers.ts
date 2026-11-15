@@ -1,5 +1,5 @@
 import type { Response } from "express";
-import { basename } from "path";
+import { basename } from "node:path";
 
 /** The logo files in frontend/public: favicons, home-screen and manifest icons. */
 const ICON = /^(favicon\.(ico|svg)|apple-touch-icon\.png|icon(-[\w-]+)?\.(png|svg)|mark\.svg)$/;

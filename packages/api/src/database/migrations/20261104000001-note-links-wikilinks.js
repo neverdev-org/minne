@@ -1,5 +1,3 @@
-"use strict";
-
 /**
  * `note_links` grows from title-only wikilinks to full ones: `raw_target` keeps the text inside
  * `[[…]]` as written, `from_block` records the block holding the link ("" for prose), `label` and

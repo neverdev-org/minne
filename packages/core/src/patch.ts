@@ -141,7 +141,7 @@ function applyOne(md: string, op: PatchOp, index: number): string {
       if (!title) throw new PatchError("invalid", `op ${index}: title must not be empty`, { opIndex: index });
       const h1 = scan(md).find((it): it is ScanHeading => it.kind === "heading" && it.depth === 1);
       if (h1) {
-        const line = `# ${title}` + (h1.id ? ` {#${h1.id}}` : "");
+        const line = `# ${title}${h1.id ? ` {#${h1.id}}` : ""}`;
         return md.slice(0, h1.start) + line + md.slice(h1.end);
       }
       return keepTrailingNewline(md || "\n", joinBlocks("", `# ${title}`, md));

@@ -1,6 +1,6 @@
-import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from "@nestjs/common";
-import { ChunkEmbeddingsRepository } from "./chunk-embeddings.repository";
-import { EmbeddingService } from "./embedding.service";
+import { Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from "@nestjs/common";
+import type { ChunkEmbeddingsRepository } from "./chunk-embeddings.repository";
+import type { EmbeddingService } from "./embedding.service";
 
 const MAX_ATTEMPTS = 5;
 const BACKOFF_MS = [1_000, 4_000, 16_000, 60_000, 180_000];

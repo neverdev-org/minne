@@ -8,12 +8,12 @@ import {
   type OnApplicationBootstrap,
 } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/sequelize";
-import { Op, QueryTypes, Sequelize, Transaction } from "sequelize";
+import { Op, QueryTypes, Sequelize, type Transaction } from "sequelize";
 import { applyPatch as applyUnifiedPatch, createPatch, parsePatch, reversePatch } from "diff";
 import type { AuthUser } from "../auth/auth-user";
-import { SpacesService } from "../spaces/spaces.service";
-import { ThreadResolution, ThreadsService, decodeCursor } from "../threads/threads.service";
-import { EmbeddingQueue } from "../embeddings/embedding-queue";
+import type { SpacesService } from "../spaces/spaces.service";
+import { type ThreadResolution, type ThreadsService, decodeCursor } from "../threads/threads.service";
+import type { EmbeddingQueue } from "../embeddings/embedding-queue";
 import {
   applyPatch,
   assignIds,
@@ -31,8 +31,8 @@ import { NoteLink } from "./note-link.model";
 import { NoteVersion } from "./note-version.model";
 import { ensureTitle, shouldMergeVersions, snippetFromMarkdown } from "./note-helpers";
 import {
-  LinkQueries,
-  LinkReason,
+  type LinkQueries,
+  type LinkReason,
   groupRawTargets,
   linkContext,
   linkVisible,

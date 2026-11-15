@@ -1,11 +1,11 @@
 import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectModel } from "@nestjs/sequelize";
-import { randomBytes } from "crypto";
+import { randomBytes } from "node:crypto";
 import { Op } from "sequelize";
 import { User } from "../auth/user.model";
 import type { AuthUser } from "../auth/auth-user";
 import { ApiToken, hashApiToken } from "./api-token.model";
-import { ApiTokenDto, CreatedApiTokenDto } from "./dto/api-token.dto";
+import type { ApiTokenDto, CreatedApiTokenDto } from "./dto/api-token.dto";
 
 export const TOKEN_PREFIX = "mn_";
 

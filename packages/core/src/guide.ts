@@ -26,14 +26,12 @@ function documentedRows(meta: ComponentMeta): PropRow[] {
 function propsSentence(meta: ComponentMeta): string {
   const rows = documentedRows(meta);
   if (!rows.length) return "";
-  return (
-    rows
-      .map(
-        (r) =>
-          `\`${r.name}\`: ${r.type}${r.default !== undefined ? ` (default ${r.default})` : r.required ? "" : " (optional)"}`,
-      )
-      .join(". ") + "."
-  );
+  return `${rows
+    .map(
+      (r) =>
+        `\`${r.name}\`: ${r.type}${r.default !== undefined ? ` (default ${r.default})` : r.required ? "" : " (optional)"}`,
+    )
+    .join(". ")}.`;
 }
 
 function componentSection(meta: ComponentMeta): string {

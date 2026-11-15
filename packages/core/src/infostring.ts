@@ -101,7 +101,7 @@ export type InfoValue = string | number | boolean | null | undefined;
 
 function quoteValue(value: string): string {
   if (value === "" || /[\s"=\\]/.test(value)) {
-    return '"' + value.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"';
+    return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
   }
   return value;
 }

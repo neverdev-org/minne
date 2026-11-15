@@ -2,8 +2,8 @@ import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, P
 import { ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/current-user.decorator";
 import type { AuthUser } from "../auth/auth-user";
-import { CreateNoteDto, MoveNoteDto, PatchNoteDto, ReplaceNoteDto } from "./dto/note.dto";
-import { NotesService } from "./notes.service";
+import type { CreateNoteDto, MoveNoteDto, PatchNoteDto, ReplaceNoteDto } from "./dto/note.dto";
+import type { NotesService } from "./notes.service";
 
 @ApiTags("notes")
 @Controller()

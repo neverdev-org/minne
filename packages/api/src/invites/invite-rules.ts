@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "crypto";
+import { createHash, randomBytes } from "node:crypto";
 
 /** Default lifetime of an invite when the admin does not pick one. */
 export const DEFAULT_INVITE_DAYS = 7;

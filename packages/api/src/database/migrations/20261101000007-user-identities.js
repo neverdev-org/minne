@@ -1,5 +1,3 @@
-"use strict";
-
 /**
  * External logins become their own table so one user can sign in with several
  * providers. `users.auth_provider` / `provider_id` stay as "created via", and any

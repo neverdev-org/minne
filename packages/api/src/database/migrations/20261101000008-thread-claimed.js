@@ -1,5 +1,3 @@
-"use strict";
-
 /**
  * `claimed_at`: set the first time a client passes `thread=<id>` explicitly. Writes
  * without a thread may only join an unclaimed recent thread, so a conversation that

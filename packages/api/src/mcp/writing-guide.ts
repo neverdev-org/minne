@@ -6,8 +6,8 @@
 
 export const WRITING_GUIDE_RESOURCE_URI = "minne://guide/writing";
 
-const BT = "\`\`\`";
-const BT4 = "\`\`\`\`";
+const BT = "```";
+const BT4 = "````";
 
 export const WRITING_GUIDE = `# Writing notes in Minne
 

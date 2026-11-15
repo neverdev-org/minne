@@ -1,4 +1,4 @@
-import { readFileSync } from "fs";
+import { readFileSync } from "node:fs";
 
 /**
  * Docker / Swarm secrets: a variable ending in `_FILE` names a file whose contents

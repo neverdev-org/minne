@@ -72,5 +72,5 @@ export function MermaidBlock({ source }: { source: string }) {
 
 function firstLine(s: string): string {
   const l = s.split("\n").find((x) => x.trim()) ?? s;
-  return l.length > 160 ? l.slice(0, 157) + "…" : l;
+  return l.length > 160 ? `${l.slice(0, 157)}…` : l;
 }

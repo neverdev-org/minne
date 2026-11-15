@@ -1,5 +1,3 @@
-"use strict";
-
 /**
  * Invites: a link that lets someone create an account without being on
  * ALLOWED_USERS. Only the sha256 of the token is stored. `space_id` / `role` are

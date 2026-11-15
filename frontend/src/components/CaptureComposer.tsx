@@ -128,7 +128,7 @@ export const CaptureComposer = forwardRef<
       const at = taRef.current?.selectionStart ?? caret;
       const tok = at === null ? null : activeWikiToken(body, at);
       if (!tok || at === null) return;
-      const next = body.slice(0, tok.start) + `[[${inner}` + body.slice(at);
+      const next = `${body.slice(0, tok.start)}[[${inner}${body.slice(at)}`;
       pendingSelection.current = [tok.start + 2 + inner.length, tok.start + 2 + inner.length];
       setDismissed(null);
       setBody(next);

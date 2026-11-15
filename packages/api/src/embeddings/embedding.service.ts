@@ -1,6 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import OpenAI from "openai";
-import { ConfigService } from "../config/config.service";
+import type { ConfigService } from "../config/config.service";
 
 /** Inputs per /v1/embeddings call. */
 const BATCH_SIZE = 64;

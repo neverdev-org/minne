@@ -378,8 +378,7 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
       const outline = formatOutline(dto.blocks);
       const summary = proseSummary(dto.blocks);
       const body = `Outline:\n${outline.join("\n") || "(no headings or components)"}\n\nSummary:\n${summary || "(no prose)"}`;
-      const hint =
-        "Use mode=full (paginated) or block_ids=[…] to read block markdown; patch with version=" + dto.version + ".";
+      const hint = `Use mode=full (paginated) or block_ids=[…] to read block markdown; patch with version=${dto.version}.`;
       const payload = {
         ...meta,
         mode: "outline",

@@ -3,8 +3,8 @@ import { ApiCookieAuth, ApiTags } from "@nestjs/swagger";
 import { SessionAuthOnly } from "../common/decorators/session-auth-only.decorator";
 import { CurrentUser } from "../auth/current-user.decorator";
 import type { AuthUser } from "../auth/auth-user";
-import { ApiTokensService } from "./api-tokens.service";
-import { CreateApiTokenDto } from "./dto/api-token.dto";
+import type { ApiTokensService } from "./api-tokens.service";
+import type { CreateApiTokenDto } from "./dto/api-token.dto";
 
 /**
  * Personal API tokens. Cookie-session only (@SessionAuthOnly): a token must never

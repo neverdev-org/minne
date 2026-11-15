@@ -1,11 +1,11 @@
-import { ExecutionContext, Injectable, UnauthorizedException } from "@nestjs/common";
-import { Reflector } from "@nestjs/core";
+import { type ExecutionContext, Injectable, UnauthorizedException } from "@nestjs/common";
+import type { Reflector } from "@nestjs/core";
 import { AuthGuard } from "@nestjs/passport";
 import { IS_PUBLIC_KEY } from "../common/decorators/public.decorator";
 import { SESSION_AUTH_ONLY_KEY } from "../common/decorators/session-auth-only.decorator";
 import { NO_AUTO_LOGIN_KEY } from "../common/decorators/no-auto-login.decorator";
-import { ApiTokensService, TOKEN_PREFIX } from "../api-tokens/api-tokens.service";
-import { AuthService } from "./auth.service";
+import { type ApiTokensService, TOKEN_PREFIX } from "../api-tokens/api-tokens.service";
+import type { AuthService } from "./auth.service";
 
 /**
  * Global guard. Order: @Public() → Bearer mn_… API token (unless the route is

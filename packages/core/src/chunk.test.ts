@@ -140,7 +140,7 @@ test("guide texts are present and bounded", () => {
     "chart",
     "columns",
   ]) {
-    assert.ok(COMPONENT_GUIDE.includes("### " + name), name);
+    assert.ok(COMPONENT_GUIDE.includes(`### ${name}`), name);
     assert.ok(COMPONENT_GUIDE_SUMMARY.includes(name), name);
   }
   assert.ok(COMPONENT_GUIDE.includes("find_replace"));

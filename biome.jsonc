@@ -38,6 +38,11 @@
     "enabled": true,
     "rules": {
       "preset": "recommended",
+      "style": {
+        // `x!` is used deliberately after a guard the type system cannot see (query data after
+        // isLoading, a regex group that just matched); a warning on each would only teach people to ignore warnings.
+        "noNonNullAssertion": "off"
+      },
       "suspicious": {
         // Rendered lists come from parsed note content (table cells, checklist items, chart series)
         // that has no stable ids and is replaced wholesale on every change; index keys are correct there.
