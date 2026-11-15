@@ -1,5 +1,5 @@
 import YAML from "yaml";
-import { toString } from "mdast-util-to-string";
+import { toString as mdToString } from "mdast-util-to-string";
 import type { RootContent, ListItem, Table, Nodes } from "mdast";
 import { parseMdast, scan, type ScanItem, type ScanComponent } from "./scan.js";
 import { isComponentName, isTextComponent, validateComponent, COMPONENT_NAMES } from "./schemas.js";
@@ -61,7 +61,7 @@ export function listItemsOf(body: string): { item: ListItem; text: string; check
   visit(root, (n) => {
     if (n.type === "listItem") {
       const para = n.children.find((c) => c.type === "paragraph");
-      const text = (para ? toString(para) : toString(n)).trim();
+      const text = (para ? mdToString(para) : mdToString(n)).trim();
       out.push({ item: n, text, checked: n.checked ?? null });
     }
   });

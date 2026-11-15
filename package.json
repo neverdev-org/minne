@@ -18,12 +18,17 @@
     "start:dev:frontend": "npm run dev -w @minne/web",
     "db:migrate": "npm run db:migrate -w @minne/api",
     "db:migrate:undo": "npm run db:migrate:undo -w @minne/api",
-    "test": "npm run test -w @minne/core && npm run test -w @minne/api",
-    "typecheck": "npm run typecheck -w @minne/core && npm run typecheck -w @minne/api && npm run typecheck -w @minne/web"
+    "test": "npm run test -w @minne/core && npm run test -w @minne/api && npm run test -w @minne/web",
+    "typecheck": "npm run typecheck -w @minne/core && npm run typecheck -w @minne/api && npm run typecheck -w @minne/web",
+    "lint": "biome check .",
+    "format": "biome format --write ."
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
     "esbuild@0.21.5": true,
     "@nestjs/core@10.4.22": true
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.8"
   }
 }

@@ -58,20 +58,20 @@ function Dot({ status }: { status?: TimelineItem["status"] }) {
   const base = "absolute -left-[31px] top-[0.3rem] flex size-[14px] items-center justify-center rounded-full border-2";
   if (status === "done") {
     return (
-      <span className={cn(base, "border-primary bg-primary text-primary-foreground")} aria-label="done">
+      <span className={cn(base, "border-primary bg-primary text-primary-foreground")} role="img" aria-label="done">
         <Check className="size-2.5" strokeWidth={4} />
       </span>
     );
   }
   if (status === "current") {
     return (
-      <span className={cn(base, "border-tone-info bg-card")} aria-label="current">
+      <span className={cn(base, "border-tone-info bg-card")} role="img" aria-label="current">
         <span className="size-1.5 rounded-full bg-tone-info" />
       </span>
     );
   }
   if (status === "upcoming") {
-    return <span className={cn(base, "border-border bg-card")} aria-label="upcoming" />;
+    return <span className={cn(base, "border-border bg-card")} role="img" aria-label="upcoming" />;
   }
   return <span className={cn(base, "border-muted-foreground/50 bg-card")} />;
 }

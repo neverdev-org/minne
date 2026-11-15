@@ -1,3 +1,4 @@
+// biome-ignore-all lint/suspicious/noAssignInExpressions: the mock router matches routes with `if ((m = path.match(...)))` on purpose.
 /**
  * Tiny in-memory mock for `VITE_MOCK=1 npm run dev -w @minne/web`.
  * Enough to render every block type and walk the routes without the API.

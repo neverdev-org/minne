@@ -82,6 +82,7 @@ function NoteView({ note }: { note: Note }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   // Scroll to #block-id once the content is there, and highlight it briefly.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-run when the note (and so its blocks) changes
   useEffect(() => {
     const hash = location.hash.replace(/^#/, "");
     if (!hash) return;
@@ -127,7 +128,8 @@ function NoteView({ note }: { note: Note }) {
     );
   };
 
-  const actions = useMemo(() => ({ onToggleCheck, pending }), [pending]); // eslint-disable-line react-hooks/exhaustive-deps
+  // biome-ignore lint/correctness/useExhaustiveDependencies: onToggleCheck is recreated each render; it reads current state through the query cache
+  const actions = useMemo(() => ({ onToggleCheck, pending }), [pending]);
 
   const outline = note.outline ?? [];
   const showRail = hasRail(outline);

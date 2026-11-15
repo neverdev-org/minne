@@ -73,7 +73,7 @@ describe("GithubProvider", () => {
       redirect_uri: "https://m.example/api/auth/github/callback",
     });
     const userCall = calls.find((c) => c.url.endsWith("/user"))!;
-    assert.equal((userCall.init?.headers as Record<string, string>).Authorization, "Bearer gho_x");
+    assert.equal((userCall.init?.headers as Record<string, string> | undefined)?.Authorization, "Bearer gho_x");
   });
 
   it("turns provider-side failures into ProviderError", async () => {

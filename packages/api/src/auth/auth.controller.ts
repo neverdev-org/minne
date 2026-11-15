@@ -31,7 +31,7 @@ import {
   resolveReturnTo,
   safeEqual,
 } from "./oauth-state";
-import { ProviderError, SignInProvider } from "./providers/external-identity";
+import { type ExternalIdentity, ProviderError, SignInProvider, type StartResult } from "./providers/external-identity";
 import { GithubProvider } from "./providers/github.provider";
 import { OidcProvider } from "./providers/oidc.provider";
 
@@ -113,7 +113,7 @@ export class AuthController {
       state.linkUserId = session.id;
     }
 
-    let started;
+    let started: StartResult;
     try {
       started = await provider.start(state.state, this.redirectUri(provider.id));
     } catch (err) {
@@ -146,7 +146,7 @@ export class AuthController {
     }
 
     const callbackUrl = new URL(req.originalUrl, this.configService.apiOrigin);
-    let identity;
+    let identity: ExternalIdentity;
     try {
       identity = await provider.callback(callbackUrl, this.redirectUri(provider.id), {
         state: state.state,

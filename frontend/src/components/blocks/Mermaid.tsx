@@ -61,6 +61,7 @@ export function MermaidBlock({ source }: { source: string }) {
   return (
     <figure className="mermaid-host overflow-x-auto rounded-xl border bg-card px-4 py-4">
       {svg ? (
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: Mermaid renders with securityLevel "strict", which sanitises the SVG.
         <div className="flex justify-center [&>svg]:max-w-full" dangerouslySetInnerHTML={{ __html: svg }} />
       ) : (
         <div className="h-24 animate-pulse rounded-md bg-muted/60" aria-busy={loading} />

@@ -109,7 +109,8 @@ export function MoveNoteDialog({
           </div>
           <div className="grid gap-1.5">
             <Label id="move-parent-label">Parent page</Label>
-            <div aria-labelledby="move-parent-label" className="min-w-0">
+            {/* biome-ignore lint/a11y/useSemanticElements: a fieldset would bring its own box styles; the group only names the picker */}
+            <div role="group" aria-labelledby="move-parent-label" className="min-w-0">
               <TreePicker
                 tree={targetTree.data}
                 loading={targetTree.isLoading}

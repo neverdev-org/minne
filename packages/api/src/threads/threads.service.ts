@@ -222,13 +222,14 @@ export class ThreadsService {
     const byThread = new Map<string, Map<string, ThreadNoteRef>>();
     for (const row of rows) {
       let notes = byThread.get(row.thread_id);
-      if (!notes) byThread.set(row.thread_id, (notes = new Map()));
+      if (!notes) {
+        notes = new Map();
+        byThread.set(row.thread_id, notes);
+      }
       let ref = notes.get(row.note_id);
       if (!ref) {
-        notes.set(
-          row.note_id,
-          (ref = { id: row.note_id, title: row.title, updatedAt: new Date(row.updated_at).toISOString(), actions: [] }),
-        );
+        ref = { id: row.note_id, title: row.title, updatedAt: new Date(row.updated_at).toISOString(), actions: [] };
+        notes.set(row.note_id, ref);
       }
       ref.actions.push({ action: row.action, at: new Date(row.at).toISOString() });
     }

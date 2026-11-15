@@ -1287,7 +1287,7 @@ export function buildTree(
   }
   const sort = (list: NoteTreeNode[]) => {
     list.sort((a, b) => a.position - b.position || a.title.localeCompare(b.title));
-    list.forEach((n) => sort(n.children));
+    for (const n of list) sort(n.children);
   };
   sort(roots);
   return roots;

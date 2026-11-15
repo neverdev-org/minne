@@ -1,4 +1,4 @@
-import { toString } from "mdast-util-to-string";
+import { toString as mdToString } from "mdast-util-to-string";
 import type { Nodes } from "mdast";
 import { parseMdast } from "./scan.js";
 import type { Block, Chunk, ParsedNote } from "./types.js";
@@ -25,14 +25,14 @@ export function markdownToText(markdown: string): string {
         for (const c of node.children) {
           if (c.type === "list") walk(c, prefix + "  ");
           else {
-            lines.push(`${prefix}${first ? "- " + box : "  "}${toString(c).trim()}`);
+            lines.push(`${prefix}${first ? "- " + box : "  "}${mdToString(c).trim()}`);
             first = false;
           }
         }
         return;
       }
       case "table":
-        for (const row of node.children) lines.push(prefix + row.children.map((c) => toString(c).trim()).join(" | "));
+        for (const row of node.children) lines.push(prefix + row.children.map((c) => mdToString(c).trim()).join(" | "));
         return;
       case "code":
         lines.push(...node.value.split("\n").map((l) => prefix + l));
@@ -44,7 +44,7 @@ export function markdownToText(markdown: string): string {
       case "html":
         return; // never rendered; keep it out of search text
       default: {
-        const text = toString(node)
+        const text = mdToString(node)
           .replace(/\s*\{#[^}\s]*\}\s*$/, "")
           .trim();
         if (text) lines.push(prefix + text);

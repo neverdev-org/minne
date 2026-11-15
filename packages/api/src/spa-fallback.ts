@@ -12,9 +12,15 @@ import { join } from "path";
  */
 export function createSpaFallback(frontendPath: string) {
   return (req: Request, res: Response, next: NextFunction): void => {
-    if (req.method !== "GET" && req.method !== "HEAD") return next();
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      next();
+      return;
+    }
     const path = typeof req.path === "string" ? req.path : "/";
-    if (path.startsWith("/api") || path.startsWith("/.well-known/")) return next();
+    if (path.startsWith("/api") || path.startsWith("/.well-known/")) {
+      next();
+      return;
+    }
     res.sendFile(join(frontendPath, "index.html"));
   };
 }

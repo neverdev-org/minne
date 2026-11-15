@@ -28,6 +28,7 @@ export function Layout() {
   const navigationType = useNavigationType();
   const navigate = useNavigate();
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: scroll to the top on every route change
   useEffect(() => {
     if (navigationType !== "POP" && !window.location.hash) window.scrollTo(0, 0);
   }, [pathname, navigationType]);

@@ -117,6 +117,7 @@ export const CaptureComposer = forwardRef<
   );
   const wikiOpen =
     open && !!token && token.query === deferredQuery && dismissed !== token.query && suggestions.items.length > 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset the highlighted suggestion when the query changes
   useEffect(() => setActive(0), [token?.query]);
   useEffect(() => {
     if (!token) setDismissed(null);
@@ -134,6 +135,7 @@ export const CaptureComposer = forwardRef<
     },
     [body, caret],
   );
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs after each committed text change
   useLayoutEffect(() => {
     const sel = pendingSelection.current;
     const el = taRef.current;
@@ -144,6 +146,7 @@ export const CaptureComposer = forwardRef<
   }, [body]);
 
   // Grow with the text, from six rows up.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-measure whenever the text changes
   useLayoutEffect(() => {
     const el = taRef.current;
     if (!el || !open) return;
@@ -219,6 +222,7 @@ export const CaptureComposer = forwardRef<
   // One input in both states: it is the focused element when the box opens, so focus (and the
   // phone keyboard, which only appears for a focus inside a tap) is never lost to a remount.
   return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: Escape bubbling up from the inputs inside collapses the box.
     <div
       ref={boxRef}
       onKeyDown={collapseOnEscape}

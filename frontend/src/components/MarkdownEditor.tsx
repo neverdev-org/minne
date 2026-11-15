@@ -60,6 +60,7 @@ export function MarkdownEditor({
     token.query === deferredQuery &&
     dismissed !== token.query &&
     suggestions.items.length > 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reset the highlighted suggestion when the query changes
   useEffect(() => setActive(0), [token?.query]);
   useEffect(() => {
     if (!token) setDismissed(null);
@@ -90,6 +91,7 @@ export function MarkdownEditor({
   useEffect(() => onParsed?.(parsed), [parsed, onParsed]);
 
   // Grow with content.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: re-measure whenever the text changes
   useEffect(() => {
     const el = ref.current;
     if (!el || tab !== "write") return;
@@ -98,6 +100,7 @@ export function MarkdownEditor({
   }, [value, tab]);
 
   // Apply the selection an insert asked for once React has committed the new text.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs after each committed text change
   useLayoutEffect(() => {
     const sel = pendingSelection.current;
     const el = ref.current;

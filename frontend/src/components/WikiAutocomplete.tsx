@@ -83,11 +83,15 @@ export function WikiSuggestionList({
 }) {
   return (
     <ul
+      // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: ARIA allows ul/li as listbox/option; focus stays in the editor.
       role="listbox"
       aria-label="Note titles"
       className="absolute left-2 top-full z-20 mt-1 max-h-60 w-72 overflow-auto rounded-lg border bg-popover p-1 text-popover-foreground shadow-md"
     >
       {items.map((item, i) => (
+        // The option is picked through the button inside it or the editor's arrow keys, so it needs no tab stop.
+        // biome-ignore lint/a11y/useFocusableInteractive: see above
+        // biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: ARIA allows li as option
         <li key={item.inner} role="option" aria-selected={i === active}>
           <button
             type="button"

@@ -60,13 +60,14 @@ export default function SearchPage() {
   const spaces = useSpaces();
 
   useEffect(() => setInput(q), [q]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: debounce on typing only; q and space are read at fire time
   useEffect(() => {
     const t = setTimeout(() => {
       if (input.trim() !== q)
         setParams(input.trim() ? { q: input.trim(), ...(space ? { space } : {}) } : {}, { replace: true });
     }, 250);
     return () => clearTimeout(t);
-  }, [input]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [input]);
 
   const results = useSearch(q, space || undefined);
   const groups = groupHits(results.data ?? []);
