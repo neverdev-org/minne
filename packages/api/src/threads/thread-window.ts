@@ -4,7 +4,11 @@
 export const THREAD_REUSE_WINDOW_MS = 30 * 60 * 1000;
 
 /** Decide whether the most recent thread (by last write) is still "this conversation". */
-export function withinReuseWindow(lastWriteAt: Date, now: Date = new Date(), windowMs = THREAD_REUSE_WINDOW_MS): boolean {
+export function withinReuseWindow(
+  lastWriteAt: Date,
+  now: Date = new Date(),
+  windowMs = THREAD_REUSE_WINDOW_MS,
+): boolean {
   const age = now.getTime() - lastWriteAt.getTime();
   return age >= 0 && age <= windowMs;
 }
@@ -19,7 +23,7 @@ export function withinReuseWindow(lastWriteAt: Date, now: Date = new Date(), win
 export function canJoinImplicitly(
   thread: { lastWriteAt: Date; claimedAt: Date | null },
   now: Date = new Date(),
-  windowMs = THREAD_REUSE_WINDOW_MS
+  windowMs = THREAD_REUSE_WINDOW_MS,
 ): boolean {
   return thread.claimedAt === null && withinReuseWindow(thread.lastWriteAt, now, windowMs);
 }

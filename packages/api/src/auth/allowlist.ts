@@ -39,7 +39,7 @@ export function adminEntries(entries: AllowEntry[]): AllowEntry[] {
 
 export function isAllowed(
   entries: AllowEntry[],
-  identity: { provider: string; candidates: Array<string | null | undefined> }
+  identity: { provider: string; candidates: Array<string | null | undefined> },
 ): boolean {
   const provider = identity.provider.toLowerCase();
   const candidates = identity.candidates

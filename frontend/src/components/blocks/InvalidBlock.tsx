@@ -9,9 +9,7 @@ export function InvalidBlock({ block }: { block: ComponentBlock }) {
       </pre>
       <figcaption className="flex items-center gap-1.5 border-t border-dashed px-4 py-1.5 text-xs text-muted-foreground">
         <AlertCircle className="size-3.5 shrink-0 text-tone-warning" aria-hidden />
-        <span>
-          invalid component: {block.error ?? `unknown "${block.name}"`}
-        </span>
+        <span>invalid component: {block.error ?? `unknown "${block.name}"`}</span>
       </figcaption>
     </figure>
   );

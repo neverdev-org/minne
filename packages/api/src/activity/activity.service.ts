@@ -20,7 +20,7 @@ export interface ActivityPage {
 export class ActivityService {
   constructor(
     @InjectConnection() private readonly sequelize: Sequelize,
-    private readonly spacesService: SpacesService
+    private readonly spacesService: SpacesService,
   ) {}
 
   /**
@@ -33,7 +33,7 @@ export class ActivityService {
    */
   async list(
     user: AuthUser,
-    opts: { spaceId?: string | null; limit?: number; before?: string | null } = {}
+    opts: { spaceId?: string | null; limit?: number; before?: string | null } = {},
   ): Promise<ActivityPage> {
     const limit = Math.min(Math.max(opts.limit ?? DEFAULT_LIMIT, 1), 200);
     const spaceIds = opts.spaceId ? [opts.spaceId] : await this.spacesService.accessibleSpaceIds(user.id);
@@ -78,7 +78,7 @@ export class ActivityService {
       {
         type: QueryTypes.SELECT,
         replacements: { spaceIds, before, rawLimit },
-      }
+      },
     )) as (Omit<ActivityRow, "at" | "kind"> & { at: Date; kind: ActivityKind })[];
 
     const raw: ActivityRow[] = rows.map((r) => ({

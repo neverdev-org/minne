@@ -19,7 +19,12 @@ export function Stats({ props }: { props: Record<string, unknown> }) {
         return {
           label: String(o.label ?? ""),
           value: typeof o.value === "number" ? o.value : String(o.value ?? "—"),
-          delta: o.delta !== undefined && o.delta !== null ? (typeof o.delta === "number" ? o.delta : String(o.delta)) : undefined,
+          delta:
+            o.delta !== undefined && o.delta !== null
+              ? typeof o.delta === "number"
+                ? o.delta
+                : String(o.delta)
+              : undefined,
           tone: o.tone,
         };
       })
@@ -30,7 +35,13 @@ export function Stats({ props }: { props: Record<string, unknown> }) {
   }
 
   return (
-    <div className={cn("grid gap-3", items.length === 1 ? "grid-cols-1" : items.length === 2 ? "grid-cols-2" : "grid-cols-2 md:grid-cols-4", items.length === 3 && "md:grid-cols-3")}>
+    <div
+      className={cn(
+        "grid gap-3",
+        items.length === 1 ? "grid-cols-1" : items.length === 2 ? "grid-cols-2" : "grid-cols-2 md:grid-cols-4",
+        items.length === 3 && "md:grid-cols-3",
+      )}
+    >
       {items.map((s, i) => {
         const sign = deltaSign(s.delta, s.tone);
         const Icon = sign > 0 ? ArrowUpRight : sign < 0 ? ArrowDownRight : Minus;

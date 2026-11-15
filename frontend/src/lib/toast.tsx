@@ -59,9 +59,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
           >
             <div className="min-w-0 flex-1">
               <div className="font-medium">{t.title}</div>
-              {t.description && (
-                <div className="mt-0.5 text-muted-foreground">{t.description}</div>
-              )}
+              {t.description && <div className="mt-0.5 text-muted-foreground">{t.description}</div>}
               {t.action && (
                 <button
                   type="button"

@@ -23,7 +23,7 @@ export class EmbeddingQueue implements OnApplicationBootstrap, OnApplicationShut
 
   constructor(
     private readonly embeddings: EmbeddingService,
-    private readonly repo: ChunkEmbeddingsRepository
+    private readonly repo: ChunkEmbeddingsRepository,
   ) {}
 
   enqueue(noteId: string): void {
@@ -42,7 +42,9 @@ export class EmbeddingQueue implements OnApplicationBootstrap, OnApplicationShut
       // EMBED_DIMENSIONS is a hint; the real size is learned from the first vector the
       // model returns (see process()). Both paths retype the column when it differs.
       if (await this.repo.ensureDimensions(this.embeddings.dimensions)) {
-        this.logger.warn(`chunk_embeddings.embedding retyped to vector(${this.embeddings.dimensions}) for ${this.embeddings.model}`);
+        this.logger.warn(
+          `chunk_embeddings.embedding retyped to vector(${this.embeddings.dimensions}) for ${this.embeddings.model}`,
+        );
       }
       const notes = await this.repo.notesMissing(this.embeddings.model);
       if (notes.length) {
@@ -92,13 +94,13 @@ export class EmbeddingQueue implements OnApplicationBootstrap, OnApplicationShut
       if (await this.repo.ensureDimensions(actual)) {
         this.logger.warn(
           `${this.embeddings.model} returns ${actual}-dim vectors (EMBED_DIMENSIONS=${this.embeddings.configuredDimensions}); ` +
-            `column retyped to vector(${actual}). Set EMBED_DIMENSIONS=${actual} to silence this.`
+            `column retyped to vector(${actual}). Set EMBED_DIMENSIONS=${actual} to silence this.`,
         );
       }
     }
     await this.repo.upsertMany(
       this.embeddings.model,
-      missing.map((m, i) => ({ chunkId: m.id, embedding: vectors[i] ?? [] }))
+      missing.map((m, i) => ({ chunkId: m.id, embedding: vectors[i] ?? [] })),
     );
     this.logger.debug(`Embedded ${missing.length} chunk(s) for note ${noteId}`);
   }

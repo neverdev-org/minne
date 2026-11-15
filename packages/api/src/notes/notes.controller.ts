@@ -16,7 +16,7 @@ export class NotesController {
     @CurrentUser() user: AuthUser,
     @Query("q") q?: string,
     @Query("limit") limit?: string,
-    @Query("cursor") cursor?: string
+    @Query("cursor") cursor?: string,
   ) {
     return this.notesService.list(spaceId, user, { q, limit: limit ? Number(limit) : undefined, cursor });
   }

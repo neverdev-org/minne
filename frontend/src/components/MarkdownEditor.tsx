@@ -8,7 +8,12 @@ import { WikiSuggestionList, activeWikiToken, useWikiSuggestions } from "@/compo
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 /**
  * The Markdown editor used by the new-note and edit pages: Write / Preview tabs
@@ -48,7 +53,13 @@ export function MarkdownEditor({
   const token = useMemo(() => (caret === null ? null : activeWikiToken(value, caret)), [value, caret]);
   const deferredQuery = useDeferredValue(token?.query ?? "");
   const suggestions = useWikiSuggestions(wikiSpaceId, token && deferredQuery === token.query ? deferredQuery : "");
-  const open = !!wikiSpaceId && tab === "write" && !!token && token.query === deferredQuery && dismissed !== token.query && suggestions.items.length > 0;
+  const open =
+    !!wikiSpaceId &&
+    tab === "write" &&
+    !!token &&
+    token.query === deferredQuery &&
+    dismissed !== token.query &&
+    suggestions.items.length > 0;
   useEffect(() => setActive(0), [token?.query]);
   useEffect(() => {
     if (!token) setDismissed(null);
@@ -201,7 +212,8 @@ export function MarkdownEditor({
           </ul>
         ) : (
           <p className="mt-2 text-xs text-muted-foreground">
-            Components are fenced blocks, for example <code className="font-mono">```callout tone=tip</code> … <code className="font-mono">```</code>. Use Insert for a filled-in example. The server assigns block ids.
+            Components are fenced blocks, for example <code className="font-mono">```callout tone=tip</code> …{" "}
+            <code className="font-mono">```</code>. Use Insert for a filled-in example. The server assigns block ids.
           </p>
         )}
       </TabsContent>
@@ -216,7 +228,8 @@ export function MarkdownEditor({
         </div>
         {errors.length > 0 && (
           <p className="mt-2 text-xs text-destructive">
-            {errors.length} {errors.length === 1 ? "block has" : "blocks have"} errors and will render as raw code. Details on the Write tab.
+            {errors.length} {errors.length === 1 ? "block has" : "blocks have"} errors and will render as raw code.
+            Details on the Write tab.
           </p>
         )}
       </TabsContent>

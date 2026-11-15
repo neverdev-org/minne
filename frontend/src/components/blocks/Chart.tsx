@@ -32,7 +32,9 @@ export function Chart({ props }: { props: Record<string, unknown> }) {
   const title = typeof props.title === "string" ? props.title : undefined;
 
   if (series.length === 0 || x.length === 0) {
-    return <div className="rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">Chart has no data</div>;
+    return (
+      <div className="rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">Chart has no data</div>
+    );
   }
 
   const rows: Row[] = x.map((label, i) => {
@@ -56,7 +58,10 @@ export function Chart({ props }: { props: Record<string, unknown> }) {
     itemStyle: { color: tokens.popoverForeground },
     cursor: { fill: tokens.muted, opacity: 0.5 },
   };
-  const legend = series.length > 1 ? <Legend wrapperStyle={{ fontSize: 12, color: tokens.mutedForeground }} iconType="circle" iconSize={8} /> : null;
+  const legend =
+    series.length > 1 ? (
+      <Legend wrapperStyle={{ fontSize: 12, color: tokens.mutedForeground }} iconType="circle" iconSize={8} />
+    ) : null;
 
   let chart: React.ReactElement;
   if (type === "pie") {
@@ -64,7 +69,16 @@ export function Chart({ props }: { props: Record<string, unknown> }) {
     const data = x.map((label, i) => ({ name: label, value: s.data[i] ?? 0 }));
     chart = (
       <PieChart>
-        <Pie data={data} dataKey="value" nameKey="name" innerRadius="52%" outerRadius="82%" paddingAngle={2} stroke={tokens.popover} strokeWidth={2}>
+        <Pie
+          data={data}
+          dataKey="value"
+          nameKey="name"
+          innerRadius="52%"
+          outerRadius="82%"
+          paddingAngle={2}
+          stroke={tokens.popover}
+          strokeWidth={2}
+        >
           {data.map((_, i) => (
             <Cell key={i} fill={colors[i % colors.length]} />
           ))}
@@ -82,7 +96,15 @@ export function Chart({ props }: { props: Record<string, unknown> }) {
         <Tooltip {...tooltipStyle} cursor={{ stroke: tokens.border }} />
         {legend}
         {series.map((s, i) => (
-          <Line key={s.name} type="monotone" dataKey={s.name} stroke={colors[i % colors.length]} strokeWidth={2} dot={{ r: 3, strokeWidth: 0, fill: colors[i % colors.length] }} activeDot={{ r: 5 }} />
+          <Line
+            key={s.name}
+            type="monotone"
+            dataKey={s.name}
+            stroke={colors[i % colors.length]}
+            strokeWidth={2}
+            dot={{ r: 3, strokeWidth: 0, fill: colors[i % colors.length] }}
+            activeDot={{ r: 5 }}
+          />
         ))}
       </LineChart>
     );
@@ -95,7 +117,15 @@ export function Chart({ props }: { props: Record<string, unknown> }) {
         <Tooltip {...tooltipStyle} cursor={{ stroke: tokens.border }} />
         {legend}
         {series.map((s, i) => (
-          <Area key={s.name} type="monotone" dataKey={s.name} stroke={colors[i % colors.length]} fill={colors[i % colors.length]} fillOpacity={0.18} strokeWidth={2} />
+          <Area
+            key={s.name}
+            type="monotone"
+            dataKey={s.name}
+            stroke={colors[i % colors.length]}
+            fill={colors[i % colors.length]}
+            fillOpacity={0.18}
+            strokeWidth={2}
+          />
         ))}
       </AreaChart>
     );

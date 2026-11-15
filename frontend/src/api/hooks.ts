@@ -1,10 +1,5 @@
 import { useCallback } from "react";
-import {
-  useMutation,
-  useQuery,
-  useQueryClient,
-  type UseQueryOptions,
-} from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type UseQueryOptions } from "@tanstack/react-query";
 import type { PatchOp } from "@/lib/blocks";
 import { api, isApiError } from "./client";
 import type { ActivityEvent, ActivityPage, Note, NoteSummary, Space, Thread, User } from "./types";
@@ -162,8 +157,7 @@ export function useNote(id: string | undefined, opts?: Partial<UseQueryOptions<N
 export function usePatchNote(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ version, ops }: { version: number; ops: PatchOp[] }) =>
-      api.notes.patch(id, version, ops),
+    mutationFn: ({ version, ops }: { version: number; ops: PatchOp[] }) => api.notes.patch(id, version, ops),
     onSuccess: (note) => {
       qc.setQueryData(keys.note(id), note);
       invalidateNoteLists(qc, note.spaceId);
@@ -174,8 +168,7 @@ export function usePatchNote(id: string) {
 export function usePutNote(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { version: number; markdown: string; title?: string }) =>
-      api.notes.put(id, body),
+    mutationFn: (body: { version: number; markdown: string; title?: string }) => api.notes.put(id, body),
     onSuccess: (note) => {
       qc.setQueryData(keys.note(id), note);
       invalidateNoteLists(qc, note.spaceId);
@@ -186,8 +179,7 @@ export function usePutNote(id: string) {
 export function useDeleteNote() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id }: { id: string; spaceId?: string; parentId?: string | null }) =>
-      api.notes.remove(id),
+    mutationFn: ({ id }: { id: string; spaceId?: string; parentId?: string | null }) => api.notes.remove(id),
     onSuccess: (_d, vars) => {
       qc.removeQueries({ queryKey: keys.note(vars.id) });
       invalidateNoteLists(qc, vars.spaceId);
@@ -232,8 +224,7 @@ export function useNoteShares(id: string | undefined, enabled = true) {
 export function useCreateShare(noteId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (body: { oneTime?: boolean; expiresInHours?: number }) =>
-      api.notes.createShare(noteId, body),
+    mutationFn: (body: { oneTime?: boolean; expiresInHours?: number }) => api.notes.createShare(noteId, body),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.noteShares(noteId) }),
   });
 }
@@ -279,7 +270,8 @@ export function useThreads(space?: string) {
 export function useMoveThreadNote(threadId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { noteId: string; toThreadId: string | null }) => api.threads.moveNote(threadId, v.noteId, v.toThreadId),
+    mutationFn: (v: { noteId: string; toThreadId: string | null }) =>
+      api.threads.moveNote(threadId, v.noteId, v.toThreadId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["threads"] });
       qc.invalidateQueries({ queryKey: ["thread"] });

@@ -150,7 +150,11 @@ export default function RecentPage() {
                 <SectionTitle>{dayLabel(day)}</SectionTitle>
                 <div className="flex flex-col">
                   {list.map((e) => (
-                    <ActivityLine key={e.id} event={e} isMe={e.actor.kind === "web" && e.actor.userId === me.data?.id} />
+                    <ActivityLine
+                      key={e.id}
+                      event={e}
+                      isMe={e.actor.kind === "web" && e.actor.userId === me.data?.id}
+                    />
                   ))}
                 </div>
               </section>

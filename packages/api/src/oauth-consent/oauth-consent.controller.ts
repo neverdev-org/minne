@@ -37,7 +37,7 @@ export class OAuthConsentController {
   constructor(
     @InjectModel(OAuthAuthorizationRequest) private readonly requestsModel: typeof OAuthAuthorizationRequest,
     @InjectModel(OAuthClient) private readonly clientsModel: typeof OAuthClient,
-    @InjectModel(OAuthAuthorizationCode) private readonly codesModel: typeof OAuthAuthorizationCode
+    @InjectModel(OAuthAuthorizationCode) private readonly codesModel: typeof OAuthAuthorizationCode,
   ) {}
 
   @Get(":id")
@@ -73,7 +73,7 @@ export class OAuthConsentController {
   async submitDecision(
     @Param("id", ParseUUIDPipe) id: string,
     @Body() decision: OAuthDecisionRequestDto,
-    @CurrentUser() user: AuthUser
+    @CurrentUser() user: AuthUser,
   ): Promise<OAuthDecisionDto> {
     // Expiry is filtered here too: this endpoint can be posted to directly.
     const request = await this.requestsModel.findOne({

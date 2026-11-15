@@ -5,9 +5,7 @@ import * as Joi from "joi";
  * resolves those before validation, so the schema only sees the plain names.
  */
 export const configValidationSchema = Joi.object({
-  NODE_ENV: Joi.string()
-    .valid("development", "production", "test")
-    .default("development"),
+  NODE_ENV: Joi.string().valid("development", "production", "test").default("development"),
   PORT: Joi.number().integer().default(4301),
 
   DATABASE_URL: Joi.string().required(),

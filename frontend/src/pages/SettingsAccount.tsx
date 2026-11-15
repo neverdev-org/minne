@@ -9,7 +9,14 @@ import { useToast } from "@/lib/toast";
 import { PageHeader, ErrorState } from "@/components/States";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { SettingsNav } from "./SettingsConnect";
 import { describeAuthError } from "./SignIn";
@@ -34,8 +41,17 @@ export default function AccountPage() {
     const linked = params.get("linked");
     const error = params.get("error");
     if (!linked && !error) return;
-    if (linked) toast({ title: "Account connected", description: `You can now sign in with ${providers.data?.providers.find((p) => p.id === linked)?.name ?? linked}.` });
-    if (error) toast({ title: "Could not connect", description: LINK_ERRORS[error] ?? describeAuthError(error) ?? error, tone: "error" });
+    if (linked)
+      toast({
+        title: "Account connected",
+        description: `You can now sign in with ${providers.data?.providers.find((p) => p.id === linked)?.name ?? linked}.`,
+      });
+    if (error)
+      toast({
+        title: "Could not connect",
+        description: LINK_ERRORS[error] ?? describeAuthError(error) ?? error,
+        tone: "error",
+      });
     setParams({}, { replace: true });
   }, [params, providers.data, setParams, toast]);
 
@@ -53,7 +69,9 @@ export default function AccountPage() {
           {user.avatarUrl ? (
             <img src={user.avatarUrl} alt="" className="size-12 rounded-full" />
           ) : (
-            <span className="inline-flex size-12 items-center justify-center rounded-full bg-muted text-lg font-semibold">{(user.displayName ?? user.username).slice(0, 1).toUpperCase()}</span>
+            <span className="inline-flex size-12 items-center justify-center rounded-full bg-muted text-lg font-semibold">
+              {(user.displayName ?? user.username).slice(0, 1).toUpperCase()}
+            </span>
           )}
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -66,7 +84,9 @@ export default function AccountPage() {
       )}
 
       <h2 className="mb-2 text-sm font-semibold">Sign-in methods</h2>
-      <p className="mb-4 text-sm text-muted-foreground">Connect more than one so the same account opens whichever way you sign in.</p>
+      <p className="mb-4 text-sm text-muted-foreground">
+        Connect more than one so the same account opens whichever way you sign in.
+      </p>
 
       {identities.isLoading && <PageSkeleton />}
       {identities.isError && <ErrorState error={identities.error} retry={() => identities.refetch()} />}
@@ -74,12 +94,18 @@ export default function AccountPage() {
         <ul className="divide-y rounded-xl border bg-card">
           {identities.data.length === 0 && (
             <li className="px-4 py-3 text-sm text-muted-foreground">
-              {user?.authProviders.includes("dev") ? "Signed in as the fixed dev user; no external login is connected." : "No external login is connected."}
+              {user?.authProviders.includes("dev")
+                ? "Signed in as the fixed dev user; no external login is connected."
+                : "No external login is connected."}
             </li>
           )}
           {identities.data.map((i) => (
             <li key={i.id} className="flex items-center gap-3 px-4 py-3">
-              {i.provider === "github" ? <Github className="size-4 shrink-0 text-muted-foreground" /> : <KeyRound className="size-4 shrink-0 text-muted-foreground" />}
+              {i.provider === "github" ? (
+                <Github className="size-4 shrink-0 text-muted-foreground" />
+              ) : (
+                <KeyRound className="size-4 shrink-0 text-muted-foreground" />
+              )}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{i.providerName}</span>
@@ -89,7 +115,13 @@ export default function AccountPage() {
                   {i.email ? `${i.email} · ` : ""}connected {timeAgo(i.createdAt)}
                 </div>
               </div>
-              <Button variant="ghost" size="icon-sm" aria-label={`Disconnect ${i.providerName}`} title="Disconnect" onClick={() => setToUnlink(i)}>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Disconnect ${i.providerName}`}
+                title="Disconnect"
+                onClick={() => setToUnlink(i)}
+              >
                 <Unlink className="text-destructive" />
               </Button>
             </li>

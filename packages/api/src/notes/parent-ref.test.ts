@@ -19,7 +19,11 @@ const NOTES = new Map([
   [PARENT_IN_SHARED, SHARED_SPACE.id],
   [PARENT_FOREIGN, FOREIGN_SPACE.id],
 ]);
-const ROLES: Record<string, ParentRole> = { [NOTES_SPACE.id]: "owner", [MINNE_SPACE.id]: "owner", [SHARED_SPACE.id]: "viewer" };
+const ROLES: Record<string, ParentRole> = {
+  [NOTES_SPACE.id]: "owner",
+  [MINNE_SPACE.id]: "owner",
+  [SHARED_SPACE.id]: "viewer",
+};
 // Title paths, per space.
 const PATHS: Record<string, Record<string, string>> = {
   [NOTES_SPACE.id]: { "projects/minne": "path-notes" },
@@ -59,7 +63,7 @@ describe("resolvePlacement", () => {
   it("parent id with a mismatching space fails and names both spaces", async () => {
     await assert.rejects(
       resolvePlacement(deps(), { space: "Notes", parent: PARENT_IN_MINNE }),
-      (e: unknown) => e instanceof BadRequestException && /"Minne"/.test(e.message) && /"Notes"/.test(e.message)
+      (e: unknown) => e instanceof BadRequestException && /"Minne"/.test(e.message) && /"Notes"/.test(e.message),
     );
   });
 
@@ -69,7 +73,7 @@ describe("resolvePlacement", () => {
     // Even with a space argument, the error must not reveal the note's space.
     await assert.rejects(
       resolvePlacement(deps(), { space: "Notes", parent: PARENT_FOREIGN }),
-      (e: unknown) => e instanceof NotFoundException && !/Someone/.test(e.message)
+      (e: unknown) => e instanceof NotFoundException && !/Someone/.test(e.message),
     );
   });
 
@@ -78,17 +82,26 @@ describe("resolvePlacement", () => {
   });
 
   it("title path still resolves per space", async () => {
-    assert.deepEqual(await resolvePlacement(deps(), { parent: "Projects/Minne" }), { space: NOTES_SPACE, parentId: "path-notes" });
+    assert.deepEqual(await resolvePlacement(deps(), { parent: "Projects/Minne" }), {
+      space: NOTES_SPACE,
+      parentId: "path-notes",
+    });
     assert.deepEqual(await resolvePlacement(deps(), { space: "Minne", parent: "Projects/Minne" }), {
       space: MINNE_SPACE,
       parentId: "path-minne",
     });
     // Moves fall back to the note's own space.
-    assert.deepEqual(await resolvePlacement(deps(MINNE_SPACE), { parent: "Projects/Minne" }), { space: MINNE_SPACE, parentId: "path-minne" });
+    assert.deepEqual(await resolvePlacement(deps(MINNE_SPACE), { parent: "Projects/Minne" }), {
+      space: MINNE_SPACE,
+      parentId: "path-minne",
+    });
   });
 
   it("no parent: the given space, else the fallback", async () => {
     assert.deepEqual(await resolvePlacement(deps(), {}), { space: NOTES_SPACE, parentId: null });
-    assert.deepEqual(await resolvePlacement(deps(), { space: "Minne", parent: null }), { space: MINNE_SPACE, parentId: null });
+    assert.deepEqual(await resolvePlacement(deps(), { space: "Minne", parent: null }), {
+      space: MINNE_SPACE,
+      parentId: null,
+    });
   });
 });

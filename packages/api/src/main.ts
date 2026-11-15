@@ -91,7 +91,7 @@ async function bootstrap() {
       issuerUrl: new URL(config.apiOrigin),
       resourceServerUrl: new URL(MCP_RESOURCE_PATH, config.apiOrigin),
       scopesSupported: [],
-    })
+    }),
   );
 
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
@@ -104,7 +104,7 @@ async function bootstrap() {
         .setVersion("0.1")
         .addCookieAuth("access_token")
         .addBearerAuth({ type: "http", scheme: "bearer", bearerFormat: "mn_…" }, "api-token")
-        .build()
+        .build(),
     );
     SwaggerModule.setup("docs", app, document);
   }
@@ -114,7 +114,9 @@ async function bootstrap() {
 
   await app.init();
   await app.listen(config.port);
-  logger.log(`Minne API listening on http://localhost:${config.port} (${config.nodeEnv}, auth=${config.authProviders.join(",")})`);
+  logger.log(
+    `Minne API listening on http://localhost:${config.port} (${config.nodeEnv}, auth=${config.authProviders.join(",")})`,
+  );
   logger.log(`Public origin: ${config.apiOrigin}; MCP endpoint: ${config.apiOrigin}${MCP_RESOURCE_PATH}`);
 }
 

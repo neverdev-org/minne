@@ -22,7 +22,15 @@ import { AccountDisabledError, AuthService, InviteRejectedError, NotAllowedError
 import type { AuthUser } from "./auth-user";
 import { CurrentUser } from "./current-user.decorator";
 import { SESSION_COOKIE } from "./jwt.strategy";
-import { AUTH_STATE_COOKIE, AUTH_STATE_TTL_MS, AuthState, decodeSignedState, encodeSignedState, resolveReturnTo, safeEqual } from "./oauth-state";
+import {
+  AUTH_STATE_COOKIE,
+  AUTH_STATE_TTL_MS,
+  AuthState,
+  decodeSignedState,
+  encodeSignedState,
+  resolveReturnTo,
+  safeEqual,
+} from "./oauth-state";
 import { ProviderError, SignInProvider } from "./providers/external-identity";
 import { GithubProvider } from "./providers/github.provider";
 import { OidcProvider } from "./providers/oidc.provider";
@@ -43,7 +51,7 @@ export class AuthController {
     private readonly authService: AuthService,
     private readonly configService: ConfigService,
     github: GithubProvider,
-    oidc: OidcProvider
+    oidc: OidcProvider,
   ) {
     const enabled = configService.authProviders;
     this.enabled = {};
@@ -89,7 +97,7 @@ export class AuthController {
     @Query("link") link: string | undefined,
     @Query("invite") invite: string | undefined,
     @Req() req: Request,
-    @Res() res: Response
+    @Res() res: Response,
   ) {
     const provider = this.enabled[providerId];
     if (!provider) return this.fail(res, "unknown_provider", providerId);
@@ -109,7 +117,12 @@ export class AuthController {
     try {
       started = await provider.start(state.state, this.redirectUri(provider.id));
     } catch (err) {
-      return this.fail(res, err instanceof ProviderError ? "provider_unavailable" : "provider_error", providerId, !!state.linkUserId);
+      return this.fail(
+        res,
+        err instanceof ProviderError ? "provider_unavailable" : "provider_error",
+        providerId,
+        !!state.linkUserId,
+      );
     }
     state.codeVerifier = started.codeVerifier;
     state.nonce = started.nonce;
@@ -164,7 +177,8 @@ export class AuthController {
     } catch (err) {
       if (err instanceof NotAllowedError) return this.fail(res, "not_allowed", providerId);
       if (err instanceof AccountDisabledError) return this.fail(res, "account_disabled", providerId);
-      if (err instanceof InviteRejectedError) return this.fail(res, `invite_${err.reason}`, providerId, false, state.invite);
+      if (err instanceof InviteRejectedError)
+        return this.fail(res, `invite_${err.reason}`, providerId, false, state.invite);
       throw err;
     }
     return res.redirect(302, resolveReturnTo(state.returnTo, this.configService));

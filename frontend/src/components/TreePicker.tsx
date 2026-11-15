@@ -19,12 +19,24 @@ export function TreePicker({
   loading?: boolean;
 }) {
   return (
-    <div className="max-h-72 overflow-x-hidden overflow-y-auto rounded-lg border bg-card p-1" role="listbox" aria-label="Parent page">
-      <Row selected={value === null} onSelect={() => onChange(null)} depth={0} icon={<Folder className="size-4" />} label="Top level" />
+    <div
+      className="max-h-72 overflow-x-hidden overflow-y-auto rounded-lg border bg-card p-1"
+      role="listbox"
+      aria-label="Parent page"
+    >
+      <Row
+        selected={value === null}
+        onSelect={() => onChange(null)}
+        depth={0}
+        icon={<Folder className="size-4" />}
+        label="Top level"
+      />
       {loading && <div className="px-2 py-2 text-xs text-muted-foreground">Loading pages…</div>}
-      {(tree ?? []).filter((n) => n.id !== excludeId).map((n) => (
-        <Node key={n.id} node={n} depth={1} value={value} onChange={onChange} excludeId={excludeId} />
-      ))}
+      {(tree ?? [])
+        .filter((n) => n.id !== excludeId)
+        .map((n) => (
+          <Node key={n.id} node={n} depth={1} value={value} onChange={onChange} excludeId={excludeId} />
+        ))}
     </div>
   );
 }
@@ -70,7 +82,10 @@ function Node({
           )
         }
       />
-      {open && kids.map((c) => <Node key={c.id} node={c} depth={depth + 1} value={value} onChange={onChange} excludeId={excludeId} />)}
+      {open &&
+        kids.map((c) => (
+          <Node key={c.id} node={c} depth={depth + 1} value={value} onChange={onChange} excludeId={excludeId} />
+        ))}
     </>
   );
 }

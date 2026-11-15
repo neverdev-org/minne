@@ -1,6 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { chunkNote, parseNote, assignIds, toPlainText, splitText, COMPONENT_GUIDE, COMPONENT_GUIDE_SUMMARY } from "./index.js";
+import {
+  chunkNote,
+  parseNote,
+  assignIds,
+  toPlainText,
+  splitText,
+  COMPONENT_GUIDE,
+  COMPONENT_GUIDE_SUMMARY,
+} from "./index.js";
 
 test("chunks sections and components in document order", () => {
   const md = assignIds(`Preamble [[Link]].
@@ -62,8 +70,14 @@ graph TD; A-->B
 \`\`\`
 `).markdown;
   const chunks = chunkNote(parseNote(md));
-  assert.deepEqual(chunks.map((c) => c.ord), chunks.map((_, i) => i));
-  assert.deepEqual(chunks.map((c) => c.blockId), [null, "h1", "d1", "h1", "h2", "s1", "ch1", "tb1", "tl1", "m1"]);
+  assert.deepEqual(
+    chunks.map((c) => c.ord),
+    chunks.map((_, i) => i),
+  );
+  assert.deepEqual(
+    chunks.map((c) => c.blockId),
+    [null, "h1", "d1", "h1", "h2", "s1", "ch1", "tb1", "tl1", "m1"],
+  );
   assert.equal(chunks[0]!.text, "Preamble [[Link]].");
   assert.equal(chunks[1]!.text, "Title\nIntro with bold.\n- item one\n- item two");
   assert.equal(chunks[2]!.text, "Which?\n- Alpha — fast\n- Beta\nChosen: Alpha\nBecause.");
@@ -76,7 +90,9 @@ graph TD; A-->B
 });
 
 test("columns children chunk on their own; errored blocks use the body", () => {
-  const md = assignIds("## S\n\n````columns\n```callout title=T\nleft\n```\n\nmiddle\n````\n\n```callout tone=bad\nbroken\n```\n").markdown;
+  const md = assignIds(
+    "## S\n\n````columns\n```callout title=T\nleft\n```\n\nmiddle\n````\n\n```callout tone=bad\nbroken\n```\n",
+  ).markdown;
   const chunks = chunkNote(parseNote(md));
   assert.deepEqual(
     chunks.map((c) => [c.blockId, c.text]),
@@ -103,20 +119,36 @@ test("long chunks are split", () => {
 });
 
 test("toPlainText covers block kinds", () => {
-  const p = parseNote("## Head {#h1}\n\nA *b* `c`\n\n```checklist id=k1\n- [ ] do\n```\n\n```cards id=cd1\nitems:\n  - title: T\n    body: B\n```\n");
+  const p = parseNote(
+    "## Head {#h1}\n\nA *b* `c`\n\n```checklist id=k1\n- [ ] do\n```\n\n```cards id=cd1\nitems:\n  - title: T\n    body: B\n```\n",
+  );
   assert.deepEqual(p.blocks.map(toPlainText), ["Head", "A b c", "[ ] do", "T: B"]);
 });
 
 test("guide texts are present and bounded", () => {
   assert.ok(COMPONENT_GUIDE.split("\n").length <= 175);
   assert.ok(COMPONENT_GUIDE_SUMMARY.split("\n").length <= 30);
-  for (const name of ["callout", "checklist", "table", "mermaid", "decision", "timeline", "cards", "stats", "chart", "columns"]) {
+  for (const name of [
+    "callout",
+    "checklist",
+    "table",
+    "mermaid",
+    "decision",
+    "timeline",
+    "cards",
+    "stats",
+    "chart",
+    "columns",
+  ]) {
     assert.ok(COMPONENT_GUIDE.includes("### " + name), name);
     assert.ok(COMPONENT_GUIDE_SUMMARY.includes(name), name);
   }
   assert.ok(COMPONENT_GUIDE.includes("find_replace"));
   // Every example fence in the guide parses without errors.
-  const examples = COMPONENT_GUIDE.slice(COMPONENT_GUIDE.indexOf("## Components"), COMPONENT_GUIDE.indexOf("## Block ids"));
+  const examples = COMPONENT_GUIDE.slice(
+    COMPONENT_GUIDE.indexOf("## Components"),
+    COMPONENT_GUIDE.indexOf("## Block ids"),
+  );
   const parsed = parseNote(assignIds(examples).markdown);
   assert.deepEqual(parsed.errors, []);
   assert.equal(parsed.blocks.filter((b) => b.type === "component").length, 10);

@@ -38,7 +38,10 @@ const expectError = (ops: Parameters<typeof applyPatch>[1], code: string, re: Re
 
 test("ids in the fixture are as expected", () => {
   const p = parseNote(BASE);
-  assert.deepEqual(p.outline.map((o) => o.id), ["h1", "h2", "h3", "h4"]);
+  assert.deepEqual(
+    p.outline.map((o) => o.id),
+    ["h1", "h2", "h3", "h4"],
+  );
   assert.deepEqual(p.outline[1]!.blockIds, ["k1"]);
   assert.deepEqual(p.outline[3]!.blockIds, ["c1"]);
 });
@@ -52,7 +55,9 @@ test("append adds blocks at the end and assigns ids", () => {
 });
 
 test("replace_block on a component and a heading", () => {
-  const r = applyPatch(BASE, [{ op: "replace_block", block_id: "c1", markdown: "```callout id=c1 tone=danger\nchanged\n```" }]);
+  const r = applyPatch(BASE, [
+    { op: "replace_block", block_id: "c1", markdown: "```callout id=c1 tone=danger\nchanged\n```" },
+  ]);
   assert.ok(r.markdown.includes("Second body with word.\n\n```callout id=c1 tone=danger\nchanged\n```\n"));
   assert.ok(!r.markdown.includes("tone=tip"));
   const h = applyPatch(BASE, [{ op: "replace_block", block_id: "h3", markdown: "### Renamed" }]);
@@ -76,7 +81,9 @@ test("delete_block removes the block and collapses blank lines", () => {
 });
 
 test("replace_section keeps the heading and replaces up to the next same-or-higher heading", () => {
-  const r = applyPatch(BASE, [{ op: "replace_section", heading_id: "h2", markdown: "Only this.\n\n```callout\nx\n```" }]);
+  const r = applyPatch(BASE, [
+    { op: "replace_section", heading_id: "h2", markdown: "Only this.\n\n```callout\nx\n```" },
+  ]);
   assert.ok(r.markdown.includes("## One {#h2}\n\nOnly this.\n\n```callout id=c2\nx\n```\n\n## Two {#h4}"));
   assert.ok(!r.markdown.includes("### Sub"));
   const tail = applyPatch(BASE, [{ op: "replace_section", heading_id: "h4", markdown: "End." }]);
@@ -117,7 +124,14 @@ test("toggle_check sets the nth item", () => {
 
 test("unknown or stale block ids and bad ops throw", () => {
   expectError([{ op: "replace_block", block_id: "c9", markdown: "x" }], "unknown_block", /op 0: no block with id "c9"/);
-  expectError([{ op: "delete_block", block_id: "k1" }, { op: "toggle_check", block_id: "k1", index: 0, checked: true }], "unknown_block", /op 1/);
+  expectError(
+    [
+      { op: "delete_block", block_id: "k1" },
+      { op: "toggle_check", block_id: "k1", index: 0, checked: true },
+    ],
+    "unknown_block",
+    /op 1/,
+  );
   expectError([{ op: "explode" } as never], "invalid", /unknown op/);
   expectError([{ op: "append", markdown: 3 } as never], "invalid", /must be a string/);
   try {
@@ -139,8 +153,13 @@ test("ops apply sequentially and see blocks created by earlier ops", () => {
 
 test("patches target blocks nested in columns", () => {
   const md = assignIds("````columns\n```callout\nleft\n```\n\n```callout\nright\n```\n````\n").markdown;
-  const r = applyPatch(md, [{ op: "replace_block", block_id: "c2", markdown: "```stats\nitems:\n  - label: n\n    value: 1\n```" }]);
-  assert.equal(r.markdown, "````columns id=col1\n```callout id=c1\nleft\n```\n\n```stats id=s1\nitems:\n  - label: n\n    value: 1\n```\n````\n");
+  const r = applyPatch(md, [
+    { op: "replace_block", block_id: "c2", markdown: "```stats\nitems:\n  - label: n\n    value: 1\n```" },
+  ]);
+  assert.equal(
+    r.markdown,
+    "````columns id=col1\n```callout id=c1\nleft\n```\n\n```stats id=s1\nitems:\n  - label: n\n    value: 1\n```\n````\n",
+  );
   const d = applyPatch(md, [{ op: "delete_block", block_id: "c1" }]);
   assert.equal(d.markdown, "````columns id=col1\n```callout id=c2\nright\n```\n````\n");
 });

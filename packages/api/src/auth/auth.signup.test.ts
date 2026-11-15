@@ -23,7 +23,9 @@ function setup(opts: { allowedUsers?: string; invites?: Array<Record<string, unk
     findOne: async ({ where }: any) => users.find((u) => u.username === where.username) ?? null,
     findByPk: async (id: string) => users.find((u) => u.id === id) ?? null,
     count: async ({ where }: any) =>
-      where.username ? users.filter((u) => u.username === where.username).length : users.filter((u) => u.authProvider !== "dev").length,
+      where.username
+        ? users.filter((u) => u.username === where.username).length
+        : users.filter((u) => u.authProvider !== "dev").length,
     create: async (attrs: any) => {
       const u = row({ id: `u${users.length + 1}`, disabledAt: null, ...attrs });
       users.push(u);
@@ -33,7 +35,9 @@ function setup(opts: { allowedUsers?: string; invites?: Array<Record<string, unk
   };
   const identityModel = {
     findOne: async ({ where }: any) => {
-      const i = identities.find((x) => x.provider === where.provider && x.issuer === where.issuer && x.providerId === where.providerId);
+      const i = identities.find(
+        (x) => x.provider === where.provider && x.issuer === where.issuer && x.providerId === where.providerId,
+      );
       return i ? Object.assign(i, { user: users.find((u) => u.id === i.userId) }) : null;
     },
     create: async (attrs: any) => {
@@ -42,7 +46,9 @@ function setup(opts: { allowedUsers?: string; invites?: Array<Record<string, unk
       return i;
     },
   };
-  const inviteModel = { findOne: async ({ where }: any) => invites.find((i) => i.tokenHash === where.tokenHash) ?? null };
+  const inviteModel = {
+    findOne: async ({ where }: any) => invites.find((i) => i.tokenHash === where.tokenHash) ?? null,
+  };
   const inviteUseModel = { create: async (attrs: any) => inviteUses.push(attrs) };
   const apiTokenModel = {
     update: async (patch: any, { where }: any) => {
@@ -65,7 +71,7 @@ function setup(opts: { allowedUsers?: string; invites?: Array<Record<string, unk
     inviteModel as never,
     inviteUseModel as never,
     apiTokenModel as never,
-    sequelize as never
+    sequelize as never,
   );
   return { service, users, identities, invites, inviteUses, tokens, spaces, queries };
 }
@@ -123,8 +129,14 @@ describe("sign-up", () => {
     assert.equal(created, true);
     assert.equal(user.isAdmin, false);
     assert.equal(invites[0].uses, 1);
-    assert.deepEqual(inviteUses.map((u) => [u.inviteId, u.userId]), [["inv1", user.id]]);
-    assert.deepEqual(spaces.map((s) => [s.ownerId, s.name]), [[user.id, "Notes"]]);
+    assert.deepEqual(
+      inviteUses.map((u) => [u.inviteId, u.userId]),
+      [["inv1", user.id]],
+    );
+    assert.deepEqual(
+      spaces.map((s) => [s.ownerId, s.name]),
+      [[user.id, "Notes"]],
+    );
   });
 
   it("fails a single-use invite the second time", async () => {
@@ -133,7 +145,7 @@ describe("sign-up", () => {
     await service.signInWithIdentity(identity(), token);
     await assert.rejects(
       service.signInWithIdentity(identity({ providerId: "99", login: "other" }), token),
-      (e: unknown) => e instanceof InviteRejectedError && e.reason === "used"
+      (e: unknown) => e instanceof InviteRejectedError && e.reason === "used",
     );
     assert.equal(users.length, 1);
   });
@@ -142,7 +154,10 @@ describe("sign-up", () => {
     const t1 = generateInviteToken();
     const t2 = generateInviteToken();
     const { service, users } = setup({
-      invites: [inviteRow(t1, { expiresAt: new Date(Date.now() - 1000) }), inviteRow(t2, { id: "inv2", revokedAt: new Date() })],
+      invites: [
+        inviteRow(t1, { expiresAt: new Date(Date.now() - 1000) }),
+        inviteRow(t2, { id: "inv2", revokedAt: new Date() }),
+      ],
     });
     const reason = (r: string) => (e: unknown) => e instanceof InviteRejectedError && e.reason === r;
     await assert.rejects(service.signInWithIdentity(identity(), t1), reason("expired"));
@@ -157,7 +172,7 @@ describe("sign-up", () => {
     const { service, users } = setup({ invites: [inviteRow(token, { email: "anna@example.org" })] });
     await assert.rejects(
       service.signInWithIdentity(identity({ email: "jon@example.org" }), token),
-      (e: unknown) => e instanceof InviteRejectedError && e.reason === "email_mismatch"
+      (e: unknown) => e instanceof InviteRejectedError && e.reason === "email_mismatch",
     );
     assert.equal(users.length, 0);
     const { created } = await service.signInWithIdentity(identity({ email: "ANNA@example.org" }), token);

@@ -14,7 +14,7 @@ export class ActivityController {
     @CurrentUser() user: AuthUser,
     @Query("space") space?: string,
     @Query("limit") limit?: string,
-    @Query("before") before?: string
+    @Query("before") before?: string,
   ) {
     return this.activityService.list(user, {
       spaceId: space || null,

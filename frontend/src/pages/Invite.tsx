@@ -53,18 +53,25 @@ export default function InvitePage() {
           )}
 
           {error && (
-            <p role="alert" className="mt-3 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+            <p
+              role="alert"
+              className="mt-3 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+            >
               {error}
             </p>
           )}
 
-          {data && data.status !== "active" && <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{UNUSABLE[data.status]}</p>}
+          {data && data.status !== "active" && (
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{UNUSABLE[data.status]}</p>
+          )}
 
           {data?.status === "active" && (
             <>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                Minne keeps the notes your AI assistants write. Sign in to create your account; you get your own space right away.
-                {data.emailLocked && " This invite is for a specific email address, so sign in with the account that uses it."}
+                Minne keeps the notes your AI assistants write. Sign in to create your account; you get your own space
+                right away.
+                {data.emailLocked &&
+                  " This invite is for a specific email address, so sign in with the account that uses it."}
               </p>
               {list.length > 0 ? (
                 <div className="mt-6 flex flex-col gap-2">
@@ -77,9 +84,17 @@ export default function InvitePage() {
                   ))}
                 </div>
               ) : (
-                providers.data && <p className="mt-4 text-sm text-muted-foreground">This server has no sign-in method that accepts new accounts.</p>
+                providers.data && (
+                  <p className="mt-4 text-sm text-muted-foreground">
+                    This server has no sign-in method that accepts new accounts.
+                  </p>
+                )
               )}
-              {data.expiresAt && <p className="mt-4 text-xs text-muted-foreground">The invite is valid until {formatDateTime(data.expiresAt)}.</p>}
+              {data.expiresAt && (
+                <p className="mt-4 text-xs text-muted-foreground">
+                  The invite is valid until {formatDateTime(data.expiresAt)}.
+                </p>
+              )}
             </>
           )}
         </CardContent>

@@ -11,16 +11,29 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CopyButton } from "@/components/ui/copy-button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { SettingsNav } from "./SettingsConnect";
 
 export function Snippet({ code, label }: { code: string; label?: string }) {
   return (
     <div className="rounded-lg border bg-muted/40">
-      {label && <div className="border-b px-3 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{label}</div>}
+      {label && (
+        <div className="border-b px-3 py-1.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+          {label}
+        </div>
+      )}
       <div className="flex items-start gap-2 p-3">
-        <pre className="min-w-0 flex-1 overflow-x-auto whitespace-pre-wrap break-all font-mono text-xs leading-relaxed">{code}</pre>
+        <pre className="min-w-0 flex-1 overflow-x-auto whitespace-pre-wrap break-all font-mono text-xs leading-relaxed">
+          {code}
+        </pre>
         <CopyButton text={code} label="Copy" />
       </div>
     </div>
@@ -44,7 +57,10 @@ export default function TokensPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="API tokens" description="Personal tokens for clients that cannot do OAuth, such as Claude Code with a static header." />
+      <PageHeader
+        title="API tokens"
+        description="Personal tokens for clients that cannot do OAuth, such as Claude Code with a static header."
+      />
       <SettingsNav />
 
       <form
@@ -64,7 +80,12 @@ export default function TokensPage() {
       >
         <div className="grid flex-1 gap-1.5">
           <Label htmlFor="tok-name">Token name</Label>
-          <Input id="tok-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="laptop, claude-code, …" />
+          <Input
+            id="tok-name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="laptop, claude-code, …"
+          />
           <p className="text-xs text-muted-foreground">The name is recorded as the client on notes it writes.</p>
         </div>
         <Button type="submit" disabled={!name.trim() || create.isPending} className="sm:mb-5">
@@ -74,7 +95,13 @@ export default function TokensPage() {
 
       {tokens.isLoading && <PageSkeleton />}
       {tokens.isError && <ErrorState error={tokens.error} retry={() => tokens.refetch()} />}
-      {tokens.data && tokens.data.length === 0 && <EmptyState icon={KeyRound} title="No tokens yet" description="Create one above to connect a client with a bearer header." />}
+      {tokens.data && tokens.data.length === 0 && (
+        <EmptyState
+          icon={KeyRound}
+          title="No tokens yet"
+          description="Create one above to connect a client with a bearer header."
+        />
+      )}
       {tokens.data && tokens.data.length > 0 && (
         <ul className="divide-y rounded-xl border bg-card">
           {tokens.data.map((t) => {
@@ -86,7 +113,9 @@ export default function TokensPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{t.name}</span>
-                    <Badge variant={t.kind === "oauth" ? "info" : "secondary"}>{t.kind === "oauth" ? `OAuth · ${t.clientName ?? t.clientId ?? "client"}` : "PAT"}</Badge>
+                    <Badge variant={t.kind === "oauth" ? "info" : "secondary"}>
+                      {t.kind === "oauth" ? `OAuth · ${t.clientName ?? t.clientId ?? "client"}` : "PAT"}
+                    </Badge>
                     {revoked && <Badge variant="destructive">revoked</Badge>}
                     {expired && !revoked && <Badge variant="warning">expired</Badge>}
                   </div>
@@ -97,7 +126,13 @@ export default function TokensPage() {
                   </div>
                 </div>
                 {!revoked && (
-                  <Button variant="ghost" size="icon-sm" aria-label={`Revoke ${t.name}`} title="Revoke" onClick={() => setToRevoke({ id: t.id, name: t.name })}>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={`Revoke ${t.name}`}
+                    title="Revoke"
+                    onClick={() => setToRevoke({ id: t.id, name: t.name })}
+                  >
                     <Trash2 className="text-destructive" />
                   </Button>
                 )}
@@ -123,7 +158,9 @@ export default function TokensPage() {
           </DialogHeader>
           <div className="flex items-center gap-2 rounded-lg border bg-muted/40 p-3">
             <code className="min-w-0 flex-1 break-all font-mono text-xs">{created?.plaintext}</code>
-            {created && <CopyButton text={created.plaintext} label="Copy token" showLabel size="sm" variant="outline" />}
+            {created && (
+              <CopyButton text={created.plaintext} label="Copy token" showLabel size="sm" variant="outline" />
+            )}
           </div>
           <div className="grid gap-3">
             <Snippet label="Claude Code" code={claudeSnippet} />

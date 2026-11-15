@@ -33,10 +33,14 @@ export class SharesService {
     @InjectModel(Note) private readonly notes: typeof Note,
     @InjectConnection() private readonly sequelize: Sequelize,
     private readonly notesService: NotesService,
-    private readonly config: ConfigService
+    private readonly config: ConfigService,
   ) {}
 
-  async create(noteId: string, user: AuthUser, input: { oneTime?: boolean; expiresInHours?: number }): Promise<ShareDto> {
+  async create(
+    noteId: string,
+    user: AuthUser,
+    input: { oneTime?: boolean; expiresInHours?: number },
+  ): Promise<ShareDto> {
     await this.notesService.requireNote(noteId, user);
     const token = generateShareToken();
     const share = await this.shares.create({
@@ -79,7 +83,12 @@ export class SharesService {
       if (!note) throw new NotFoundException("Share link not found");
       if (share.oneTime) await share.update({ usedAt: new Date() }, { transaction });
       return {
-        note: { title: note.title, blocks: note.blocks, outline: note.outline, updatedAt: note.updatedAt.toISOString() },
+        note: {
+          title: note.title,
+          blocks: note.blocks,
+          outline: note.outline,
+          updatedAt: note.updatedAt.toISOString(),
+        },
         oneTime: share.oneTime,
         expiresAt: share.expiresAt ? share.expiresAt.toISOString() : null,
       };

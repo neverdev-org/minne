@@ -51,7 +51,11 @@ test("every example parses to blocks with no error and renders its component", (
       const parsed = parseNote(example);
       assert.deepEqual(parsed.errors, [], `${name} example ${i} failed validation`);
       for (const block of walk(parsed.blocks)) {
-        assert.equal(block.type === "component" ? block.error : undefined, undefined, `${name} example ${i}: block has an error`);
+        assert.equal(
+          block.type === "component" ? block.error : undefined,
+          undefined,
+          `${name} example ${i}: block has an error`,
+        );
       }
       const blocks = parsed.blocks.filter((b) => b.type === "component") as ComponentBlock[];
       assert.equal(blocks.length, 1, `${name} example ${i} did not parse as one component`);
@@ -130,7 +134,11 @@ test("every enum variant of every component parses, validates and sets the prop"
         assert.ok(md, `${name}.${row.name}=${String(value)} produced no variant`);
         const block = firstComponent(md); // throws on any validation error
         assert.equal(block.name, name);
-        assert.equal(String(block.props?.[row.name]), String(value), `${name}.${row.name}=${String(value)} not applied`);
+        assert.equal(
+          String(block.props?.[row.name]),
+          String(value),
+          `${name}.${row.name}=${String(value)} not applied`,
+        );
       }
     }
   }

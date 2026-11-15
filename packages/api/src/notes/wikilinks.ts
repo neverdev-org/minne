@@ -33,7 +33,12 @@ export interface ResolvedLinkTarget {
 
 const MAX_CANDIDATES = 5;
 
-const resolved = (id: string, spaceId: string): ResolvedLinkTarget => ({ noteId: id, spaceId, reason: null, candidates: [] });
+const resolved = (id: string, spaceId: string): ResolvedLinkTarget => ({
+  noteId: id,
+  spaceId,
+  reason: null,
+  candidates: [],
+});
 const ambiguous = (rows: LinkCandidate[]): ResolvedLinkTarget => ({
   noteId: null,
   spaceId: null,
@@ -60,7 +65,11 @@ async function walkPath(spaceId: string, path: string[], q: LinkQueries): Promis
  * title path in the own space; then the `Space name:` prefix (exact title, then path, inside it).
  * Several exact title matches → ambiguous. An empty target is not_found.
  */
-export async function resolveWikilinkTarget(link: ParsedWikilink, ownSpaceId: string, q: LinkQueries): Promise<ResolvedLinkTarget> {
+export async function resolveWikilinkTarget(
+  link: ParsedWikilink,
+  ownSpaceId: string,
+  q: LinkQueries,
+): Promise<ResolvedLinkTarget> {
   if (!link.target) return notFound;
 
   const exact = await q.byTitle(ownSpaceId, link.target);
@@ -132,7 +141,13 @@ function clip(text: string, max: number): string {
  * The line or component holding a link, for the backlinks panel: the raw of the block the link
  * sits in when it is a component, else the Markdown line containing the link; falls back to "".
  */
-export function linkContext(markdown: string, blocks: Block[], fromBlock: string, rawTarget: string, max = 180): string {
+export function linkContext(
+  markdown: string,
+  blocks: Block[],
+  fromBlock: string,
+  rawTarget: string,
+  max = 180,
+): string {
   const needle = `[[${rawTarget}]]`;
   if (fromBlock) {
     const raw = findBlockRaw(blocks ?? [], fromBlock);

@@ -20,12 +20,10 @@ export const SESSION_COOKIE = "access_token";
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
     configService: ConfigService,
-    @InjectModel(User) private readonly userModel: typeof User
+    @InjectModel(User) private readonly userModel: typeof User,
   ) {
     super({
-      jwtFromRequest: ExtractJwt.fromExtractors([
-        (request: Request) => request?.cookies?.[SESSION_COOKIE] ?? null,
-      ]),
+      jwtFromRequest: ExtractJwt.fromExtractors([(request: Request) => request?.cookies?.[SESSION_COOKIE] ?? null]),
       ignoreExpiration: false,
       secretOrKey: configService.jwtSecret,
     });

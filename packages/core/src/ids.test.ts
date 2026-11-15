@@ -46,7 +46,8 @@ items:
 });
 
 test("renames duplicates and invalid ids", () => {
-  const md = "## A {#h1}\n\n## B {#h1}\n\n```callout id=Bad!\nx\n```\n\n```callout id=c1\ny\n```\n\n```callout id=c1\nz\n```\n";
+  const md =
+    "## A {#h1}\n\n## B {#h1}\n\n```callout id=Bad!\nx\n```\n\n```callout id=c1\ny\n```\n\n```callout id=c1\nz\n```\n";
   const r = assignIds(md);
   assert.deepEqual(r.renamed, [
     { from: "h1", to: "h2" },
@@ -54,7 +55,10 @@ test("renames duplicates and invalid ids", () => {
     { from: "c1", to: "c3" },
   ]);
   assert.deepEqual(r.assigned, []);
-  assert.equal(r.markdown, "## A {#h1}\n\n## B {#h2}\n\n```callout id=c2\nx\n```\n\n```callout id=c1\ny\n```\n\n```callout id=c3\nz\n```\n");
+  assert.equal(
+    r.markdown,
+    "## A {#h1}\n\n## B {#h2}\n\n```callout id=c2\nx\n```\n\n```callout id=c1\ny\n```\n\n```callout id=c3\nz\n```\n",
+  );
 });
 
 test("is idempotent", () => {
@@ -70,17 +74,27 @@ test("handles setext headings, closing hashes and tilde fences", () => {
   const r = assignIds("Setext\n======\n\n## Closed ##\n\n~~~callout\nx\n~~~\n");
   assert.equal(r.markdown, "Setext {#h1}\n======\n\n## Closed {#h2} ##\n\n~~~callout id=c1\nx\n~~~\n");
   const p = parseNote(r.markdown);
-  assert.deepEqual(p.blocks.map((b) => (b.type === "markdown" ? "" : b.id)), ["h1", "h2", "c1"]);
+  assert.deepEqual(
+    p.blocks.map((b) => (b.type === "markdown" ? "" : b.id)),
+    ["h1", "h2", "c1"],
+  );
 });
 
 test("nested columns children get ids in the note-wide namespace", () => {
   const md = "```callout id=c1\nout\n```\n\n````columns\n```callout\nin\n```\n\n### Inner\n````\n";
   const r = assignIds(md);
-  assert.equal(r.markdown, "```callout id=c1\nout\n```\n\n````columns id=col1\n```callout id=c2\nin\n```\n\n### Inner {#h1}\n````\n");
+  assert.equal(
+    r.markdown,
+    "```callout id=c1\nout\n```\n\n````columns id=col1\n```callout id=c2\nin\n```\n\n### Inner {#h1}\n````\n",
+  );
   assert.equal(assignIds(r.markdown).markdown, r.markdown);
   const col = parseNote(r.markdown).blocks[1]!;
   assert.equal(col.type, "component");
-  if (col.type === "component") assert.deepEqual(col.children!.map((c) => (c.type === "markdown" ? "" : c.id)), ["c2", "h1"]);
+  if (col.type === "component")
+    assert.deepEqual(
+      col.children!.map((c) => (c.type === "markdown" ? "" : c.id)),
+      ["c2", "h1"],
+    );
 });
 
 test("does not touch unknown fences or code blocks", () => {

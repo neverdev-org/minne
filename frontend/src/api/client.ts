@@ -138,30 +138,22 @@ export const api = {
     get: (id: string) => request<Space>("GET", `/spaces/${id}`),
     create: (name: string) => request<Space>("POST", "/spaces", { name }),
     notes: (id: string, q?: { q?: string; limit?: number; cursor?: string }) =>
-      request<unknown>("GET", `/spaces/${id}/notes`, undefined, q).then((r) =>
-        asList<NoteSummary>(r),
-      ),
-    tree: (id: string) =>
-      request<unknown>("GET", `/spaces/${id}/tree`).then((r) => asList<NoteTreeNode>(r)),
-    createNote: (
-      id: string,
-      body: { title?: string; markdown: string; parentId?: string | null },
-    ) => request<Note>("POST", `/spaces/${id}/notes`, body),
+      request<unknown>("GET", `/spaces/${id}/notes`, undefined, q).then((r) => asList<NoteSummary>(r)),
+    tree: (id: string) => request<unknown>("GET", `/spaces/${id}/tree`).then((r) => asList<NoteTreeNode>(r)),
+    createNote: (id: string, body: { title?: string; markdown: string; parentId?: string | null }) =>
+      request<Note>("POST", `/spaces/${id}/notes`, body),
   },
 
   notes: {
     get: (id: string) => request<Note>("GET", `/notes/${id}`),
-    patch: (id: string, version: number, ops: PatchOp[]) =>
-      request<Note>("PATCH", `/notes/${id}`, { version, ops }),
+    patch: (id: string, version: number, ops: PatchOp[]) => request<Note>("PATCH", `/notes/${id}`, { version, ops }),
     put: (id: string, body: { version: number; markdown: string; title?: string }) =>
       request<Note>("PUT", `/notes/${id}`, body),
     remove: (id: string) => request<void>("DELETE", `/notes/${id}`),
     move: (id: string, body: { parentId: string | null; position?: number; spaceId?: string }) =>
       request<MoveResult>("POST", `/notes/${id}/move`, body),
-    versions: (id: string) =>
-      request<unknown>("GET", `/notes/${id}/versions`).then((r) => asList<NoteVersion>(r)),
-    shares: (id: string) =>
-      request<unknown>("GET", `/notes/${id}/shares`).then((r) => asList<Share>(r)),
+    versions: (id: string) => request<unknown>("GET", `/notes/${id}/versions`).then((r) => asList<NoteVersion>(r)),
+    shares: (id: string) => request<unknown>("GET", `/notes/${id}/shares`).then((r) => asList<Share>(r)),
     createShare: (id: string, body: { oneTime?: boolean; expiresInHours?: number }) =>
       request<Share>("POST", `/notes/${id}/shares`, body),
   },
@@ -183,9 +175,7 @@ export const api = {
   },
 
   search: (q: string, opts?: { space?: string; limit?: number }) =>
-    request<unknown>("GET", "/search", undefined, { q, ...opts }).then((r) =>
-      asList<SearchHit>(r),
-    ),
+    request<unknown>("GET", "/search", undefined, { q, ...opts }).then((r) => asList<SearchHit>(r)),
 
   threads: {
     list: (q?: { space?: string; limit?: number; cursor?: string }) =>
@@ -229,8 +219,7 @@ export const api = {
 
   oauth: {
     request: (id: string) => request<OAuthRequest>("GET", `/oauth/requests/${id}`),
-    decide: (id: string, allow: boolean) =>
-      request<OAuthDecision>("POST", `/oauth/requests/${id}/decision`, { allow }),
+    decide: (id: string, allow: boolean) => request<OAuthDecision>("POST", `/oauth/requests/${id}/decision`, { allow }),
   },
 };
 
@@ -238,12 +227,7 @@ export const api = {
 
 const NO_MOCK = Symbol("no-mock");
 
-async function mockRequest<T>(
-  method: string,
-  path: string,
-  body: unknown,
-  query?: Query,
-): Promise<T | typeof NO_MOCK> {
+async function mockRequest<T>(method: string, path: string, body: unknown, query?: Query): Promise<T | typeof NO_MOCK> {
   if (import.meta.env.VITE_MOCK !== "1") return NO_MOCK;
   const mod = await import("./mock");
   return mod.handle(method, path, body, query) as T | typeof NO_MOCK;

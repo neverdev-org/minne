@@ -11,7 +11,12 @@ export const PatchOpSchema = z.discriminatedUnion("op", [
   z.object({ op: z.literal("insert_before"), block_id: z.string().min(1), markdown: z.string() }),
   z.object({ op: z.literal("delete_block"), block_id: z.string().min(1) }),
   z.object({ op: z.literal("replace_section"), heading_id: z.string().min(1), markdown: z.string() }),
-  z.object({ op: z.literal("find_replace"), find: z.string().min(1), replace: z.string(), all: z.boolean().optional() }),
+  z.object({
+    op: z.literal("find_replace"),
+    find: z.string().min(1),
+    replace: z.string(),
+    all: z.boolean().optional(),
+  }),
   z.object({ op: z.literal("set_title"), title: z.string().min(1) }),
   z.object({
     op: z.literal("toggle_check"),

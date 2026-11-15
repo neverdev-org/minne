@@ -14,7 +14,7 @@ export class SearchController {
     @CurrentUser() user: AuthUser,
     @Query("q") q = "",
     @Query("space") space?: string,
-    @Query("limit") limit?: string
+    @Query("limit") limit?: string,
   ) {
     return this.searchService.search(user, { q, spaceId: space || null, limit: limit ? Number(limit) : undefined });
   }

@@ -34,7 +34,8 @@ export function useWikiSuggestions(spaceId: string | undefined, query: string) {
 
   // The space the titles come from: the current one, or the one the typed prefix names.
   const targetSpace = useMemo(() => {
-    if (!prefix) return (spaces.data ?? []).find((s) => s.id === spaceId) ?? (spaceId ? { id: spaceId, name: null } : undefined);
+    if (!prefix)
+      return (spaces.data ?? []).find((s) => s.id === spaceId) ?? (spaceId ? { id: spaceId, name: null } : undefined);
     const p = prefix.trim().toLowerCase();
     return (spaces.data ?? []).find((s) => s.name.toLowerCase().startsWith(p) || (s.slug ?? "").startsWith(p));
   }, [prefix, spaces.data, spaceId]);
@@ -48,13 +49,15 @@ export function useWikiSuggestions(spaceId: string | undefined, query: string) {
     const has = (s: string) => s.toLowerCase().includes(norm);
     // A title from another space is inserted with that space's real name as prefix, since a bare
     // title only resolves inside the note's own space (the typed prefix is replaced along with it).
-    const spaceName = prefix ? targetSpace?.name ?? prefix : null;
+    const spaceName = prefix ? (targetSpace?.name ?? prefix) : null;
     const title: (n: { id: string; title: string | null }) => WikiSuggestion = (n) => ({
       inner: spaceName ? `${spaceName}:${n.title || n.id}` : n.title || n.id,
       label: n.title || n.id,
       hint: spaceName ?? "this space",
     });
-    const matched = (notes.data ?? []).filter((n) => starts(n.title ?? "")).concat((notes.data ?? []).filter((n) => !starts(n.title ?? "") && has(n.title ?? "")));
+    const matched = (notes.data ?? [])
+      .filter((n) => starts(n.title ?? ""))
+      .concat((notes.data ?? []).filter((n) => !starts(n.title ?? "") && has(n.title ?? "")));
     const items = matched.slice(0, 12).map(title);
     if (!prefix) {
       const others = (spaces.data ?? [])
@@ -88,7 +91,10 @@ export function WikiSuggestionList({
         <li key={item.inner} role="option" aria-selected={i === active}>
           <button
             type="button"
-            className={cn("flex w-full items-baseline gap-2 rounded-md px-2 py-1.5 text-left text-sm", i === active ? "bg-muted text-foreground" : "hover:bg-muted/60")}
+            className={cn(
+              "flex w-full items-baseline gap-2 rounded-md px-2 py-1.5 text-left text-sm",
+              i === active ? "bg-muted text-foreground" : "hover:bg-muted/60",
+            )}
             onMouseEnter={() => onHover(i)}
             onClick={(e) => {
               e.preventDefault();

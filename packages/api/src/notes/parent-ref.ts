@@ -39,7 +39,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 export async function resolvePlacement(
   deps: ParentRefDeps,
-  input: { space?: string | null; parent?: string | null }
+  input: { space?: string | null; parent?: string | null },
 ): Promise<Placement> {
   const spaceRef = input.space?.trim() ? input.space.trim() : null;
   const parentRef = input.parent?.trim() ? input.parent.trim() : null;
@@ -54,12 +54,14 @@ export async function resolvePlacement(
       if (given.id !== parentSpace.id) {
         throw new BadRequestException(
           `Parent note ${parentRef} is in space "${parentSpace.name}", not "${given.name}". ` +
-            `Omit space (the parent's space is used) or pass space="${parentSpace.name}".`
+            `Omit space (the parent's space is used) or pass space="${parentSpace.name}".`,
         );
       }
     }
     if (role === "viewer") {
-      throw new ForbiddenException(`You can only read the space "${parentSpace.name}" that holds parent note ${parentRef}`);
+      throw new ForbiddenException(
+        `You can only read the space "${parentSpace.name}" that holds parent note ${parentRef}`,
+      );
     }
     return { space: parentSpace, parentId: note.id };
   }

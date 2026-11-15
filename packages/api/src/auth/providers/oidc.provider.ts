@@ -52,7 +52,7 @@ export class OidcProvider implements SignInProvider {
         clientId,
         { response_types: ["code"] },
         clientSecret ? ClientSecretPost(clientSecret) : undefined,
-        insecure ? { execute: [allowInsecureRequests] } : undefined
+        insecure ? { execute: [allowInsecureRequests] } : undefined,
       );
     } catch (err) {
       this.logger.error(`OIDC discovery failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -101,7 +101,9 @@ export class OidcProvider implements SignInProvider {
     try {
       info = (await fetchUserInfo(config, tokens.access_token, idClaims.sub)) as Record<string, unknown>;
     } catch (err) {
-      this.logger.debug(`userinfo unavailable, using ID token claims only: ${err instanceof Error ? err.message : err}`);
+      this.logger.debug(
+        `userinfo unavailable, using ID token claims only: ${err instanceof Error ? err.message : err}`,
+      );
     }
     const claims: Record<string, unknown> = { ...idClaims, ...info };
     this.logger.debug(`OIDC claims for ${idClaims.sub}: ${Object.keys(claims).join(", ")}`);

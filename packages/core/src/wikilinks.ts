@@ -39,7 +39,10 @@ export function parseWikilink(inner: string): ParsedWikilink {
   const colon = target.indexOf(":");
   const space = colon < 0 ? null : target.slice(0, colon).trim() || null;
   const rest = colon < 0 ? target : target.slice(colon + 1);
-  const path = rest.split("/").map((s) => s.trim()).filter(Boolean);
+  const path = rest
+    .split("/")
+    .map((s) => s.trim())
+    .filter(Boolean);
   return { raw, head, label, target, space, path, anchor };
 }
 
@@ -91,7 +94,8 @@ function linkRegions(items: ScanItem[], full: string): [number, number][] {
     else if (it.kind === "component") {
       if (!isComponentName(it.name) || it.name === "mermaid") continue;
       if (it.name === "columns") out.push(...linkRegions(it.children ?? [], full));
-      else if (TEXT_COMPONENTS.has(it.name) && it.bodyEnd > it.bodyStart) out.push(...textRanges(full, it.bodyStart, it.bodyEnd));
+      else if (TEXT_COMPONENTS.has(it.name) && it.bodyEnd > it.bodyStart)
+        out.push(...textRanges(full, it.bodyStart, it.bodyEnd));
       else if (it.bodyEnd > it.bodyStart) out.push([it.bodyStart, it.bodyEnd]);
     }
   }
@@ -109,12 +113,10 @@ export function rewriteWikilinks(markdown: string, replace: (inner: string) => s
   let pos = 0;
   for (const [s, e] of regions) {
     if (s < pos) continue;
-    const replaced = markdown
-      .slice(s, e)
-      .replace(WIKILINK_RE, (whole, inner: string) => {
-        const next = replace(inner);
-        return next === null ? whole : `[[${next}]]`;
-      });
+    const replaced = markdown.slice(s, e).replace(WIKILINK_RE, (whole, inner: string) => {
+      const next = replace(inner);
+      return next === null ? whole : `[[${next}]]`;
+    });
     out += markdown.slice(pos, s) + replaced;
     pos = e;
   }

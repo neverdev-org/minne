@@ -60,7 +60,8 @@ export function Layout() {
         focusCapture();
       } else if (!e.metaKey && !e.ctrlKey && !e.altKey && e.key.toLowerCase() === "n") {
         const t = e.target as HTMLElement | null;
-        if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+        if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable))
+          return;
         // Not from inside an open dialog, menu or palette: leaving them for a letter key is a surprise.
         if (t?.closest?.('[role="dialog"], [role="menu"], [role="listbox"], [cmdk-root]')) return;
         e.preventDefault();
@@ -77,7 +78,7 @@ export function Layout() {
       <aside
         className={cn(
           "fixed inset-y-0 left-0 z-30 hidden w-[calc(16rem+env(safe-area-inset-left))] border-r border-sidebar-border bg-sidebar pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] text-sidebar-foreground",
-          !collapsed && "md:block"
+          !collapsed && "md:block",
         )}
       >
         <Sidebar onOpenPalette={() => setPalette(true)} onCollapse={() => setCollapsed(true)} />
@@ -105,7 +106,10 @@ export function Layout() {
           <DialogPrimitive.Content className="fixed bottom-0 left-0 top-[env(safe-area-inset-top)] z-50 w-[min(18rem,85vw)] border-r border-sidebar-border bg-sidebar pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] text-sidebar-foreground shadow-xl outline-none data-[state=open]:animate-in data-[state=open]:slide-in-from-left data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left md:hidden">
             <DialogPrimitive.Title className="sr-only">Navigation</DialogPrimitive.Title>
             <DialogPrimitive.Description className="sr-only">Spaces and pages</DialogPrimitive.Description>
-            <DialogPrimitive.Close className="absolute right-2 top-3 rounded-md p-1.5 text-muted-foreground hover:bg-foreground/5 hover:text-foreground" aria-label="Close menu">
+            <DialogPrimitive.Close
+              className="absolute right-2 top-3 rounded-md p-1.5 text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
+              aria-label="Close menu"
+            >
               <X className="size-4" />
             </DialogPrimitive.Close>
             <Sidebar
@@ -136,7 +140,12 @@ export function Layout() {
           </div>
         )}
         {/* When main is too narrow for the button to sit left of the content, pad past it. */}
-        <div className={cn("mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 md:py-8", collapsed && "md:@max-[70rem]/main:pl-14")}>
+        <div
+          className={cn(
+            "mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 md:py-8",
+            collapsed && "md:@max-[70rem]/main:pl-14",
+          )}
+        >
           <Outlet />
         </div>
       </main>

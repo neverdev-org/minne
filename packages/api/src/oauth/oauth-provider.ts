@@ -50,7 +50,7 @@ export class OAuthProvider implements OAuthServerProvider {
     @InjectModel(ApiToken) private readonly apiTokensModel: typeof ApiToken,
     @InjectConnection() private readonly sequelize: Sequelize,
     private readonly configService: ConfigService,
-    private readonly authService: AuthService
+    private readonly authService: AuthService,
   ) {}
 
   get clientsStore(): OAuthRegisteredClientsStore {
@@ -86,10 +86,7 @@ export class OAuthProvider implements OAuthServerProvider {
     const user = (await this.authService.sessionUserFromRequest(req)) ?? (await this.authService.devAutoLogin(res));
     if (!user) {
       const authorizeUrl = `${this.configService.apiOrigin}${req.originalUrl}`;
-      res.redirect(
-        302,
-        `${this.configService.frontendBaseUrl}/login?returnTo=${encodeURIComponent(authorizeUrl)}`
-      );
+      res.redirect(302, `${this.configService.frontendBaseUrl}/login?returnTo=${encodeURIComponent(authorizeUrl)}`);
       return;
     }
 
@@ -123,7 +120,7 @@ export class OAuthProvider implements OAuthServerProvider {
     authorizationCode: string,
     _codeVerifier?: string,
     redirectUri?: string,
-    _resource?: URL
+    _resource?: URL,
   ): Promise<OAuthTokens> {
     const { plaintext, expiresAt } = await this.sequelize.transaction(async (t) => {
       const record = await this.codesModel.findOne({
@@ -158,7 +155,7 @@ export class OAuthProvider implements OAuthServerProvider {
           clientName: client.client_name ?? null,
           expiresAt: expiry,
         },
-        { transaction: t }
+        { transaction: t },
       );
       return { plaintext: token, expiresAt: expiry };
     });
@@ -172,7 +169,7 @@ export class OAuthProvider implements OAuthServerProvider {
 
   async exchangeRefreshToken(): Promise<OAuthTokens> {
     throw new UnsupportedGrantTypeError(
-      "Refresh tokens are not supported — re-run the browser consent flow when the token expires"
+      "Refresh tokens are not supported — re-run the browser consent flow when the token expires",
     );
   }
 

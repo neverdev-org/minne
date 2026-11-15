@@ -38,7 +38,7 @@ function shouldCapture(exception: unknown): boolean {
 }
 
 function httpStatus(exception: unknown): number {
-  const res = (exception as { getResponse?: () => unknown; getStatus?: () => number });
+  const res = exception as { getResponse?: () => unknown; getStatus?: () => number };
   if (typeof res?.getStatus === "function") {
     const s = res.getStatus();
     return typeof s === "number" ? s : HttpStatus.INTERNAL_SERVER_ERROR;

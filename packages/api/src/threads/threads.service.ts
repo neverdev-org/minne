@@ -50,7 +50,7 @@ export class ThreadsService {
     @InjectModel(Thread) private readonly threads: typeof Thread,
     @InjectModel(ThreadNote) private readonly threadNotes: typeof ThreadNote,
     @InjectConnection() private readonly sequelize: Sequelize,
-    private readonly spacesService: SpacesService
+    private readonly spacesService: SpacesService,
   ) {}
 
   /**
@@ -64,7 +64,7 @@ export class ThreadsService {
     user: AuthUser,
     spaceId: string,
     threadId?: string | null,
-    transaction?: Transaction
+    transaction?: Transaction,
   ): Promise<ThreadResolution> {
     if (threadId) {
       const thread = await this.threads.findOne({ where: { id: threadId, userId: user.id }, transaction });
@@ -92,7 +92,7 @@ export class ThreadsService {
         startedAt: new Date(),
         lastWriteAt: new Date(),
       },
-      { transaction }
+      { transaction },
     );
     return { thread, created: true };
   }
@@ -103,7 +103,7 @@ export class ThreadsService {
     await this.sequelize.query(
       `INSERT INTO thread_notes (thread_id, note_id, action, at) VALUES (:threadId, :noteId, :action, :at)
        ON CONFLICT (thread_id, note_id, action) DO UPDATE SET at = EXCLUDED.at`,
-      { replacements: { threadId: thread.id, noteId, action, at: now }, transaction }
+      { replacements: { threadId: thread.id, noteId, action, at: now }, transaction },
     );
     if (action !== "read") {
       await thread.update({ lastWriteAt: now }, { transaction });
@@ -112,7 +112,7 @@ export class ThreadsService {
 
   async list(
     user: AuthUser,
-    opts: { spaceId?: string | null; limit?: number; cursor?: string | null } = {}
+    opts: { spaceId?: string | null; limit?: number; cursor?: string | null } = {},
   ): Promise<ThreadDto[]> {
     const limit = Math.min(Math.max(opts.limit ?? 20, 1), 100);
     const spaceIds = opts.spaceId ? [opts.spaceId] : await this.spacesService.accessibleSpaceIds(user.id);
@@ -149,7 +149,7 @@ export class ThreadsService {
   async update(
     user: AuthUser,
     id: string,
-    patch: { title?: string | null; summary?: string | null; decisions?: unknown[] | null }
+    patch: { title?: string | null; summary?: string | null; decisions?: unknown[] | null },
   ): Promise<ThreadDto> {
     const thread = await this.threads.findOne({ where: { id, userId: user.id } });
     if (!thread) throw new NotFoundException(`Thread ${id} not found`);
@@ -171,7 +171,7 @@ export class ThreadsService {
     user: AuthUser,
     threadId: string,
     noteId: string,
-    toThreadId: string | null
+    toThreadId: string | null,
   ): Promise<{ sourceDeleted: boolean; thread: ThreadDto | null; target: ThreadDto | null }> {
     const source = await this.threads.findOne({ where: { id: threadId, userId: user.id } });
     if (!source) throw new NotFoundException(`Thread ${threadId} not found`);
@@ -187,7 +187,7 @@ export class ThreadsService {
           await this.sequelize.query(
             `INSERT INTO thread_notes (thread_id, note_id, action, at) VALUES (:threadId, :noteId, :action, :at)
              ON CONFLICT (thread_id, note_id, action) DO UPDATE SET at = LEAST(thread_notes.at, EXCLUDED.at)`,
-            { replacements: { threadId: target.id, noteId, action: row.action, at: row.at }, transaction }
+            { replacements: { threadId: target.id, noteId, action: row.action, at: row.at }, transaction },
           );
         }
         const latestWrite = rows.filter((r) => r.action !== "read").map((r) => r.at.getTime());
@@ -216,7 +216,7 @@ export class ThreadsService {
        FROM thread_notes tn JOIN notes n ON n.id = tn.note_id
        WHERE tn.thread_id IN (:ids)
        ORDER BY tn.at ASC`,
-      { type: QueryTypes.SELECT, replacements: { ids: threads.map((t) => t.id) } }
+      { type: QueryTypes.SELECT, replacements: { ids: threads.map((t) => t.id) } },
     )) as ThreadNoteRow[];
 
     const byThread = new Map<string, Map<string, ThreadNoteRef>>();
@@ -227,7 +227,7 @@ export class ThreadsService {
       if (!ref) {
         notes.set(
           row.note_id,
-          (ref = { id: row.note_id, title: row.title, updatedAt: new Date(row.updated_at).toISOString(), actions: [] })
+          (ref = { id: row.note_id, title: row.title, updatedAt: new Date(row.updated_at).toISOString(), actions: [] }),
         );
       }
       ref.actions.push({ action: row.action, at: new Date(row.at).toISOString() });

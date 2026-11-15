@@ -26,8 +26,7 @@ export interface AuthState {
   invite?: string;
 }
 
-const sign = (value: string, secret: string): string =>
-  createHmac("sha256", secret).update(value).digest("base64url");
+const sign = (value: string, secret: string): string => createHmac("sha256", secret).update(value).digest("base64url");
 
 export function encodeSignedState<T extends object>(payload: T, secret: string, now = Date.now()): string {
   const encoded = Buffer.from(JSON.stringify({ ...payload, ts: now }), "utf8").toString("base64url");
@@ -38,7 +37,7 @@ export function encodeSignedState<T extends object>(payload: T, secret: string, 
 export function decodeSignedState<T extends object>(
   value: string | undefined,
   secret: string,
-  now = Date.now()
+  now = Date.now(),
 ): (T & { ts: number }) | undefined {
   if (!value || typeof value !== "string") return undefined;
   const [encoded, signature] = value.split(".");
@@ -75,7 +74,7 @@ export function safeEqual(a: string | undefined, b: string | undefined): boolean
  */
 export function resolveReturnTo(
   returnTo: string | undefined,
-  origins: { frontendBaseUrl: string; apiOrigin: string }
+  origins: { frontendBaseUrl: string; apiOrigin: string },
 ): string {
   const frontend = origins.frontendBaseUrl.replace(/\/+$/, "");
   if (!returnTo || typeof returnTo !== "string") return `${frontend}/`;

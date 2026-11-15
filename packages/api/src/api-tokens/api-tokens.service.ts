@@ -38,9 +38,7 @@ export class ApiTokensService {
       // Best-effort usage stamp; `silent` keeps updated_at untouched.
       record
         .update({ lastUsedAt: new Date() }, { silent: true })
-        .catch((error: unknown) =>
-          this.logger.error(`Failed to stamp API token ${record.id}: ${String(error)}`)
-        );
+        .catch((error: unknown) => this.logger.error(`Failed to stamp API token ${record.id}: ${String(error)}`));
     }
 
     if (record.kind === "oauth") {

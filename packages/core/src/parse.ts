@@ -73,13 +73,17 @@ function parseChecklist(body: string): { items?: ChecklistItem[]; error?: string
   if (!entries.length) return { error: "body must be a GFM task list (`- [ ] item` / `- [x] item`)" };
   const items: ChecklistItem[] = [];
   for (const [i, e] of entries.entries()) {
-    if (e.checked === null) return { error: `item ${i} ("${e.text.slice(0, 40)}") is not a task item: start it with \`- [ ]\` or \`- [x]\`` };
+    if (e.checked === null)
+      return { error: `item ${i} ("${e.text.slice(0, 40)}") is not a task item: start it with \`- [ ]\` or \`- [x]\`` };
     items.push({ text: e.text, checked: e.checked });
   }
   return { items };
 }
 
-function cellRaw(body: string, cell: { children: Nodes[]; position?: { start: { offset?: number }; end: { offset?: number } } }): string {
+function cellRaw(
+  body: string,
+  cell: { children: Nodes[]; position?: { start: { offset?: number }; end: { offset?: number } } },
+): string {
   const first = cell.children[0];
   const last = cell.children[cell.children.length - 1];
   const s = first?.position?.start.offset;
@@ -134,7 +138,8 @@ function parseYamlBody(body: string): { data?: Record<string, unknown>; error?: 
     return { error: `invalid YAML: ${(err as Error).message.split("\n")[0]}` };
   }
   if (data === null || data === undefined) return { data: {} };
-  if (typeof data !== "object" || Array.isArray(data)) return { error: "body must be a YAML mapping (key: value lines)" };
+  if (typeof data !== "object" || Array.isArray(data))
+    return { error: "body must be a YAML mapping (key: value lines)" };
   return { data: data as Record<string, unknown> };
 }
 
@@ -185,7 +190,8 @@ function componentBlock(item: ScanComponent, ctx: Ctx, insideColumns: boolean): 
   const v = validateComponent(name, props);
   if (!v.ok) return fail(v.error, children ? { children } : {});
   // Links in valid components: markdown bodies (not mermaid, that is code) and YAML string fields.
-  if (isTextComponent(name) && name !== "mermaid") collectFromNodes(parseMdast(item.body).children, item.id || null, ctx.links);
+  if (isTextComponent(name) && name !== "mermaid")
+    collectFromNodes(parseMdast(item.body).children, item.id || null, ctx.links);
   else if (!isTextComponent(name) && name !== "columns") collectFromValues(v.props, item.id || null, ctx.links);
   const block: Block = { ...base, props: v.props };
   if (children) block.children = children;
@@ -195,7 +201,13 @@ function componentBlock(item: ScanComponent, ctx: Ctx, insideColumns: boolean): 
 function toBlock(item: ScanItem, ctx: Ctx, insideColumns = false): Block {
   switch (item.kind) {
     case "heading":
-      return { type: "heading", id: item.id, depth: item.depth, text: item.text, raw: ctx.full.slice(item.start, item.end) };
+      return {
+        type: "heading",
+        id: item.id,
+        depth: item.depth,
+        text: item.text,
+        raw: ctx.full.slice(item.start, item.end),
+      };
     case "markdown":
       collectFromNodes(item.nodes as RootContent[], null, ctx.links);
       return { type: "markdown", raw: ctx.full.slice(item.start, item.end) };

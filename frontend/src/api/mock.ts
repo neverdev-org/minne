@@ -159,7 +159,13 @@ const blocks: Block[] = [
     type: "component",
     id: "tb1",
     name: "table",
-    props: { header: ["Client", "Auth", "Status"], rows: [["Claude", "OAuth", "todo"], ["Claude Code", "PAT", "done"]] },
+    props: {
+      header: ["Client", "Auth", "Status"],
+      rows: [
+        ["Claude", "OAuth", "todo"],
+        ["Claude Code", "PAT", "done"],
+      ],
+    },
     body: "",
     raw: "```table id=tb1\n...\n```",
   },
@@ -189,7 +195,7 @@ const blocks: Block[] = [
     props: null,
     body: "value: 3",
     raw: "```gauge id=x1\nvalue: 3\n```",
-    error: "unknown component \"gauge\"",
+    error: 'unknown component "gauge"',
   },
 ];
 
@@ -209,7 +215,9 @@ const notes: Record<string, Note> = {
       { id: "h4", depth: 2, text: "Plan", blockIds: ["t1", "s1", "ch1", "c2", "m1", "tb1", "co1", "x1"] },
     ],
     version: 4,
-    backlinks: [{ noteId: "n2", title: "Weekly review", blockId: "", rawTarget: "Minne auth", context: "See [[Minne auth]]." }],
+    backlinks: [
+      { noteId: "n2", title: "Weekly review", blockId: "", rawTarget: "Minne auth", context: "See [[Minne auth]]." },
+    ],
     backlinksTotal: 1,
     links: [{ rawTarget: "OAuth spike", noteId: null, title: null, reason: "not_found", visible: true }],
     linksTotal: 1,
@@ -274,9 +282,7 @@ const threads: Thread[] = [
   },
 ];
 
-let tokens: ApiToken[] = [
-  { id: "tk1", name: "laptop", kind: "pat", createdAt: ago(3000), lastUsedAt: ago(5) },
-];
+let tokens: ApiToken[] = [{ id: "tk1", name: "laptop", kind: "pat", createdAt: ago(3000), lastUsedAt: ago(5) }];
 let shares: Share[] = [];
 
 function tree(): NoteTreeNode[] {
@@ -311,12 +317,35 @@ export async function handle(
   let m: RegExpMatchArray | null;
 
   if (path === "/auth/me")
-    return { id: "u1", username: "dev", displayName: "Dev user", avatarUrl: null, isAdmin: true, authProviders: ["dev", "github", "oidc"] };
+    return {
+      id: "u1",
+      username: "dev",
+      displayName: "Dev user",
+      avatarUrl: null,
+      isAdmin: true,
+      authProviders: ["dev", "github", "oidc"],
+    };
   if (path === "/auth/logout") return undefined;
   if (path === "/auth/providers")
-    return { dev: true, providers: [{ id: "github", name: "GitHub" }, { id: "oidc", name: "Matrix" }] };
+    return {
+      dev: true,
+      providers: [
+        { id: "github", name: "GitHub" },
+        { id: "oidc", name: "Matrix" },
+      ],
+    };
   if (path === "/auth/identities" && method === "GET")
-    return [{ id: "i1", provider: "github", providerName: "GitHub", issuer: "github.com", login: "dev", email: null, createdAt: now() }];
+    return [
+      {
+        id: "i1",
+        provider: "github",
+        providerName: "GitHub",
+        issuer: "github.com",
+        login: "dev",
+        email: null,
+        createdAt: now(),
+      },
+    ];
   if (path.startsWith("/auth/identities/") && method === "DELETE") return undefined;
   if (path === "/spaces") return [{ id: "s1", name: "Notes", slug: "notes" }];
   if (path === "/spaces/s1") return { id: "s1", name: "Notes", slug: "notes", noteCount: 2, threadCount: 1 };
@@ -454,9 +483,25 @@ export async function handle(
   }
   if (path === "/invites" && method === "GET") return [];
   if (path === "/users" && method === "GET")
-    return [{ id: "u1", username: "dev", displayName: "Dev user", avatarUrl: null, authProvider: "dev", isAdmin: true, disabledAt: null, createdAt: now() }];
+    return [
+      {
+        id: "u1",
+        username: "dev",
+        displayName: "Dev user",
+        avatarUrl: null,
+        authProvider: "dev",
+        isAdmin: true,
+        disabledAt: null,
+        createdAt: now(),
+      },
+    ];
   if (path.startsWith("/invites/lookup/"))
-    return { status: "active", invitedBy: "Dev user", emailLocked: false, expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString() };
+    return {
+      status: "active",
+      invitedBy: "Dev user",
+      emailLocked: false,
+      expiresAt: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+    };
   if ((m = path.match(/^\/oauth\/requests\/([^/]+)$/)))
     return { id: m[1], clientName: "Claude", redirectOrigin: "https://claude.ai", scopes: ["notes"] };
   if ((m = path.match(/^\/oauth\/requests\/([^/]+)\/decision$/))) return { redirectTo: "/" };

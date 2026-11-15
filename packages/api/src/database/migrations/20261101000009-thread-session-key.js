@@ -8,7 +8,12 @@
 module.exports = {
   up: (queryInterface, Sequelize) =>
     queryInterface.sequelize.transaction(async (transaction) => {
-      await queryInterface.addColumn("threads", "session_key", { type: Sequelize.STRING(64), allowNull: true }, { transaction });
+      await queryInterface.addColumn(
+        "threads",
+        "session_key",
+        { type: Sequelize.STRING(64), allowNull: true },
+        { transaction },
+      );
     }),
 
   down: (queryInterface) =>

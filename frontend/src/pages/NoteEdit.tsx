@@ -62,7 +62,11 @@ function Editor({ note }: { note: Note }) {
         onError: (err) => {
           if (isApiError(err, 409) && err.body && typeof err.body === "object") {
             const b = err.body as Partial<StaleConflict>;
-            setConflict({ error: b.error ?? "stale version", version: Number(b.version ?? 0), markdown: String(b.markdown ?? "") });
+            setConflict({
+              error: b.error ?? "stale version",
+              version: Number(b.version ?? 0),
+              markdown: String(b.markdown ?? ""),
+            });
             return;
           }
           toast({ title: "Could not save", description: errorMessage(err), tone: "error" });
@@ -85,70 +89,77 @@ function Editor({ note }: { note: Note }) {
   return (
     <div className={frameClass(rail)}>
       <article className={columnClass(rail)}>
-      <NoteHeader
-        note={note}
-        spaceName={space.data?.name}
-        title={title}
-        status={<span className="text-foreground/70">editing</span>}
-        actions={
-          <>
-            <Button variant="outline" size="sm" asChild>
-              <Link to={`/notes/${note.id}`}>Cancel</Link>
-            </Button>
-            <Button size="sm" onClick={() => save()} disabled={put.isPending || !!conflict}>
-              <Save /> {put.isPending ? "Saving…" : "Save"}
-              <kbd className="ml-1 hidden rounded border border-primary-foreground/30 px-1 font-mono text-[10px] opacity-80 sm:inline">{isMac() ? "⌘" : "Ctrl"}S</kbd>
-            </Button>
-          </>
-        }
-      />
+        <NoteHeader
+          note={note}
+          spaceName={space.data?.name}
+          title={title}
+          status={<span className="text-foreground/70">editing</span>}
+          actions={
+            <>
+              <Button variant="outline" size="sm" asChild>
+                <Link to={`/notes/${note.id}`}>Cancel</Link>
+              </Button>
+              <Button size="sm" onClick={() => save()} disabled={put.isPending || !!conflict}>
+                <Save /> {put.isPending ? "Saving…" : "Save"}
+                <kbd className="ml-1 hidden rounded border border-primary-foreground/30 px-1 font-mono text-[10px] opacity-80 sm:inline">
+                  {isMac() ? "⌘" : "Ctrl"}S
+                </kbd>
+              </Button>
+            </>
+          }
+        />
 
-      {conflict && (
-        <div className="mb-4 rounded-xl border border-tone-warning/50 bg-tone-warning/10 p-4 text-sm">
-          <div className="flex items-start gap-2">
-            <AlertCircle className="mt-0.5 size-4 shrink-0 text-tone-warning" />
-            <div className="min-w-0 flex-1">
-              <div className="font-medium">This note changed while you were editing</div>
-              <p className="mt-1 text-muted-foreground">
-                The server has version {conflict.version}; you started from version {version}. Reload to take the server's text (your edits are lost), or overwrite it with yours.
-              </p>
-              <details className="mt-2">
-                <summary className="cursor-pointer text-xs text-muted-foreground">Show the server's current markdown</summary>
-                <pre className="mt-2 max-h-64 overflow-auto rounded-lg border bg-card p-3 font-mono text-xs leading-relaxed">{conflict.markdown}</pre>
-              </details>
-              <div className="mt-3 flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setText(conflict.markdown);
-                    setVersion(conflict.version);
-                    setConflict(null);
-                  }}
-                >
-                  Reload and lose my edits
-                </Button>
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  onClick={() => {
-                    setVersion(conflict.version);
-                    setConflict(null);
-                    save(conflict.version);
-                  }}
-                >
-                  Overwrite with mine
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setConflict(null)}>
-                  Keep editing
-                </Button>
+        {conflict && (
+          <div className="mb-4 rounded-xl border border-tone-warning/50 bg-tone-warning/10 p-4 text-sm">
+            <div className="flex items-start gap-2">
+              <AlertCircle className="mt-0.5 size-4 shrink-0 text-tone-warning" />
+              <div className="min-w-0 flex-1">
+                <div className="font-medium">This note changed while you were editing</div>
+                <p className="mt-1 text-muted-foreground">
+                  The server has version {conflict.version}; you started from version {version}. Reload to take the
+                  server's text (your edits are lost), or overwrite it with yours.
+                </p>
+                <details className="mt-2">
+                  <summary className="cursor-pointer text-xs text-muted-foreground">
+                    Show the server's current markdown
+                  </summary>
+                  <pre className="mt-2 max-h-64 overflow-auto rounded-lg border bg-card p-3 font-mono text-xs leading-relaxed">
+                    {conflict.markdown}
+                  </pre>
+                </details>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setText(conflict.markdown);
+                      setVersion(conflict.version);
+                      setConflict(null);
+                    }}
+                  >
+                    Reload and lose my edits
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => {
+                      setVersion(conflict.version);
+                      setConflict(null);
+                      save(conflict.version);
+                    }}
+                  >
+                    Overwrite with mine
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setConflict(null)}>
+                    Keep editing
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      <MarkdownEditor value={text} onChange={setText} onParsed={onParsed} wikiSpaceId={note.spaceId} />
+        <MarkdownEditor value={text} onChange={setText} onParsed={onParsed} wikiSpaceId={note.spaceId} />
       </article>
       {rail && <OutlineRail outline={outline} links={false} />}
     </div>

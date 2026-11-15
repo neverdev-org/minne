@@ -22,7 +22,7 @@ const lookupLimiter = new RateLimiter(20, 60_000);
 export class InvitesController {
   constructor(
     private readonly invitesService: InvitesService,
-    private readonly authService: AuthService
+    private readonly authService: AuthService,
   ) {}
 
   @SessionAuthOnly()

@@ -4,7 +4,9 @@ import { checkAuthProviders } from "./provider-guard";
 
 describe("checkAuthProviders", () => {
   it("allows dev in development without a word", () => {
-    assert.deepEqual(checkAuthProviders({ providers: ["dev"], isProduction: false, allowInsecureDevLogin: false }), { warnings: [] });
+    assert.deepEqual(checkAuthProviders({ providers: ["dev"], isProduction: false, allowInsecureDevLogin: false }), {
+      warnings: [],
+    });
   });
 
   it("refuses dev in production unless opted in", () => {
@@ -23,6 +25,9 @@ describe("checkAuthProviders", () => {
   });
 
   it("is quiet for real providers in production", () => {
-    assert.deepEqual(checkAuthProviders({ providers: ["github", "oidc"], isProduction: true, allowInsecureDevLogin: false }), { warnings: [] });
+    assert.deepEqual(
+      checkAuthProviders({ providers: ["github", "oidc"], isProduction: true, allowInsecureDevLogin: false }),
+      { warnings: [] },
+    );
   });
 });

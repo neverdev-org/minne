@@ -16,7 +16,7 @@ export class ThreadsController {
     @CurrentUser() user: AuthUser,
     @Query("space") space?: string,
     @Query("limit") limit?: string,
-    @Query("cursor") cursor?: string
+    @Query("cursor") cursor?: string,
   ) {
     return this.threadsService.list(user, {
       spaceId: space || null,
@@ -37,7 +37,7 @@ export class ThreadsController {
     @Param("id", ParseUUIDPipe) id: string,
     @Param("noteId", ParseUUIDPipe) noteId: string,
     @Body() dto: MoveThreadNoteDto,
-    @CurrentUser() user: AuthUser
+    @CurrentUser() user: AuthUser,
   ) {
     return this.threadsService.moveNote(user, id, noteId, dto.toThreadId ?? null);
   }

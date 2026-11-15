@@ -11,7 +11,12 @@ import { NotesController } from "./notes.controller";
 import { NotesService } from "./notes.service";
 
 @Module({
-  imports: [SequelizeModule.forFeature([Note, NoteLink, NoteVersion, Chunk]), SpacesModule, ThreadsModule, EmbeddingsModule],
+  imports: [
+    SequelizeModule.forFeature([Note, NoteLink, NoteVersion, Chunk]),
+    SpacesModule,
+    ThreadsModule,
+    EmbeddingsModule,
+  ],
   controllers: [NotesController],
   providers: [NotesService],
   exports: [NotesService, SequelizeModule],

@@ -19,7 +19,7 @@ export class JwtAuthGuard extends AuthGuard("jwt") {
   constructor(
     private readonly reflector: Reflector,
     private readonly apiTokensService: ApiTokensService,
-    private readonly authService: AuthService
+    private readonly authService: AuthService,
   ) {
     super();
   }

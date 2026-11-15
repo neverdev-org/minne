@@ -61,18 +61,24 @@ const SearchInput = z.object({
 const ReadNoteInput = z.object({
   note_id: z.string().uuid(),
   thread: optional(z.string().uuid()).describe("Thread id to record this read in"),
-  mode: optional(z.enum(["outline", "full"])).describe("outline (default): structure + summary; full: raw blocks, paginated"),
+  mode: optional(z.enum(["outline", "full"])).describe(
+    "outline (default): structure + summary; full: raw blocks, paginated",
+  ),
   block_ids: optional(z.array(z.string())).describe("Return only these blocks (headings or components) in full"),
   page: optional(z.number().int().min(1)),
-  page_size: optional(z.number().int().min(1).max(MAX_PAGE_SIZE)).describe(`Blocks per page in full mode (default ${DEFAULT_PAGE_SIZE})`),
+  page_size: optional(z.number().int().min(1).max(MAX_PAGE_SIZE)).describe(
+    `Blocks per page in full mode (default ${DEFAULT_PAGE_SIZE})`,
+  ),
 });
 
 const CreateNoteInput = z.object({
-  space: optional(z.string()).describe("Space id, slug or name; when omitted: the parent's space for a parent id, else your default space"),
+  space: optional(z.string()).describe(
+    "Space id, slug or name; when omitted: the parent's space for a parent id, else your default space",
+  ),
   title: z.string().min(1).max(255),
   markdown: z.string().describe("GFM Markdown with component fences; the H1 is added from `title` if missing"),
   parent: optional(z.string()).describe(
-    'Parent note id (the note is created in the parent\'s space; space may be omitted), or a title path like "Projects/Minne" (case-insensitive, resolved in space or your default space)'
+    'Parent note id (the note is created in the parent\'s space; space may be omitted), or a title path like "Projects/Minne" (case-insensitive, resolved in space or your default space)',
   ),
   thread: optional(z.string().uuid()),
 });
@@ -86,9 +92,11 @@ const PatchNoteInput = z.object({
 
 const MoveNoteInput = z.object({
   note_id: z.string().uuid(),
-  space: optional(z.string()).describe("Space id, slug or name to move the note into; omit to stay in the current space (or to follow a parent id)"),
+  space: optional(z.string()).describe(
+    "Space id, slug or name to move the note into; omit to stay in the current space (or to follow a parent id)",
+  ),
   parent: optional(z.string()).describe(
-    "Parent note id (the note moves into the parent's space) or title path in the target space; null/omitted moves the note to the top level"
+    "Parent note id (the note moves into the parent's space) or title path in the target space; null/omitted moves the note to the top level",
   ),
   position: optional(z.number().int().min(0)).describe("Index among siblings (default: last)"),
 });
@@ -133,7 +141,10 @@ function errorResult(payload: Record<string, unknown>, text?: string): ToolResul
  */
 const logger = new Logger("McpTools");
 
-function toToolResult(err: unknown, ctx?: { tool: string; user: AuthUser; requestId?: string; args?: Record<string, unknown> }): ToolResult {
+function toToolResult(
+  err: unknown,
+  ctx?: { tool: string; user: AuthUser; requestId?: string; args?: Record<string, unknown> },
+): ToolResult {
   if (err instanceof HttpException) {
     const body = err.getResponse();
     const payload: Record<string, unknown> =
@@ -144,7 +155,7 @@ function toToolResult(err: unknown, ctx?: { tool: string; user: AuthUser; reques
   }
   // Anything else is a bug or an infrastructure failure: log the stack so the server
   // log explains it, and give the model a code plus the message so it can report it.
-  logger.error(`Tool call failed: ${err instanceof Error ? err.stack ?? err.message : String(err)}`);
+  logger.error(`Tool call failed: ${err instanceof Error ? (err.stack ?? err.message) : String(err)}`);
   if (ctx) {
     const a = ctx.args ?? {};
     captureMcpToolError(err, {
@@ -165,7 +176,10 @@ function invalidInput(error: z.ZodError): ToolResult {
 }
 
 export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: string[]): McpServer {
-  const server = new McpServer({ name: MCP_NAME, version: MCP_VERSION }, { instructions: serverInstructions(spaceNames) });
+  const server = new McpServer(
+    { name: MCP_NAME, version: MCP_VERSION },
+    { instructions: serverInstructions(spaceNames) },
+  );
   const noteUrl = (id: string) => `${deps.frontendBaseUrl}/notes/${id}`;
 
   server.registerResource(
@@ -173,10 +187,11 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
     GUIDE_RESOURCE_URI,
     {
       title: "Minne component guide",
-      description: "How to write notes: Markdown + component fences, props, ids, patch ops. Judgement and worked examples: minne://guide/writing.",
+      description:
+        "How to write notes: Markdown + component fences, props, ids, patch ops. Judgement and worked examples: minne://guide/writing.",
       mimeType: "text/markdown",
     },
-    async () => ({ contents: [{ uri: GUIDE_RESOURCE_URI, mimeType: "text/markdown", text: COMPONENT_GUIDE }] })
+    async () => ({ contents: [{ uri: GUIDE_RESOURCE_URI, mimeType: "text/markdown", text: COMPONENT_GUIDE }] }),
   );
 
   server.registerResource(
@@ -187,7 +202,7 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
       description: "How to write notes worth finding: titles, structure, judgement, two worked examples.",
       mimeType: "text/markdown",
     },
-    async () => ({ contents: [{ uri: WRITING_GUIDE_RESOURCE_URI, mimeType: "text/markdown", text: WRITING_GUIDE }] })
+    async () => ({ contents: [{ uri: WRITING_GUIDE_RESOURCE_URI, mimeType: "text/markdown", text: WRITING_GUIDE }] }),
   );
 
   const writePayload = (result: WriteResult): Record<string, unknown> => ({
@@ -209,7 +224,7 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
   const register = (
     name: string,
     config: { title: string; description: string; inputSchema: z.ZodTypeAny; annotations: Record<string, boolean> },
-    handler: (args: never) => Promise<ToolResult>
+    handler: (args: never) => Promise<ToolResult>,
   ) => {
     // The SDK's generics insist on a raw shape or a schema whose output type it can
     // infer; we validate ourselves (null-tolerant), so register with a loose type.
@@ -220,7 +235,12 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
       try {
         return await handler(parsed.data as never);
       } catch (err) {
-        return toToolResult(err, { tool: name, user, requestId: deps.requestId, args: parsed.data as Record<string, unknown> });
+        return toToolResult(err, {
+          tool: name,
+          user,
+          requestId: deps.requestId,
+          args: parsed.data as Record<string, unknown>,
+        });
       }
     });
   };
@@ -236,7 +256,11 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
     },
     async (args: z.infer<typeof SearchInput>) => {
       const space = args.space ? await deps.spacesService.resolve(user.id, args.space) : null;
-      const hits = await deps.searchService.search(user, { q: args.query, spaceId: space?.id, limit: args.limit ?? 10 });
+      const hits = await deps.searchService.search(user, {
+        q: args.query,
+        spaceId: space?.id,
+        limit: args.limit ?? 10,
+      });
       const payload = {
         query: args.query,
         hits: hits.map((h) => ({
@@ -255,13 +279,13 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
         ...hits.map(
           (h) =>
             `- #${h.rank} note_id=${h.noteId} title="${h.title}" block_id=${h.blockId ?? "-"} matched_by=${h.matchedBy.join("+")}\n` +
-            wrapNoteContent(h.noteId, h.writtenBy, h.snippet)
+            wrapNoteContent(h.noteId, h.writtenBy, h.snippet),
         ),
       ]
         .filter(Boolean)
         .join("\n");
       return textAndJson(payload, text);
-    }
+    },
   );
 
   register(
@@ -289,11 +313,19 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
         breadcrumbs: dto.breadcrumbs,
         children: dto.children,
         // Resolved wikilinks and backlinks, capped at 20 each with the total alongside.
-        backlinks: dto.backlinks.map((b) => ({ note_id: b.noteId, title: b.title, ...(b.blockId ? { block_id: b.blockId } : {}) })),
+        backlinks: dto.backlinks.map((b) => ({
+          note_id: b.noteId,
+          title: b.title,
+          ...(b.blockId ? { block_id: b.blockId } : {}),
+        })),
         backlinks_total: dto.backlinksTotal,
         links: dto.links
           .filter((l) => l.noteId)
-          .map((l) => ({ note_id: l.noteId!, title: l.title ?? l.rawTarget, ...(l.blockId ? { block_id: l.blockId } : {}) })),
+          .map((l) => ({
+            note_id: l.noteId!,
+            title: l.title ?? l.rawTarget,
+            ...(l.blockId ? { block_id: l.blockId } : {}),
+          })),
         links_total: dto.linksTotal,
         updated_at: dto.updatedAt,
         written_by: dto.updatedByClient,
@@ -317,13 +349,26 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
           blocks: page.blocks.map((b) =>
             b.type === "markdown"
               ? { type: "markdown", markdown: b.raw }
-              : { type: b.type, id: b.id, ...(b.type === "component" ? { name: b.name, error: b.error ?? null } : {}), markdown: b.raw }
+              : {
+                  type: b.type,
+                  id: b.id,
+                  ...(b.type === "component" ? { name: b.name, error: b.error ?? null } : {}),
+                  markdown: b.raw,
+                },
           ),
           content: wrapNoteContent(dto.id, dto.updatedByClient, raw),
-          ...(page.truncated ? { hint: "Page cut at the size cap; request a smaller page_size or specific block_ids." } : {}),
+          ...(page.truncated
+            ? { hint: "Page cut at the size cap; request a smaller page_size or specific block_ids." }
+            : {}),
         };
         const text = [
-          JSON.stringify({ ...meta, page: page.page, total_pages: page.totalPages, next_page: page.nextPage, truncated: page.truncated }),
+          JSON.stringify({
+            ...meta,
+            page: page.page,
+            total_pages: page.totalPages,
+            next_page: page.nextPage,
+            truncated: page.truncated,
+          }),
           DATA_NOTICE,
           wrapNoteContent(dto.id, dto.updatedByClient, raw),
         ].join("\n");
@@ -333,7 +378,8 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
       const outline = formatOutline(dto.blocks);
       const summary = proseSummary(dto.blocks);
       const body = `Outline:\n${outline.join("\n") || "(no headings or components)"}\n\nSummary:\n${summary || "(no prose)"}`;
-      const hint = "Use mode=full (paginated) or block_ids=[…] to read block markdown; patch with version=" + dto.version + ".";
+      const hint =
+        "Use mode=full (paginated) or block_ids=[…] to read block markdown; patch with version=" + dto.version + ".";
       const payload = {
         ...meta,
         mode: "outline",
@@ -342,9 +388,11 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
         summary: wrapNoteContent(dto.id, dto.updatedByClient, summary),
         hint,
       };
-      const text = [JSON.stringify(meta), DATA_NOTICE, wrapNoteContent(dto.id, dto.updatedByClient, body), hint].join("\n");
+      const text = [JSON.stringify(meta), DATA_NOTICE, wrapNoteContent(dto.id, dto.updatedByClient, body), hint].join(
+        "\n",
+      );
       return textAndJson(payload, text);
-    }
+    },
   );
 
   register(
@@ -352,12 +400,15 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
     {
       title: "Create a note",
       description:
-        "Search first; prefer patch_note for an existing note. Creates a new note (additive, never overwrites). Title: a specific noun phrase for the outcome, never \"Notes\" or a date; first line: what the note is for. Markdown may use component fences and [[wikilinks]] (see the component guide). Returns note_id, version, the assigned block ids, component validation errors (the note is still saved), links (resolved count + unresolved/ambiguous targets to fix), thread_id and the web url. Use parent to nest it under another page; with a parent id the note is created in the parent's space (space may be omitted; a different space is an error).",
+        'Search first; prefer patch_note for an existing note. Creates a new note (additive, never overwrites). Title: a specific noun phrase for the outcome, never "Notes" or a date; first line: what the note is for. Markdown may use component fences and [[wikilinks]] (see the component guide). Returns note_id, version, the assigned block ids, component validation errors (the note is still saved), links (resolved count + unresolved/ambiguous targets to fix), thread_id and the web url. Use parent to nest it under another page; with a parent id the note is created in the parent\'s space (space may be omitted; a different space is an error).',
       inputSchema: CreateNoteInput,
       annotations: WRITE_ADDITIVE,
     },
     async (args: z.infer<typeof CreateNoteInput>) => {
-      const { space, parentId } = await deps.notesService.resolvePlacement(user, { space: args.space, parent: args.parent });
+      const { space, parentId } = await deps.notesService.resolvePlacement(user, {
+        space: args.space,
+        parent: args.parent,
+      });
       const result = await deps.notesService.create(space.id, user, {
         title: args.title,
         markdown: args.markdown,
@@ -365,7 +416,7 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
         thread: args.thread ?? null,
       });
       return textAndJson(writePayload(result));
-    }
+    },
   );
 
   register(
@@ -404,7 +455,7 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
         }
         throw err;
       }
-    }
+    },
   );
 
   register(
@@ -418,7 +469,11 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
     },
     async (args: z.infer<typeof MoveNoteInput>) => {
       const note = await deps.notesService.requireNote(args.note_id, user, true);
-      const placement = await deps.notesService.resolvePlacement(user, { space: args.space, parent: args.parent }, note.spaceId);
+      const placement = await deps.notesService.resolvePlacement(
+        user,
+        { space: args.space, parent: args.parent },
+        note.spaceId,
+      );
       const result = await deps.notesService.move(note.id, user, {
         parentId: placement.parentId,
         position: args.position ?? null,
@@ -437,14 +492,15 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
         warnings: result.warnings,
         url: noteUrl(result.note.id),
       });
-    }
+    },
   );
 
   register(
     "recent",
     {
       title: "Recent activity",
-      description: "Read-only. The latest threads (conversations that wrote notes) and the most recently changed notes.",
+      description:
+        "Read-only. The latest threads (conversations that wrote notes) and the most recently changed notes.",
       inputSchema: RecentInput,
       annotations: READ_ONLY,
     },
@@ -476,7 +532,7 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
           url: noteUrl(n.id),
         })),
       });
-    }
+    },
   );
 
   register(
@@ -502,7 +558,7 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
         notes: t.notes.map((n) => ({ note_id: n.id, title: n.title })),
         url: `${deps.frontendBaseUrl}/threads/${t.id}`,
       });
-    }
+    },
   );
 
   register(
@@ -517,9 +573,15 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
       const spaces = await deps.spacesService.list(user.id);
       const defaultSpace = await deps.spacesService.defaultSpace(user.id).catch(() => null);
       return textAndJson({
-        spaces: spaces.map((s) => ({ id: s.id, name: s.name, slug: s.slug, role: s.role, default: s.id === defaultSpace?.id })),
+        spaces: spaces.map((s) => ({
+          id: s.id,
+          name: s.name,
+          slug: s.slug,
+          role: s.role,
+          default: s.id === defaultSpace?.id,
+        })),
       });
-    }
+    },
   );
 
   register(
@@ -551,14 +613,20 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
       const strip = (nodes: typeof tree): { id: string; title: string; updated_at: string; children: unknown[] }[] =>
         nodes.map((n) => ({ id: n.id, title: n.title, updated_at: n.updatedAt, children: strip(n.children) }));
       const payload = { space: { id: space.id, name: space.name }, parent: root, tree: strip(tree) };
-      const text = [`Space "${space.name}" (${space.id})${root ? ` under "${root.title}"` : ""}:`, ...formatTree(strip(tree))].join("\n");
+      const text = [
+        `Space "${space.name}" (${space.id})${root ? ` under "${root.title}"` : ""}:`,
+        ...formatTree(strip(tree)),
+      ].join("\n");
       return textAndJson(payload, text || "(no notes)");
-    }
+    },
   );
 
   server.registerPrompt(
     "save-conversation",
-    { title: "Save this conversation", description: "Summarise this chat's decisions and next steps into a Minne note and name the thread." },
+    {
+      title: "Save this conversation",
+      description: "Summarise this chat's decisions and next steps into a Minne note and name the thread.",
+    },
     () => ({
       messages: [
         {
@@ -567,7 +635,7 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
             type: "text" as const,
             text: [
               "Save what matters from this conversation to Minne.",
-              "1. Search for an existing note on the topic; patch it if one fits. Otherwise create a note titled with a specific noun phrase for the outcome (never \"Chat summary\" or a date).",
+              '1. Search for an existing note on the topic; patch it if one fits. Otherwise create a note titled with a specific noun phrase for the outcome (never "Chat summary" or a date).',
               "2. First line: what the note is for. Use a decision block for choices made (with rationale), a checklist for next steps, plain prose for everything else. Keep outcomes and decisions, not the chat transcript.",
               "3. Pass the thread_id from the write to save_thread with a clear title, a two-sentence summary and the decisions made.",
               "4. Tell the user what you saved and link the note.",
@@ -575,7 +643,7 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
           },
         },
       ],
-    })
+    }),
   );
 
   server.registerPrompt(
@@ -595,7 +663,7 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
           },
         },
       ],
-    })
+    }),
   );
 
   return server;

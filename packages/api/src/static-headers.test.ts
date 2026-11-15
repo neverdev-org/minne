@@ -5,11 +5,24 @@ import { ICON_MAX_AGE_SECONDS, staticHeadersFor } from "./static-headers";
 const dist = "/app/frontend/dist";
 
 test("manifest is served as application/manifest+json", () => {
-  assert.equal(staticHeadersFor(`${dist}/manifest.webmanifest`)["Content-Type"], "application/manifest+json; charset=utf-8");
+  assert.equal(
+    staticHeadersFor(`${dist}/manifest.webmanifest`)["Content-Type"],
+    "application/manifest+json; charset=utf-8",
+  );
 });
 
 test("icons are cached long", () => {
-  for (const name of ["favicon.ico", "favicon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "icon.svg", "icon-maskable.svg", "mark.svg"]) {
+  for (const name of [
+    "favicon.ico",
+    "favicon.svg",
+    "apple-touch-icon.png",
+    "icon-192.png",
+    "icon-512.png",
+    "icon-maskable-512.png",
+    "icon.svg",
+    "icon-maskable.svg",
+    "mark.svg",
+  ]) {
     assert.equal(staticHeadersFor(`${dist}/${name}`)["Cache-Control"], `public, max-age=${ICON_MAX_AGE_SECONDS}`, name);
   }
 });

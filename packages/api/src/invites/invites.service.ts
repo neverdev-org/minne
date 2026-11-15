@@ -41,7 +41,7 @@ export class InvitesService {
 
   constructor(
     @InjectModel(Invite) private readonly invites: typeof Invite,
-    private readonly config: ConfigService
+    private readonly config: ConfigService,
   ) {}
 
   /** The plaintext token exists only in the returned URL; Minne keeps its hash. */
@@ -58,7 +58,7 @@ export class InvitesService {
       uses: 0,
     });
     this.logger.log(
-      `Invite created: ${invite.id} by user ${adminId} (max ${invite.maxUses} use(s), expires ${invite.expiresAt.toISOString()}${invite.email ? ", email-locked" : ""})`
+      `Invite created: ${invite.id} by user ${adminId} (max ${invite.maxUses} use(s), expires ${invite.expiresAt.toISOString()}${invite.email ? ", email-locked" : ""})`,
     );
     const full = await this.findWithUses(invite.id);
     return { invite: this.toDto(full!), token, url: `${this.config.frontendBaseUrl}/invite/${token}` };
@@ -102,7 +102,11 @@ export class InvitesService {
   private includes() {
     return [
       { model: User, as: "creator", attributes: ["id", "username", "displayName"] },
-      { model: InviteUse, as: "useRows", include: [{ model: User, as: "user", attributes: ["id", "username", "displayName"] }] },
+      {
+        model: InviteUse,
+        as: "useRows",
+        include: [{ model: User, as: "user", attributes: ["id", "username", "displayName"] }],
+      },
     ];
   }
 
@@ -121,7 +125,9 @@ export class InvitesService {
       revokedAt: r.revokedAt ? r.revokedAt.toISOString() : null,
       createdAt: r.createdAt.toISOString(),
       status: inviteStatus(r),
-      createdBy: r.creator ? { id: r.creator.id, username: r.creator.username, displayName: r.creator.displayName } : null,
+      createdBy: r.creator
+        ? { id: r.creator.id, username: r.creator.username, displayName: r.creator.displayName }
+        : null,
       usedBy: (r.useRows ?? []).map((u) => ({
         id: u.userId,
         username: u.user?.username ?? "(deleted)",

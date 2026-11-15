@@ -10,7 +10,7 @@ import { ThreadsService } from "../threads/threads.service";
 export class RecentController {
   constructor(
     private readonly threadsService: ThreadsService,
-    private readonly notesService: NotesService
+    private readonly notesService: NotesService,
   ) {}
 
   @Get()

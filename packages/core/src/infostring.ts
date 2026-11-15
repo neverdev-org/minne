@@ -37,7 +37,7 @@ export function parseInfoString(info: string): ParsedInfoString {
   let name = "";
   const nameStart = i;
   while (i < n && !WS.test(info[i]!)) {
-    if (info[i] === "=" ) break;
+    if (info[i] === "=") break;
     i++;
   }
   name = info.slice(nameStart, i);

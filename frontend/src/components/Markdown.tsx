@@ -119,7 +119,16 @@ const components: Components = {
   },
   input({ type, checked, ...rest }) {
     if (type === "checkbox") {
-      return <input type="checkbox" checked={!!checked} readOnly disabled aria-label={checked ? "done" : "to do"} {...rest} />;
+      return (
+        <input
+          type="checkbox"
+          checked={!!checked}
+          readOnly
+          disabled
+          aria-label={checked ? "done" : "to do"}
+          {...rest}
+        />
+      );
     }
     return null;
   },

@@ -18,7 +18,9 @@ export function Timeline({ props }: { props: Record<string, unknown> }) {
     : [];
 
   if (items.length === 0) {
-    return <div className="rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">Empty timeline</div>;
+    return (
+      <div className="rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">Empty timeline</div>
+    );
   }
 
   return (
@@ -27,8 +29,12 @@ export function Timeline({ props }: { props: Record<string, unknown> }) {
         <li key={i} className={cn("relative pb-5 last:pb-0", it.status === "upcoming" && "text-muted-foreground")}>
           <Dot status={it.status} />
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            {it.date && <span className="font-mono text-xs uppercase tracking-wide text-muted-foreground">{it.date}</span>}
-            <span className={cn("text-[0.95rem] font-semibold leading-snug", it.status === "current" && "text-foreground")}>
+            {it.date && (
+              <span className="font-mono text-xs uppercase tracking-wide text-muted-foreground">{it.date}</span>
+            )}
+            <span
+              className={cn("text-[0.95rem] font-semibold leading-snug", it.status === "current" && "text-foreground")}
+            >
               <Markdown inline>{it.title}</Markdown>
             </span>
             {it.status === "current" && (

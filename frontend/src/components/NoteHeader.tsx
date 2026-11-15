@@ -31,7 +31,10 @@ export function NoteHeader({
     <header className="mb-6">
       {/* Phones: actions share the breadcrumb row so the title runs full width. Wider: beside the title. */}
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-3 [grid-template-areas:'crumb_actions'_'title_title'] sm:[grid-template-areas:'crumb_crumb'_'title_actions']">
-        <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-1 self-center text-sm text-muted-foreground [grid-area:crumb]">
+        <nav
+          aria-label="Breadcrumb"
+          className="flex min-w-0 flex-wrap items-center gap-1 self-center text-sm text-muted-foreground [grid-area:crumb]"
+        >
           <Link to={`/spaces/${note.spaceId}`} className="hover:text-foreground">
             {spaceName ?? "Space"}
           </Link>
@@ -47,18 +50,18 @@ export function NoteHeader({
         <h1 className="min-w-0 text-3xl font-semibold leading-tight tracking-tight [grid-area:title]">{shown}</h1>
         <div className="flex shrink-0 items-center gap-1.5 self-start [grid-area:actions]">{actions}</div>
       </div>
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-          <ClientBadge client={note.updatedByClient} />
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span>updated {timeAgo(note.updatedAt)}</span>
-            </TooltipTrigger>
-            <TooltipContent>{formatDateTime(note.updatedAt)}</TooltipContent>
-          </Tooltip>
-          <span>v{note.version}</span>
-          <span className="font-mono">{note.id.length > 12 ? note.id.slice(0, 8) + "…" : note.id}</span>
-          {status}
-        </div>
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+        <ClientBadge client={note.updatedByClient} />
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span>updated {timeAgo(note.updatedAt)}</span>
+          </TooltipTrigger>
+          <TooltipContent>{formatDateTime(note.updatedAt)}</TooltipContent>
+        </Tooltip>
+        <span>v{note.version}</span>
+        <span className="font-mono">{note.id.length > 12 ? note.id.slice(0, 8) + "…" : note.id}</span>
+        {status}
+      </div>
     </header>
   );
 }

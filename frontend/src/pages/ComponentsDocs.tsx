@@ -49,7 +49,9 @@ export default function ComponentsDocsPage() {
   // Keep the mobile select in sync with the section in view, so picking the entry it
   // already shows is never a dead tap.
   useEffect(() => {
-    const sections = METAS.map((m) => document.getElementById(`comp-${m.name}`)).filter((el): el is HTMLElement => el !== null);
+    const sections = METAS.map((m) => document.getElementById(`comp-${m.name}`)).filter(
+      (el): el is HTMLElement => el !== null,
+    );
     if (!sections.length) return;
     const observer = new IntersectionObserver(
       (entries) => {
@@ -172,12 +174,7 @@ function Example({ source, blocks }: { source: string; blocks: ReturnType<typeof
         <pre className="overflow-x-auto rounded-xl border bg-muted/50 p-3 pt-11 pr-11 font-mono text-xs leading-relaxed text-foreground/90">
           <code>{source}</code>
         </pre>
-        <CopyButton
-          text={source}
-          label="Copy Markdown source"
-          variant="secondary"
-          className="absolute right-2 top-2"
-        />
+        <CopyButton text={source} label="Copy Markdown source" variant="secondary" className="absolute right-2 top-2" />
       </div>
     </div>
   );
@@ -215,7 +212,13 @@ function PropsTable({ rows }: { rows: PropRow[] }) {
                 {r.depth > 0 ? r.name.split(/[.[]/).pop() : r.name}
               </td>
               <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{r.type}</td>
-              <td className="px-3 py-2">{r.required ? <span className="text-foreground">yes</span> : <span className="text-muted-foreground">no</span>}</td>
+              <td className="px-3 py-2">
+                {r.required ? (
+                  <span className="text-foreground">yes</span>
+                ) : (
+                  <span className="text-muted-foreground">no</span>
+                )}
+              </td>
               <td className="px-3 py-2 font-mono text-xs text-muted-foreground">{r.default ?? "—"}</td>
               <td className="px-3 py-2 text-muted-foreground">{r.description ? <Md text={r.description} /> : "—"}</td>
             </tr>
@@ -227,10 +230,19 @@ function PropsTable({ rows }: { rows: PropRow[] }) {
 }
 
 const LINK_FORMS: { text: string; meaning: string }[] = [
-  { text: "[[Minne]]", meaning: "the note titled “Minne” in this space (case-insensitive; renames follow automatically)" },
+  {
+    text: "[[Minne]]",
+    meaning: "the note titled “Minne” in this space (case-insensitive; renames follow automatically)",
+  },
   { text: "[[Minne|the project]]", meaning: "same link, shown as “the project”" },
-  { text: "[[Minne#h2]]", meaning: "the heading or component with block id h2 inside that note; [[Minne#Design]] matches heading text" },
-  { text: "[[Projects/Minne]]", meaning: "the note “Minne” under the page “Projects” — use the path when two notes share a title" },
+  {
+    text: "[[Minne#h2]]",
+    meaning: "the heading or component with block id h2 inside that note; [[Minne#Design]] matches heading text",
+  },
+  {
+    text: "[[Projects/Minne]]",
+    meaning: "the note “Minne” under the page “Projects” — use the path when two notes share a title",
+  },
   { text: "[[Work Deep:Minne]]", meaning: "the note “Minne” in another space, by its space name" },
 ];
 

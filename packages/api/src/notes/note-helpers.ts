@@ -7,7 +7,7 @@ export const VERSION_MERGE_WINDOW_MS = 10 * 60 * 1000;
 export function shouldMergeVersions(
   previous: { threadId: string | null; createdAt: Date },
   next: { threadId: string | null; now: Date },
-  windowMs = VERSION_MERGE_WINDOW_MS
+  windowMs = VERSION_MERGE_WINDOW_MS,
 ): boolean {
   if (!previous.threadId || !next.threadId || previous.threadId !== next.threadId) return false;
   const age = next.now.getTime() - previous.createdAt.getTime();

@@ -1,6 +1,20 @@
 import { useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
-import { Blocks, ChevronRight, Clock, FileText, Folder, LogOut, Moon, PanelLeftClose, Plus, Search, Settings, Sun, Laptop } from "lucide-react";
+import {
+  Blocks,
+  ChevronRight,
+  Clock,
+  FileText,
+  Folder,
+  LogOut,
+  Moon,
+  PanelLeftClose,
+  Plus,
+  Search,
+  Settings,
+  Sun,
+  Laptop,
+} from "lucide-react";
 import { useCreateSpace, useLogout, useMe, useSpaceTree, useSpaces } from "@/api/hooks";
 import type { NoteTreeNode, Space } from "@/api/types";
 import { cn, isMac } from "@/lib/utils";
@@ -17,7 +31,9 @@ import { errorMessage } from "@/api/client";
 const navItem = ({ isActive }: { isActive: boolean }) =>
   cn(
     "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm transition-colors",
-    isActive ? "bg-foreground/[0.07] font-medium text-foreground" : "text-sidebar-foreground/80 hover:bg-foreground/[0.05] hover:text-foreground",
+    isActive
+      ? "bg-foreground/[0.07] font-medium text-foreground"
+      : "text-sidebar-foreground/80 hover:bg-foreground/[0.05] hover:text-foreground",
   );
 
 export function Sidebar({
@@ -44,7 +60,11 @@ export function Sidebar({
   return (
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between px-3 pb-2 pt-4">
-        <NavLink to="/" onClick={onNavigate} className="flex items-center gap-2 px-2 text-base font-semibold tracking-tight">
+        <NavLink
+          to="/"
+          onClick={onNavigate}
+          className="flex items-center gap-2 px-2 text-base font-semibold tracking-tight"
+        >
           <Mark className="size-6 shrink-0" />
           Minne
         </NavLink>
@@ -69,7 +89,9 @@ export function Sidebar({
           >
             <Search className="size-4" />
             <span className="flex-1 text-left">Search…</span>
-            <kbd className="hidden rounded border bg-muted px-1.5 font-mono text-[10px] text-muted-foreground md:inline">{isMac() ? "⌘" : "Ctrl"} K</kbd>
+            <kbd className="hidden rounded border bg-muted px-1.5 font-mono text-[10px] text-muted-foreground md:inline">
+              {isMac() ? "⌘" : "Ctrl"} K
+            </kbd>
           </button>
         </div>
       )}
@@ -99,7 +121,9 @@ export function Sidebar({
           {(spaces ?? []).map((s) => (
             <SpaceItem key={s.id} space={s} onNavigate={onNavigate} />
           ))}
-          {spaces && spaces.length === 0 && <li className="px-2.5 py-1.5 text-sm text-muted-foreground">No spaces yet</li>}
+          {spaces && spaces.length === 0 && (
+            <li className="px-2.5 py-1.5 text-sm text-muted-foreground">No spaces yet</li>
+          )}
         </ul>
       </div>
 
@@ -147,7 +171,12 @@ function SpaceItem({ space, onNavigate }: { space: Space; onNavigate?: () => voi
 
   return (
     <li>
-      <div className={cn("group flex items-center rounded-md", active ? "bg-foreground/[0.07]" : "hover:bg-foreground/[0.05]")}>
+      <div
+        className={cn(
+          "group flex items-center rounded-md",
+          active ? "bg-foreground/[0.07]" : "hover:bg-foreground/[0.05]",
+        )}
+      >
         <button
           type="button"
           onClick={() => setOpen((o) => !o)}
@@ -160,7 +189,10 @@ function SpaceItem({ space, onNavigate }: { space: Space; onNavigate?: () => voi
         <NavLink
           to={`/spaces/${space.id}`}
           onClick={onNavigate}
-          className={cn("flex min-w-0 flex-1 items-center gap-2 py-1.5 pr-2 text-sm", active ? "font-medium text-foreground" : "text-sidebar-foreground/80 hover:text-foreground")}
+          className={cn(
+            "flex min-w-0 flex-1 items-center gap-2 py-1.5 pr-2 text-sm",
+            active ? "font-medium text-foreground" : "text-sidebar-foreground/80 hover:text-foreground",
+          )}
         >
           <Folder className="size-4 shrink-0" />
           <span className="truncate">{space.name}</span>
@@ -186,7 +218,10 @@ function TreeItem({ node, depth, onNavigate }: { node: NoteTreeNode; depth: numb
   const [open, setOpen] = useState(false);
   return (
     <li>
-      <div className={cn("flex items-center rounded-md", active ? "bg-foreground/[0.07]" : "hover:bg-foreground/[0.05]")} style={{ paddingLeft: depth * 10 }}>
+      <div
+        className={cn("flex items-center rounded-md", active ? "bg-foreground/[0.07]" : "hover:bg-foreground/[0.05]")}
+        style={{ paddingLeft: depth * 10 }}
+      >
         {hasChildren ? (
           <button
             type="button"
@@ -203,7 +238,10 @@ function TreeItem({ node, depth, onNavigate }: { node: NoteTreeNode; depth: numb
         <NavLink
           to={`/notes/${node.id}`}
           onClick={onNavigate}
-          className={cn("flex min-w-0 flex-1 items-center gap-1.5 py-1 pr-2 text-[13px]", active ? "font-medium text-foreground" : "text-sidebar-foreground/75 hover:text-foreground")}
+          className={cn(
+            "flex min-w-0 flex-1 items-center gap-1.5 py-1 pr-2 text-[13px]",
+            active ? "font-medium text-foreground" : "text-sidebar-foreground/75 hover:text-foreground",
+          )}
         >
           <FileText className="size-3.5 shrink-0 opacity-70" />
           <span className="truncate">{node.title || "Untitled"}</span>
@@ -239,7 +277,8 @@ function NewSpaceDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
                 onOpenChange(false);
                 navigate(`/spaces/${s.id}`);
               },
-              onError: (err) => toast({ title: "Could not create space", description: errorMessage(err), tone: "error" }),
+              onError: (err) =>
+                toast({ title: "Could not create space", description: errorMessage(err), tone: "error" }),
             });
           }}
         >
@@ -248,7 +287,13 @@ function NewSpaceDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
           </DialogHeader>
           <div className="grid gap-2">
             <Label htmlFor="space-name">Name</Label>
-            <Input id="space-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Projects" autoFocus />
+            <Input
+              id="space-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Projects"
+              autoFocus
+            />
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

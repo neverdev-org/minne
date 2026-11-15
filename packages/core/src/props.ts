@@ -97,7 +97,8 @@ function typeOf(schema: z.ZodTypeAny): { text: string; enumValues?: EnumValue[] 
         return { text: values.map(String).join(" | "), enumValues: values };
       }
       // YAML scalar (string | number | boolean, stringified by a transform): document it as a string.
-      if (parts.every((p) => p.text === "string" || p.text === "number" || p.text === "boolean")) return { text: "string" };
+      if (parts.every((p) => p.text === "string" || p.text === "number" || p.text === "boolean"))
+        return { text: "string" };
       return { text: parts.map((p) => p.text).join(" | ") };
     }
     case "ZodArray": {
@@ -118,7 +119,7 @@ function typeOf(schema: z.ZodTypeAny): { text: string; enumValues?: EnumValue[] 
       return typeOf(def.schema as z.ZodTypeAny);
     default:
       return { text: "value" };
-    }
+  }
 }
 
 /**

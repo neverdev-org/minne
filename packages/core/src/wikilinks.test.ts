@@ -4,7 +4,13 @@ import { WIKILINK_RE, parseWikilink, prefixLinkSpace, renameLinkTarget, rewriteW
 
 test("parseWikilink splits label, anchor, space prefix and title path", () => {
   assert.deepEqual(parseWikilink("Minne"), {
-    raw: "Minne", head: "Minne", label: null, target: "Minne", space: null, path: ["Minne"], anchor: null,
+    raw: "Minne",
+    head: "Minne",
+    label: null,
+    target: "Minne",
+    space: null,
+    path: ["Minne"],
+    anchor: null,
   });
   const l = parseWikilink(" Work/Deep/Minne #h2 | the note ");
   assert.equal(l.raw, "Work/Deep/Minne #h2 | the note");
@@ -48,9 +54,15 @@ test("prefixLinkSpace turns a same-space link into a space-prefixed one", () => 
 
 test("WIKILINK_RE captures full inner text and never crosses a line", () => {
   const hits = [..."see [[A|b]] and [[C]]\nno [[D]] here".matchAll(WIKILINK_RE)];
-  assert.deepEqual(hits.map((m) => m[0]), ["[[A|b]]", "[[C]]", "[[D]]"]);
+  assert.deepEqual(
+    hits.map((m) => m[0]),
+    ["[[A|b]]", "[[C]]", "[[D]]"],
+  );
   assert.equal(hits[0]![1], "A|b");
-  assert.equal(rewriteWikilinks("[[broken\nlink]] stays", () => "x"), "[[broken\nlink]] stays");
+  assert.equal(
+    rewriteWikilinks("[[broken\nlink]] stays", () => "x"),
+    "[[broken\nlink]] stays",
+  );
 });
 
 test("rewriteWikilinks rewrites prose, text components and YAML, never code", () => {
@@ -101,5 +113,8 @@ test("rewriteWikilinks reaches into columns and keeps untouched links", () => {
 });
 
 test("rewriteWikilinks on plain text with no components still works", () => {
-  assert.equal(rewriteWikilinks("a [[x]] b", () => "y"), "a [[y]] b");
+  assert.equal(
+    rewriteWikilinks("a [[x]] b", () => "y"),
+    "a [[y]] b",
+  );
 });
