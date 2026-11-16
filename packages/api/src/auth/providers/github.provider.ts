@@ -1,12 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
-import type { ConfigService } from "../../config/config.service";
-import {
-  type CallbackChecks,
-  type ExternalIdentity,
-  ProviderError,
-  type SignInProvider,
-  type StartResult,
-} from "./external-identity";
+import { ConfigService } from "../../config/config.service";
+import { CallbackChecks, ExternalIdentity, ProviderError, SignInProvider, StartResult } from "./external-identity";
 
 const AUTHORIZE_URL = "https://github.com/login/oauth/authorize";
 const TOKEN_URL = "https://github.com/login/oauth/access_token";

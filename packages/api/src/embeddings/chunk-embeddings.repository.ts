@@ -1,7 +1,7 @@
 import { HNSW_INDEX_NAME, hnswIndexSql } from "./vector-index";
 import { Injectable, Logger } from "@nestjs/common";
 import { InjectConnection } from "@nestjs/sequelize";
-import { QueryTypes, type Sequelize } from "sequelize";
+import { QueryTypes, Sequelize } from "sequelize";
 
 /** pgvector accepts a literal like '[0.1,0.2,…]' cast with ::vector. */
 export function toVectorLiteral(embedding: number[]): string {

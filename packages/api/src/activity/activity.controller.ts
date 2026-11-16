@@ -2,7 +2,7 @@ import { Controller, Get, Query } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/current-user.decorator";
 import type { AuthUser } from "../auth/auth-user";
-import type { ActivityService } from "./activity.service";
+import { ActivityService } from "./activity.service";
 
 @ApiTags("activity")
 @Controller("activity")

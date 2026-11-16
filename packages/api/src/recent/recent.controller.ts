@@ -2,8 +2,8 @@ import { Controller, Get, Query } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/current-user.decorator";
 import type { AuthUser } from "../auth/auth-user";
-import type { NotesService } from "../notes/notes.service";
-import type { ThreadsService } from "../threads/threads.service";
+import { NotesService } from "../notes/notes.service";
+import { ThreadsService } from "../threads/threads.service";
 
 @ApiTags("recent")
 @Controller("recent")

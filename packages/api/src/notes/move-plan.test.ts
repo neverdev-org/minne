@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { type MoveError, planMove, type MovePlanInput } from "./move-plan";
+import { MoveError, planMove, type MovePlanInput } from "./move-plan";
 
 const base = (over: Partial<MovePlanInput> = {}): MovePlanInput => ({
   note: { id: "root", title: "Ideas", spaceId: "A", parentId: null },

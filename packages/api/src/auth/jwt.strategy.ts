@@ -3,8 +3,8 @@ import { InjectModel } from "@nestjs/sequelize";
 import { PassportStrategy } from "@nestjs/passport";
 import { ExtractJwt, Strategy } from "passport-jwt";
 import type { Request } from "express";
-import type { ConfigService } from "../config/config.service";
-import { type AuthUser, WEB_CLIENT } from "./auth-user";
+import { ConfigService } from "../config/config.service";
+import { AuthUser, WEB_CLIENT } from "./auth-user";
 import { User } from "./user.model";
 
 export interface JwtPayload {

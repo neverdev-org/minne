@@ -3,8 +3,8 @@ import { ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/current-user.decorator";
 import type { AuthUser } from "../auth/auth-user";
 import { Public } from "../common/decorators/public.decorator";
-import type { CreateShareDto } from "./dto/create-share.dto";
-import type { SharesService } from "./shares.service";
+import { CreateShareDto } from "./dto/create-share.dto";
+import { SharesService } from "./shares.service";
 
 @ApiTags("shares")
 @Controller()
