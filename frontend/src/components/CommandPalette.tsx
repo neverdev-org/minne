@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Clock, FileText, Link2, MessageSquare, Search, Settings } from "lucide-react";
+import { Clock, FileText, MessageSquare, Search, Settings } from "lucide-react";
 import { useSearch, useRecent } from "@/api/hooks";
 import type { SearchHit } from "@/api/types";
 import {
@@ -20,6 +20,36 @@ function useDebounced<T>(value: T, ms: number): T {
     return () => clearTimeout(t);
   }, [value, ms]);
   return v;
+}
+
+/**
+ * Height left for the list on a phone. `vh` ignores the on-screen keyboard on iOS, so a list
+ * sized by it can run under the keyboard; then a scroll inside the list scrolls the page and
+ * drags the dialog under the status bar. The visual viewport is what is really visible.
+ */
+function useListMaxHeight(open: boolean): number | undefined {
+  const [max, setMax] = useState<number | undefined>(undefined);
+  useEffect(() => {
+    if (!open) return;
+    const vv = window.visualViewport;
+    const measure = () => {
+      if (window.innerWidth >= 640 || !vv) {
+        setMax(undefined);
+        return;
+      }
+      // Dialog top is 8% of the layout viewport; the input row is 44px plus borders and padding.
+      const top = window.innerHeight * 0.08;
+      setMax(Math.max(120, Math.floor(vv.height - top - 44 - 24)));
+    };
+    measure();
+    vv?.addEventListener("resize", measure);
+    window.addEventListener("resize", measure);
+    return () => {
+      vv?.removeEventListener("resize", measure);
+      window.removeEventListener("resize", measure);
+    };
+  }, [open]);
+  return max;
 }
 
 function groupHits(hits: SearchHit[]): { noteId: string; title: string | null; hits: SearchHit[] }[] {
@@ -49,12 +79,13 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
   };
 
   const groups = groupHits(search.data ?? []);
+  const listMax = useListMaxHeight(open);
 
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
       <Command shouldFilter={!dq}>
         <CommandInput placeholder="Search notes or jump to…" value={q} onValueChange={setQ} />
-        <CommandList>
+        <CommandList style={listMax === undefined ? undefined : { maxHeight: listMax }}>
           {dq ? (
             <>
               {search.isFetching && groups.length === 0 && (
@@ -96,11 +127,8 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
                 <CommandItem value="search page" onSelect={() => go("/search")}>
                   <Search /> Search
                 </CommandItem>
-                <CommandItem value="api tokens settings" onSelect={() => go("/settings/tokens")}>
-                  <Settings /> API tokens
-                </CommandItem>
-                <CommandItem value="connect client settings" onSelect={() => go("/settings/connect")}>
-                  <Link2 /> Connect a client
+                <CommandItem value="settings account tokens connect" onSelect={() => go("/settings/account")}>
+                  <Settings /> Settings
                 </CommandItem>
               </CommandGroup>
               {recent.data && recent.data.notes.length > 0 && (

@@ -53,7 +53,10 @@ function CommandInput({ className, ...props }: React.ComponentProps<typeof Comma
 function CommandList({ className, ...props }: React.ComponentProps<typeof CommandPrimitive.List>) {
   return (
     <CommandPrimitive.List
-      className={cn("max-h-[min(60vh,22rem)] overflow-y-auto overflow-x-hidden p-1 outline-none", className)}
+      className={cn(
+        "max-h-[min(60vh,22rem)] overflow-y-auto overflow-x-hidden overscroll-contain p-1 outline-none",
+        className,
+      )}
       {...props}
     />
   );
