@@ -1,65 +1,178 @@
 # Minne
 
-One memory every chat can write to. A self-hosted MCP server for notes that look good: models
-(Claude, Claude Code, later ChatGPT) write Markdown with a small set of component blocks, Minne renders
-them with a consistent design, and every conversation leaves a *thread* you can find again.
+**One memory every chat can write to.** Minne is a self-hosted MCP server for notes that look good.
+Models — Claude, Claude Code, later ChatGPT — write Markdown through a small set of component blocks
+(callouts, decisions, timelines, checklists, charts and more), Minne renders them with one consistent
+design, and every conversation leaves a *thread* you can find again. It is multi-tenant from the start
+(you own your spaces) but happiest as a personal tool: your notes, your database, your machine.
 
 - `packages/core` — domain core: parse, validate, assign block ids, patch, chunk (shared TypeScript, no I/O)
-- `packages/api` — NestJS API, MCP endpoint (`POST /api/mcp`), built-in OAuth 2.1 server with dynamic client registration
-- `frontend` — Vite + React web app: renderer, spaces and nested pages, threads timeline, search, sharing
+- `packages/api` — NestJS API and MCP endpoint (`POST /api/mcp`) with a built-in OAuth 2.1 server
+- `frontend` — Vite + React web app: the renderer, spaces and nested pages, threads timeline, search
 
-See `CLAUDE.md` for the architecture and contracts.
+The full architecture, data model and contracts are in [`docs/architecture.md`](docs/architecture.md).
 
-## Run locally
+## What you get
+
+- **Components that render, not just text.** A decision is a decision block, a checklist ticks, a
+  timeline lays out — the same design every time, whichever model wrote it.
+- **Threads.** Every conversation the model has with your notes is captured as a thread you can revisit
+  and search, without filing anything by hand.
+- **Wikilinks.** `[[Another note]]` links pages together; Minne resolves them, keeps them in sync when
+  you rename or move, and shows backlinks.
+- **MCP for Claude and Claude Code.** Connect over a personal token or full OAuth, and the model reads
+  a component guide so it writes good notes on the first try.
+- **Real login.** Sign in with GitHub or any OpenID Connect provider (Matrix Authentication Service is
+  the one it is tuned for). Invite links let you add people.
+- **Search that remembers.** Full-text plus optional semantic search over your notes.
+
+## Run it
+
+You need Docker (for Postgres and, optionally, the container image) and, to build from source,
+[Node 24 or newer](https://nodejs.org).
+
+### Run the published image
+
+> **Coming soon.** Minne does not publish a container image yet — that is a work in progress. Until it
+> does, use one of the two paths below: build the image locally, or run from source. This section will
+> hold the exact `docker run` / compose snippet and image tag once the published image lands.
+
+### Run the image you build locally
+
+`compose.yml` is an environment-neutral stack (api, migrate, Postgres + pgvector). The tracked
+`compose.override.yml` adds host ports and a local build, so two commands boot the production image
+on your machine:
 
 ```bash
-cp .env.example .env            # fill in OPENAI_API_KEY for embeddings (optional; search still works with full text)
-npm install
-scripts/dev.sh                  # Postgres via docker compose, migrations, API on :4301, web on :4300
-scripts/dev.sh logs
+cp .env.example .env        # then edit it — see the required settings below
+./docker.sh build           # builds minne:<version> from source (Docker, Node 24 base)
+docker compose up -d --build api migrate
 ```
 
-Open http://localhost:4300. In `AUTH_MODE=dev` a fixed `dev` user is signed in automatically.
+Open **http://localhost:4302** (the dev override maps the API — which serves the web app too — to
+`4302`; Postgres is on `5433`). With `AUTH_PROVIDERS=github` and your credentials filled in, the
+first person to sign in becomes the admin. Stop it with `docker compose down`.
 
-## Connect an MCP client
+> A built container has no `.env` baked in; compose loads your root `.env` at runtime. Because the
+> whole app is served from `4302` here, set both `API_BASE_URL` and `FRONTEND_BASE_URL` to
+> `http://localhost:4302`. To run it like a real deployment, front it with an HTTPS reverse proxy
+> and point both variables at that public `https://` origin.
 
-- **Claude Code** with a personal token (Settings → API tokens in the web app):
-  `claude mcp add --transport http minne <origin>/api/mcp --header "Authorization: Bearer mn_…"`
-- **Claude Code / claude.ai connector with OAuth**: point the client at `<origin>/api/mcp`; the server
-  advertises `/.well-known/oauth-authorization-server` and supports dynamic client registration.
+### Required settings
+
+Copy `.env.example` to `.env` and fill in at least:
+
+| Setting | What it is |
+|---|---|
+| `DATABASE_URL` | Postgres connection string (compose sets it for the local image run). |
+| `JWT_SECRET` | Long random string signing sessions; rotating it signs everyone out. |
+| `API_BASE_URL` / `FRONTEND_BASE_URL` | The public origin users and MCP clients reach. OAuth metadata and the MCP resource URL derive from it; production refuses an `http://` issuer. |
+| `AUTH_PROVIDERS` | Comma list of `github`, `oidc` (and `dev`, local only). A real deployment sets `github`, `oidc`, or both. |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | A GitHub OAuth app whose callback is `<API_BASE_URL>/api/auth/github/callback`. |
+| `ALLOWED_USERS` | Who may create an account, e.g. `github:<your-login>` (or `*` for anyone). The first sign-in becomes admin. |
+| `TRUST_PROXY` | Set to `1` behind one reverse proxy (Caddy); `0` if the container is exposed directly. |
+
+`AUTH_PROVIDERS=github` with `ALLOWED_USERS=github:<you>` is the shortest path to a usable instance:
+create a GitHub OAuth app, put its id and secret in `.env`, set the callback URL, and your first login
+makes you the admin. See [`docs/deploy.md`](docs/deploy.md) for full deployment, and
+[`SECURITY.md`](SECURITY.md) for the settings that keep an instance safe (never run `dev` on a
+reachable server; run behind HTTPS).
+
+### Optional: semantic search
+
+Point `OPENAI_API_KEY`, `OPENAI_BASE_URL` and `EMBED_MODEL` at any OpenAI-compatible
+`/v1/embeddings` endpoint (OpenAI, llama.cpp, Ollama, vLLM, …). Leave the key empty and search stays
+full-text only. Vectors are stored per model, so switching `EMBED_MODEL` re-embeds in the background.
+
+### Optional: error tracking
+
+`SENTRY_DSN` (server) and `SENTRY_WEB_DSN` (browser) report unhandled faults and failing MCP tool
+calls to any Sentry-compatible backend (GlitchTip works). Off by default — with no DSN nothing is
+sent — and note content is never included. See the note in `.env.example`.
+
+## Connect Claude and Claude Code
+
+Both talk to Minne over MCP at `<origin>/api/mcp`. There are two ways to authenticate.
+
+**A personal token** is the quickest — mint one in the web app under **Settings → API tokens** (a
+`mn_…` string shown once), then:
+
+```bash
+claude mcp add --transport http minne <origin>/api/mcp \
+  --header "Authorization: Bearer mn_…"
+```
+
+**OAuth** is what claude.ai and clients that support it use. Point the client at `<origin>/api/mcp`;
+Minne advertises `/.well-known/oauth-authorization-server` and supports dynamic client registration,
+so the client registers itself, sends you through sign-in once, and gets a token scoped to your
+account. OAuth tokens last 30 days.
 
 The component guide every model reads is the MCP resource `minne://guide/components`.
 
-## Error tracking (optional)
+## Build it yourself
 
-Minne can report unhandled server faults and failed requests — including errors inside MCP
-tool handlers (`create_note`, `search`, `patch_note`, …) — through the Sentry SDK, which also
-works with any Sentry-compatible backend such as [GlitchTip](https://glitchtip.com). It is **off by
-default**: with no `SENTRY_DSN` set the SDK is never initialised, nothing is sent, and there is no
-overhead — so a fresh open-source install never reports to anyone else's instance.
-
-To turn it on, set `SENTRY_DSN` for the server and `SENTRY_WEB_DSN` for the browser (the same DSN,
-or a second project), plus optionally `SENTRY_ENVIRONMENT` and `SENTRY_RELEASE`, wherever the API gets
-its environment. Both are runtime settings: the API hands the web app its DSN through
-`GET /api/config` when the page loads, so nothing is baked into the image and the published image
-reports nowhere until you point it somewhere **you** control.
-
-**What is sent:** the error type and stack, the request method and route, a request id, the space /
-note / thread ids an MCP call was given, and the user id. **Note bodies, markdown, search queries and
-other content are never sent** — request bodies, cookies, auth headers and long strings are scrubbed
-before anything leaves the process, and personal data (`sendDefaultPii`) is off. Events are tagged
-with the release (the image tag / git SHA), so regressions are traceable.
-
-Verify it in dev (this route is not registered in production):
+From source, on Node 24 or newer:
 
 ```bash
-curl 'http://localhost:4301/api/_debug/error'            # a 500 → reported when a DSN is set
-curl 'http://localhost:4301/api/_debug/error?type=http'  # a 404 → not reported (expected client error)
+npm ci             # install the workspace dependencies
+npm run build      # core → api → web
+npm run test       # core + api unit tests (node --test) and frontend tests (vitest)
 ```
 
-To turn it off, clear `SENTRY_DSN` and `SENTRY_WEB_DSN` and restart.
+`npm run typecheck` and `npm run lint` are there too; run them before a PR (see
+[`CONTRIBUTING.md`](CONTRIBUTING.md)). To run this build, start Postgres (`docker compose up -d db`),
+`npm run db:migrate -w @minne/api`, then `npm run start:dev -w @minne/api` and
+`npm run dev -w @minne/web`.
 
-## Build, publish, deploy
+## Develop
 
-See `docs/deploy.md`: `./docker.sh build` for a local image, a GitHub release to publish it to your
-registry, and `just deploy <tag> ../minne-prod prod` to roll it out behind Caddy.
+On Linux, `scripts/dev.sh` brings up the whole stack — Postgres, the API on `:4301` in watch mode, and
+Vite on `:4300` — and keeps each in its own process tree so `stop` cleans up cleanly:
+
+```bash
+cp .env.example .env          # AUTH_PROVIDERS=dev signs a fixed admin user in, no login page
+scripts/dev.sh                # start (Postgres + migrations + api + web)
+scripts/dev.sh logs           # tail the logs
+scripts/dev.sh stop
+```
+
+`scripts/dev.sh` relies on `setsid`, so on **macOS** run the pieces directly instead:
+
+```bash
+docker compose up -d db
+npm run db:migrate -w @minne/api
+npm run start:dev -w @minne/api         # API on :4301
+npm run start:dev:frontend              # Vite on :4300, proxies the API
+```
+
+For sign-in work, `AUTH_PROVIDERS=dev` skips the login page entirely (local only — production refuses
+to start with `dev`). To exercise real OIDC locally, set `OIDC_ISSUER_URL=${FRONTEND_BASE_URL}/dex` in
+`.env`; `scripts/dev.sh` then renders Dex's config and starts it through the `oidc` compose profile.
+See `docs/notes.md` for the Dex test users and settings.
+
+## Status and roadmap
+
+Minne is pre-1.0 and used daily, but some things you might expect are deliberately not built yet:
+
+- **No file store**, so images are not hosted — external images render as links, not embedded pictures.
+- **No versions page yet.** Note history is recorded and served by the API, but there is no UI for it.
+- **No space sharing.** Members and roles are modelled and enforced in the API, but there is no way to
+  invite another person into a space yet.
+- **No ChatGPT connector.** ChatGPT's connector needs the published image and hosted OAuth; it is a
+  later milestone.
+- **No OAuth token refresh.** MCP OAuth tokens last 30 days and are re-authorized by hand, not renewed.
+
+## Documentation
+
+- [`docs/architecture.md`](docs/architecture.md) — stack, content model, data model, REST and MCP contracts
+- [`docs/deploy.md`](docs/deploy.md) — build the image, run with compose, deployment examples
+- [`docs/notes.md`](docs/notes.md) — implementation notes and next steps
+- [`CONTRIBUTING.md`](CONTRIBUTING.md) — dev setup, lint/format/test, pull requests
+- [`SECURITY.md`](SECURITY.md) — how to report a vulnerability and what a deployment must get right
+
+## License and credits
+
+Minne is licensed under the [MIT License](LICENSE). It stands on
+[shadcn/ui](https://ui.shadcn.com) and [lucide](https://lucide.dev) for the interface, and the
+[Model Context Protocol SDK](https://modelcontextprotocol.io) for the MCP server. Found a security
+problem? See [SECURITY.md](SECURITY.md).

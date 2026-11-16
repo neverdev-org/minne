@@ -135,15 +135,3 @@ review. Read this before the next piece of work; the "Proper login" section is t
   the prefix up to the first `:` and stops at the first `#` or `|` (a `/` in the name is fine — the
   prefix is cut before the title path starts).
 - Versions endpoint has a hook but no page.
-
-## Tooling on this workspace
-
-- `scripts/dev.sh start|stop|status|logs` (session-per-service; stop kills the whole tree).
-- Screenshots / browser tests: Playwright's Chromium is unpacked at
-  `~/.cache/ms-playwright/chromium-1194/chrome-linux/chrome` (`playwright install` hangs while
-  unpacking; `curl` the zip from `cdn.playwright.dev/builds/chromium/1194/chromium-linux.zip` and
-  `unzip` it there). Its shared libraries are in `APT_PACKAGES` in `~/setup.sh`. Install
-  `playwright@1.56.1` in a scratch dir and launch with `executablePath` and `--no-sandbox`.
-- After `npm install`, npm 11 may hold back install scripts: `npm install-scripts approve esbuild`.
-- The local database's embedding column is currently `vector(1024)` from a retype test; it will
-  adapt itself on the first real embedding.
