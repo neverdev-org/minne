@@ -1,8 +1,8 @@
 import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/sequelize";
-import { Op, QueryTypes, Sequelize, type Transaction } from "sequelize";
+import { Op, QueryTypes, Sequelize, Transaction } from "sequelize";
 import { Space } from "./space.model";
-import { SpaceMember, type SpaceRole } from "./space-member.model";
+import { SpaceMember, SpaceRole } from "./space-member.model";
 
 export interface SpaceDto {
   id: string;

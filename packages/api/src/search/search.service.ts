@@ -1,10 +1,10 @@
 import { cosineDistanceSql } from "../embeddings/vector-index";
 import { Injectable, Logger } from "@nestjs/common";
 import { InjectConnection } from "@nestjs/sequelize";
-import { QueryTypes, type Sequelize } from "sequelize";
+import { QueryTypes, Sequelize } from "sequelize";
 import type { AuthUser } from "../auth/auth-user";
-import type { SpacesService } from "../spaces/spaces.service";
-import type { EmbeddingService } from "../embeddings/embedding.service";
+import { SpacesService } from "../spaces/spaces.service";
+import { EmbeddingService } from "../embeddings/embedding.service";
 import { toVectorLiteral } from "../embeddings/chunk-embeddings.repository";
 import { capPerGroup, normalizeScores, rrfMerge } from "./rrf";
 

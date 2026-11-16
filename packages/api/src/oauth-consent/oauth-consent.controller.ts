@@ -21,7 +21,7 @@ import type { AuthUser } from "../auth/auth-user";
 import { OAuthAuthorizationRequest } from "../oauth/oauth-authorization-request.model";
 import { OAuthClient } from "../oauth/oauth-client.model";
 import { OAuthAuthorizationCode, hashCode } from "../oauth/oauth-authorization-code.model";
-import type { OAuthDecisionDto, OAuthDecisionRequestDto, OAuthRequestDto } from "./dto/oauth-consent.dto";
+import { OAuthDecisionDto, OAuthDecisionRequestDto, OAuthRequestDto } from "./dto/oauth-consent.dto";
 
 /** Authorization codes are single-use and short-lived. */
 const CODE_TTL_MS = 10 * 60 * 1000;

@@ -1,10 +1,10 @@
 import { GoneException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/sequelize";
-import type { Sequelize } from "sequelize";
+import { Sequelize } from "sequelize";
 import type { AuthUser } from "../auth/auth-user";
-import type { ConfigService } from "../config/config.service";
+import { ConfigService } from "../config/config.service";
 import { Note } from "../notes/note.model";
-import type { NotesService } from "../notes/notes.service";
+import { NotesService } from "../notes/notes.service";
 import { ShareLink } from "./share-link.model";
 import { generateShareToken, hashShareToken, isPlausibleShareToken } from "./share-token";
 

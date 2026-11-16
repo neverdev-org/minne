@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import type { ConfigService as NestConfigService } from "@nestjs/config";
+import { ConfigService as NestConfigService } from "@nestjs/config";
 
 export type AuthProviderId = "dev" | "github" | "oidc";
 const AUTH_PROVIDER_IDS: AuthProviderId[] = ["dev", "github", "oidc"];

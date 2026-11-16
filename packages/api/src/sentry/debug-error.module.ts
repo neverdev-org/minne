@@ -1,4 +1,4 @@
-import { Controller, type DynamicModule, Get, NotFoundException, Query } from "@nestjs/common";
+import { Controller, DynamicModule, Get, NotFoundException, Query } from "@nestjs/common";
 import { Module } from "@nestjs/common";
 import { Public } from "../common/decorators/public.decorator";
 import { sentryEnabled } from "../sentry/sentry";

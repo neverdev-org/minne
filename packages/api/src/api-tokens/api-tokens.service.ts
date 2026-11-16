@@ -5,7 +5,7 @@ import { Op } from "sequelize";
 import { User } from "../auth/user.model";
 import type { AuthUser } from "../auth/auth-user";
 import { ApiToken, hashApiToken } from "./api-token.model";
-import type { ApiTokenDto, CreatedApiTokenDto } from "./dto/api-token.dto";
+import { ApiTokenDto, CreatedApiTokenDto } from "./dto/api-token.dto";
 
 export const TOKEN_PREFIX = "mn_";
 

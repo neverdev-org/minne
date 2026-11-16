@@ -2,9 +2,9 @@ import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Que
 import { ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/current-user.decorator";
 import type { AuthUser } from "../auth/auth-user";
-import type { MoveThreadNoteDto } from "./dto/move-thread-note.dto";
-import type { UpdateThreadDto } from "./dto/update-thread.dto";
-import type { ThreadsService } from "./threads.service";
+import { MoveThreadNoteDto } from "./dto/move-thread-note.dto";
+import { UpdateThreadDto } from "./dto/update-thread.dto";
+import { ThreadsService } from "./threads.service";
 
 @ApiTags("threads")
 @Controller("threads")

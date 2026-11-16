@@ -15,30 +15,25 @@ import {
 import { ApiTags } from "@nestjs/swagger";
 import { randomBytes } from "node:crypto";
 import type { CookieOptions, Request, Response } from "express";
-import type { ConfigService } from "../config/config.service";
+import { ConfigService } from "../config/config.service";
 import { Public } from "../common/decorators/public.decorator";
 import { SessionAuthOnly } from "../common/decorators/session-auth-only.decorator";
-import { AccountDisabledError, type AuthService, InviteRejectedError, NotAllowedError } from "./auth.service";
+import { AccountDisabledError, AuthService, InviteRejectedError, NotAllowedError } from "./auth.service";
 import type { AuthUser } from "./auth-user";
 import { CurrentUser } from "./current-user.decorator";
 import { SESSION_COOKIE } from "./jwt.strategy";
 import {
   AUTH_STATE_COOKIE,
   AUTH_STATE_TTL_MS,
-  type AuthState,
+  AuthState,
   decodeSignedState,
   encodeSignedState,
   resolveReturnTo,
   safeEqual,
 } from "./oauth-state";
-import {
-  type ExternalIdentity,
-  ProviderError,
-  type SignInProvider,
-  type StartResult,
-} from "./providers/external-identity";
-import type { GithubProvider } from "./providers/github.provider";
-import type { OidcProvider } from "./providers/oidc.provider";
+import { type ExternalIdentity, ProviderError, SignInProvider, type StartResult } from "./providers/external-identity";
+import { GithubProvider } from "./providers/github.provider";
+import { OidcProvider } from "./providers/oidc.provider";
 
 /**
  * Sign-in with external providers. Flow: `/auth/:provider/start` stores a signed

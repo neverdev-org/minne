@@ -1,7 +1,7 @@
 import { Controller, Get, NotFoundException, Param, ParseUUIDPipe, Post } from "@nestjs/common";
 import { ApiCookieAuth, ApiTags } from "@nestjs/swagger";
 import { SessionAuthOnly } from "../common/decorators/session-auth-only.decorator";
-import type { AuthService } from "./auth.service";
+import { AuthService } from "./auth.service";
 import type { AuthUser } from "./auth-user";
 import { CurrentUser } from "./current-user.decorator";
 import type { User } from "./user.model";

@@ -54,5 +54,19 @@
     "parser": {
       "tailwindDirectives": true
     }
-  }
+  },
+  "overrides": [
+    {
+      // NestJS resolves constructor injection and DTO validation from decorator metadata, which
+      // needs the class imported as a value. A type-only import erases it and the API fails to boot.
+      "includes": ["packages/api/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "useImportType": "off"
+          }
+        }
+      }
+    }
+  ]
 }
