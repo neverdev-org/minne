@@ -5,7 +5,10 @@ import { identityFromClaims } from "./oidc.provider";
 const ISSUER = "https://auth.example.org";
 
 test("OIDC identity keeps a verified email and one without a verification claim", () => {
-  assert.equal(identityFromClaims({ email: "anna@example.org", email_verified: true }, ISSUER, "s1").email, "anna@example.org");
+  assert.equal(
+    identityFromClaims({ email: "anna@example.org", email_verified: true }, ISSUER, "s1").email,
+    "anna@example.org",
+  );
   assert.equal(identityFromClaims({ email: "anna@example.org" }, ISSUER, "s1").email, "anna@example.org");
 });
 

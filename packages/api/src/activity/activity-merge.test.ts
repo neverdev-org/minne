@@ -77,10 +77,7 @@ describe("mergeActivity", () => {
   });
 
   it("returns newest first and honours the limit", () => {
-    const events = mergeActivity(
-      [row({ at: "2026-11-09T09:00:00.000Z" }), row({ at: "2026-11-10T09:00:00.000Z" })],
-      1
-    );
+    const events = mergeActivity([row({ at: "2026-11-09T09:00:00.000Z" }), row({ at: "2026-11-10T09:00:00.000Z" })], 1);
     assert.equal(events.length, 1);
     assert.equal(events[0].day, "2026-11-10");
   });

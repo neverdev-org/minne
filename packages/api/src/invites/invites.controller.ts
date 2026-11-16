@@ -1,14 +1,14 @@
 import { Body, Controller, Get, HttpException, HttpStatus, Param, ParseUUIDPipe, Post, Req } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import type { Request } from "express";
-import { AuthService } from "../auth/auth.service";
+import type { AuthService } from "../auth/auth.service";
 import type { AuthUser } from "../auth/auth-user";
 import { CurrentUser } from "../auth/current-user.decorator";
 import { Public } from "../common/decorators/public.decorator";
 import { SessionAuthOnly } from "../common/decorators/session-auth-only.decorator";
-import { CreateInviteDto } from "./dto/create-invite.dto";
+import type { CreateInviteDto } from "./dto/create-invite.dto";
 import { RateLimiter } from "./invite-rules";
-import { InvitesService } from "./invites.service";
+import type { InvitesService } from "./invites.service";
 
 /** Public lookups per client IP: plenty for a person, useless for guessing 256-bit tokens. */
 const lookupLimiter = new RateLimiter(20, 60_000);
@@ -22,7 +22,7 @@ const lookupLimiter = new RateLimiter(20, 60_000);
 export class InvitesController {
   constructor(
     private readonly invitesService: InvitesService,
-    private readonly authService: AuthService
+    private readonly authService: AuthService,
   ) {}
 
   @SessionAuthOnly()

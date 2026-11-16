@@ -36,7 +36,7 @@ describe("invite tokens", () => {
   });
   it("rejects malformed tokens before any lookup", () => {
     assert.equal(isPlausibleInviteToken("short"), false);
-    assert.equal(isPlausibleInviteToken("a".repeat(42) + "/"), false);
+    assert.equal(isPlausibleInviteToken(`${"a".repeat(42)}/`), false);
     assert.equal(isPlausibleInviteToken(undefined), false);
   });
 });

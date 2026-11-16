@@ -1,8 +1,8 @@
 import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/sequelize";
-import { Op, QueryTypes, Sequelize, Transaction } from "sequelize";
+import { Op, QueryTypes, Sequelize, type Transaction } from "sequelize";
 import { Space } from "./space.model";
-import { SpaceMember, SpaceRole } from "./space-member.model";
+import { SpaceMember, type SpaceRole } from "./space-member.model";
 
 export interface SpaceDto {
   id: string;
@@ -35,14 +35,14 @@ export class SpacesService {
   constructor(
     @InjectModel(Space) private readonly spaces: typeof Space,
     @InjectModel(SpaceMember) private readonly members: typeof SpaceMember,
-    @InjectConnection() private readonly sequelize: Sequelize
+    @InjectConnection() private readonly sequelize: Sequelize,
   ) {}
 
   /** `outer`: run inside a caller's transaction (user creation makes the default space in the same one). */
   async create(
     ownerId: string,
     input: { name: string; description?: string | null },
-    outer?: Transaction
+    outer?: Transaction,
   ): Promise<SpaceDto> {
     const base = slugify(input.name);
     return this.sequelize.transaction({ transaction: outer }, async (transaction) => {
@@ -57,7 +57,7 @@ export class SpacesService {
 
       const space = await this.spaces.create(
         { ownerId, name: input.name.trim(), slug, description: input.description ?? null },
-        { transaction }
+        { transaction },
       );
       await this.members.create({ spaceId: space.id, userId: ownerId, role: "owner" }, { transaction });
       return this.toDto(space, "owner");
@@ -78,7 +78,7 @@ export class SpacesService {
     const rows = (await this.sequelize.query(
       `SELECT id FROM spaces WHERE owner_id = :userId
        UNION SELECT space_id AS id FROM space_members WHERE user_id = :userId`,
-      { type: QueryTypes.SELECT, replacements: { userId } }
+      { type: QueryTypes.SELECT, replacements: { userId } },
     )) as { id: string }[];
     return rows.map((r) => r.id);
   }
@@ -112,7 +112,7 @@ export class SpacesService {
     const [counts] = (await this.sequelize.query(
       `SELECT (SELECT count(*) FROM notes WHERE space_id = :id)::int AS note_count,
               (SELECT count(*) FROM threads WHERE space_id = :id)::int AS thread_count`,
-      { type: QueryTypes.SELECT, replacements: { id: spaceId } }
+      { type: QueryTypes.SELECT, replacements: { id: spaceId } },
     )) as { note_count: number; thread_count: number }[];
     return { ...this.toDto(space, role), noteCount: counts.note_count, threadCount: counts.thread_count };
   }
@@ -135,7 +135,10 @@ export class SpacesService {
         id: { [Op.in]: ids },
         [Op.or]: isUuid
           ? [{ id: needle }]
-          : [{ slug: needle.toLowerCase() }, Sequelize.where(Sequelize.fn("lower", Sequelize.col("name")), needle.toLowerCase())],
+          : [
+              { slug: needle.toLowerCase() },
+              Sequelize.where(Sequelize.fn("lower", Sequelize.col("name")), needle.toLowerCase()),
+            ],
       },
     });
     if (!space) throw new NotFoundException(`Space "${needle}" not found`);

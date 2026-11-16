@@ -37,7 +37,11 @@ export default function ThreadsPage() {
       {threads.isLoading && <PageSkeleton />}
       {threads.isError && <ErrorState error={threads.error} retry={() => threads.refetch()} />}
       {threads.data && threads.data.length === 0 && (
-        <EmptyState icon={MessageSquare} title="No threads yet" description="A thread is created the first time a client writes without passing one." />
+        <EmptyState
+          icon={MessageSquare}
+          title="No threads yet"
+          description="A thread is created the first time a client writes without passing one."
+        />
       )}
       {threads.data && threads.data.length > 0 && (
         <div className="flex flex-col">

@@ -18,7 +18,11 @@ export interface ProviderGuardResult {
  * laptop and never on a reachable server, so production refuses it unless the operator
  * opts in explicitly. Credentials for github/oidc are checked by the caller.
  */
-export function checkAuthProviders({ providers, isProduction, allowInsecureDevLogin }: ProviderGuardInput): ProviderGuardResult {
+export function checkAuthProviders({
+  providers,
+  isProduction,
+  allowInsecureDevLogin,
+}: ProviderGuardInput): ProviderGuardResult {
   const warnings: string[] = [];
   if (providers.length === 0) {
     return {

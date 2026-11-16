@@ -36,7 +36,11 @@ export function Decision({ props }: { props: Record<string, unknown> }) {
         <div className="min-w-0">
           <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Decision</div>
           <div className="mt-0.5 text-[0.95rem] font-semibold leading-snug">
-            {question ? <Markdown inline>{question}</Markdown> : <span className="text-muted-foreground">No question</span>}
+            {question ? (
+              <Markdown inline>{question}</Markdown>
+            ) : (
+              <span className="text-muted-foreground">No question</span>
+            )}
           </div>
         </div>
       </header>

@@ -26,7 +26,9 @@ export interface ActivityEvent {
   kind: ActivityKind;
   /** Null once the note is gone (deleted events). */
   note: { id: string; title: string; spaceId: string; spaceName: string } | null;
-  actor: { kind: "client"; clientId: string; clientName: string } | { kind: "web"; userId: string; displayName: string };
+  actor:
+    | { kind: "client"; clientId: string; clientName: string }
+    | { kind: "web"; userId: string; displayName: string };
   count: number;
   threadIds: string[];
 }

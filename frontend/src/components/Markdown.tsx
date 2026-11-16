@@ -49,10 +49,10 @@ function isOwnFile(src: string): boolean {
 function imageLabel(src: string): string {
   try {
     const u = new URL(src, window.location.href);
-    const path = u.pathname.length > 40 ? u.pathname.slice(0, 37) + "…" : u.pathname;
+    const path = u.pathname.length > 40 ? `${u.pathname.slice(0, 37)}…` : u.pathname;
     return `${u.host}${path}`;
   } catch {
-    return src.length > 48 ? src.slice(0, 45) + "…" : src;
+    return src.length > 48 ? `${src.slice(0, 45)}…` : src;
   }
 }
 
@@ -119,7 +119,16 @@ const components: Components = {
   },
   input({ type, checked, ...rest }) {
     if (type === "checkbox") {
-      return <input type="checkbox" checked={!!checked} readOnly disabled aria-label={checked ? "done" : "to do"} {...rest} />;
+      return (
+        <input
+          type="checkbox"
+          checked={!!checked}
+          readOnly
+          disabled
+          aria-label={checked ? "done" : "to do"}
+          {...rest}
+        />
+      );
     }
     return null;
   },

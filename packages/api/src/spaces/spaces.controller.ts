@@ -2,8 +2,8 @@ import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from "@nestjs/commo
 import { ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/current-user.decorator";
 import type { AuthUser } from "../auth/auth-user";
-import { CreateSpaceDto } from "./dto/create-space.dto";
-import { SpacesService } from "./spaces.service";
+import type { CreateSpaceDto } from "./dto/create-space.dto";
+import type { SpacesService } from "./spaces.service";
 
 @ApiTags("spaces")
 @Controller("spaces")

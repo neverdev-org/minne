@@ -24,7 +24,9 @@ export function frameClass(rail: boolean, side: RailSide = "right"): string {
   if (!rail) return "mx-auto max-w-3xl";
   return cn(
     "relative mx-auto max-w-5xl @min-[60rem]/main:grid @min-[60rem]/main:gap-10 @min-[82rem]/main:block @min-[82rem]/main:max-w-3xl",
-    side === "right" ? "@min-[60rem]/main:grid-cols-[minmax(0,1fr)_13rem]" : "@min-[60rem]/main:grid-cols-[13rem_minmax(0,1fr)]",
+    side === "right"
+      ? "@min-[60rem]/main:grid-cols-[minmax(0,1fr)_13rem]"
+      : "@min-[60rem]/main:grid-cols-[13rem_minmax(0,1fr)]",
   );
 }
 
@@ -60,7 +62,9 @@ export function PageRail({
     <aside
       className={cn(
         "hidden @min-[60rem]/main:block @min-[82rem]/main:absolute @min-[82rem]/main:inset-y-0 @min-[82rem]/main:w-52",
-        side === "right" ? "@min-[82rem]/main:left-full @min-[82rem]/main:ml-10" : "order-first @min-[82rem]/main:right-full @min-[82rem]/main:mr-10",
+        side === "right"
+          ? "@min-[82rem]/main:left-full @min-[82rem]/main:ml-10"
+          : "order-first @min-[82rem]/main:right-full @min-[82rem]/main:mr-10",
       )}
     >
       <nav className="sticky top-8" aria-label={label ?? title}>
@@ -76,7 +80,11 @@ export function PageRail({
                     href={`#${o.id}`}
                     style={style}
                     aria-current={active === o.id ? "location" : undefined}
-                    className={cn(base, "transition-colors hover:border-foreground hover:text-foreground", active === o.id && "border-foreground text-foreground")}
+                    className={cn(
+                      base,
+                      "transition-colors hover:border-foreground hover:text-foreground",
+                      active === o.id && "border-foreground text-foreground",
+                    )}
                   >
                     {o.text}
                   </a>
@@ -94,6 +102,14 @@ export function PageRail({
   );
 }
 
-export function OutlineRail({ outline, activeHash, links = true }: { outline: OutlineItem[]; activeHash?: string; links?: boolean }) {
+export function OutlineRail({
+  outline,
+  activeHash,
+  links = true,
+}: {
+  outline: OutlineItem[];
+  activeHash?: string;
+  links?: boolean;
+}) {
   return <PageRail title="On this page" items={outline} active={activeHash?.replace(/^#/, "")} links={links} />;
 }

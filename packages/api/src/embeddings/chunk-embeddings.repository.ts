@@ -1,7 +1,7 @@
 import { HNSW_INDEX_NAME, hnswIndexSql } from "./vector-index";
 import { Injectable, Logger } from "@nestjs/common";
 import { InjectConnection } from "@nestjs/sequelize";
-import { QueryTypes, Sequelize } from "sequelize";
+import { QueryTypes, type Sequelize } from "sequelize";
 
 /** pgvector accepts a literal like '[0.1,0.2,…]' cast with ::vector. */
 export function toVectorLiteral(embedding: number[]): string {
@@ -34,7 +34,7 @@ export class ChunkEmbeddingsRepository {
             dimensions: row.embedding.length,
             embedding: toVectorLiteral(row.embedding),
           },
-        }
+        },
       );
     }
   }
@@ -46,7 +46,7 @@ export class ChunkEmbeddingsRepository {
        LEFT JOIN chunk_embeddings e ON e.chunk_id = c.id AND e.model = :model
        WHERE c.note_id = :noteId AND e.chunk_id IS NULL
        ORDER BY c.ord`,
-      { type: QueryTypes.SELECT, replacements: { noteId, model } }
+      { type: QueryTypes.SELECT, replacements: { noteId, model } },
     )) as { id: string; text: string }[];
   }
 
@@ -56,7 +56,7 @@ export class ChunkEmbeddingsRepository {
       `SELECT DISTINCT c.note_id FROM chunks c
        LEFT JOIN chunk_embeddings e ON e.chunk_id = c.id AND e.model = :model
        WHERE e.chunk_id IS NULL`,
-      { type: QueryTypes.SELECT, replacements: { model } }
+      { type: QueryTypes.SELECT, replacements: { model } },
     )) as { note_id: string }[];
     return rows.map((r) => r.note_id);
   }
@@ -87,7 +87,9 @@ export class ChunkEmbeddingsRepository {
       if (index) {
         await this.sequelize.query(index, { transaction });
       } else {
-        this.logger.warn(`No HNSW index for vector(${dims}): pgvector indexes at most 4000 dimensions; search will scan`);
+        this.logger.warn(
+          `No HNSW index for vector(${dims}): pgvector indexes at most 4000 dimensions; search will scan`,
+        );
       }
     });
     return true;
@@ -99,7 +101,7 @@ export class ChunkEmbeddingsRepository {
       `SELECT a.atttypmod AS dims FROM pg_attribute a
        JOIN pg_class c ON c.oid = a.attrelid
        WHERE c.relname = 'chunk_embeddings' AND a.attname = 'embedding' AND a.attnum > 0`,
-      { type: QueryTypes.SELECT }
+      { type: QueryTypes.SELECT },
     )) as { dims: number }[];
     const dims = Number(rows[0]?.dims);
     return dims > 0 ? dims : null;

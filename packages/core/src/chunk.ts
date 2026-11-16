@@ -1,4 +1,4 @@
-import { toString } from "mdast-util-to-string";
+import { toString as mdToString } from "mdast-util-to-string";
 import type { Nodes } from "mdast";
 import { parseMdast } from "./scan.js";
 import type { Block, Chunk, ParsedNote } from "./types.js";
@@ -23,16 +23,16 @@ export function markdownToText(markdown: string): string {
         const box = node.checked === true ? "[x] " : node.checked === false ? "[ ] " : "";
         let first = true;
         for (const c of node.children) {
-          if (c.type === "list") walk(c, prefix + "  ");
+          if (c.type === "list") walk(c, `${prefix}  `);
           else {
-            lines.push(`${prefix}${first ? "- " + box : "  "}${toString(c).trim()}`);
+            lines.push(`${prefix}${first ? `- ${box}` : "  "}${mdToString(c).trim()}`);
             first = false;
           }
         }
         return;
       }
       case "table":
-        for (const row of node.children) lines.push(prefix + row.children.map((c) => toString(c).trim()).join(" | "));
+        for (const row of node.children) lines.push(prefix + row.children.map((c) => mdToString(c).trim()).join(" | "));
         return;
       case "code":
         lines.push(...node.value.split("\n").map((l) => prefix + l));
@@ -44,7 +44,9 @@ export function markdownToText(markdown: string): string {
       case "html":
         return; // never rendered; keep it out of search text
       default: {
-        const text = toString(node).replace(/\s*\{#[^}\s]*\}\s*$/, "").trim();
+        const text = mdToString(node)
+          .replace(/\s*\{#[^}\s]*\}\s*$/, "")
+          .trim();
         if (text) lines.push(prefix + text);
       }
     }
@@ -84,7 +86,16 @@ function componentText(block: Extract<Block, { type: "component" }>): string {
     }
     case "timeline":
       return items
-        .map((i) => [i.date ? `${s(i.date)}:` : "", s(i.title), i.body ? `— ${s(i.body)}` : "", i.status ? `(${s(i.status)})` : ""].filter(Boolean).join(" "))
+        .map((i) =>
+          [
+            i.date ? `${s(i.date)}:` : "",
+            s(i.title),
+            i.body ? `— ${s(i.body)}` : "",
+            i.status ? `(${s(i.status)})` : "",
+          ]
+            .filter(Boolean)
+            .join(" "),
+        )
         .join("\n");
     case "cards":
       return items.map((i) => (i.body ? `${s(i.title)}: ${s(i.body)}` : s(i.title))).join("\n");
@@ -92,7 +103,11 @@ function componentText(block: Extract<Block, { type: "component" }>): string {
       return items.map((i) => `${s(i.label)} ${s(i.value)}${i.delta ? ` (${s(i.delta)})` : ""}`).join("\n");
     case "chart": {
       const series = (p.series as Record<string, unknown>[]) ?? [];
-      return [s(p.title), `${s(p.type)} chart: ${series.map((x) => s(x.name)).join(", ")}`, `x: ${((p.x as string[]) ?? []).join(", ")}`]
+      return [
+        s(p.title),
+        `${s(p.type)} chart: ${series.map((x) => s(x.name)).join(", ")}`,
+        `x: ${((p.x as string[]) ?? []).join(", ")}`,
+      ]
         .filter(Boolean)
         .join("\n");
     }

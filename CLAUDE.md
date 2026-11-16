@@ -259,5 +259,10 @@ a space, read-only).
 - Web app v1 is a renderer: read, search, timeline, tick checklist boxes (`toggle_check` op), plus a raw
   Markdown editor with version check as the escape hatch. No block-level WYSIWYG.
 - Don't add attribution lines to commits. No commits/pushes unless asked.
-- Tests: `node --test` with `tsx` in core and api (`npm test`). Keep them fast and dependency-free (no DB in unit tests).
+- Tests: `node --test` with `tsx` in core and api, vitest in `frontend` (node environment, `renderToStaticMarkup`,
+  no jsdom); `npm test` at the root runs all three. Keep them fast and dependency-free (no DB in unit tests).
+- Style: Biome (`biome.jsonc`) formats and lints TS/JS/JSON/CSS (Markdown is excluded); `.editorconfig` covers
+  the rest. `npm run format` rewrites files, `npm run lint` checks (`biome check .`; CI runs `biome ci .`).
+  Disable a rule only with a `biome-ignore` comment that says why.
+- Before a PR: `npm run build`, `npm run typecheck` (needs core built), `npm run lint`, `npm test`.
 - Sub-agents: do not run `npm install` at the root concurrently; add a dependency with `npm install -w <pkg> <dep>` only when needed.

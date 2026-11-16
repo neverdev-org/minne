@@ -67,7 +67,7 @@ const STAT_TONE_ALIAS_LIST = (() => {
 })();
 export const statToneSchema = z.preprocess(
   (v) => (typeof v === "string" && v in STAT_TONE_ALIASES ? STAT_TONE_ALIASES[v] : v),
-  z.enum(STAT_TONES)
+  z.enum(STAT_TONES),
 );
 
 const str = z.string();
@@ -158,7 +158,10 @@ export const timelineSchema = z
 
 export const cardsSchema = z
   .object({
-    columns: z.union([z.literal(2), z.literal(3)]).optional().describe("Grid width."),
+    columns: z
+      .union([z.literal(2), z.literal(3)])
+      .optional()
+      .describe("Grid width."),
     items: z
       .array(
         z
@@ -226,7 +229,10 @@ export const chartSchema = z
 
 export const columnsSchema = z
   .object({
-    count: z.union([z.literal(2), z.literal(3)]).optional().describe("Number of columns."),
+    count: z
+      .union([z.literal(2), z.literal(3)])
+      .optional()
+      .describe("Number of columns."),
   })
   .strict();
 
@@ -495,12 +501,15 @@ ${BT4}`,
   },
 };
 
-export type ValidationResult =
-  | { ok: true; props: Record<string, unknown> }
-  | { ok: false; error: string };
+export type ValidationResult = { ok: true; props: Record<string, unknown> } | { ok: false; error: string };
 
 function pathOf(issue: z.ZodIssue): string {
-  return issue.path.length ? issue.path.map((p) => (typeof p === "number" ? `[${p}]` : p)).join(".").replace(/\.\[/g, "[") : "";
+  return issue.path.length
+    ? issue.path
+        .map((p) => (typeof p === "number" ? `[${p}]` : p))
+        .join(".")
+        .replace(/\.\[/g, "[")
+    : "";
 }
 
 function describeIssue(issue: z.ZodIssue): string {
@@ -525,7 +534,15 @@ function describeIssue(issue: z.ZodIssue): string {
       if (firsts.length && firsts.every((f) => f.code === "invalid_type" && f.received === "undefined")) {
         return `${path || "value"} is required`;
       }
-      const expected = [...new Set(firsts.map((f) => (f.code === "invalid_type" ? f.expected : f.code === "invalid_literal" ? JSON.stringify(f.expected) : "")).filter(Boolean))];
+      const expected = [
+        ...new Set(
+          firsts
+            .map((f) =>
+              f.code === "invalid_type" ? f.expected : f.code === "invalid_literal" ? JSON.stringify(f.expected) : "",
+            )
+            .filter(Boolean),
+        ),
+      ];
       return `${at}expected ${expected.join("|") || "a valid value"}`;
     }
     default:

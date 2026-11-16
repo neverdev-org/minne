@@ -14,7 +14,11 @@ export interface PublicConfig {
  * one, so one published image serves everyone: a self-hoster without SENTRY_WEB_DSN gets
  * `sentry: null` and the browser SDK never initialises.
  */
-export function publicConfig(settings: { sentryWebDsn?: string; sentryEnvironment: string; sentryRelease?: string }): PublicConfig {
+export function publicConfig(settings: {
+  sentryWebDsn?: string;
+  sentryEnvironment: string;
+  sentryRelease?: string;
+}): PublicConfig {
   const dsn = settings.sentryWebDsn?.trim();
   if (!dsn) return { sentry: null };
   return { sentry: { dsn, environment: settings.sentryEnvironment, release: settings.sentryRelease ?? null } };

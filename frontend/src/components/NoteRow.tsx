@@ -4,7 +4,15 @@ import type { NoteSummary } from "@/api/types";
 import { timeAgo, cn } from "@/lib/utils";
 import { ClientBadge } from "./ClientBadge";
 
-export function NoteRow({ note, showSnippet = true, className }: { note: NoteSummary; showSnippet?: boolean; className?: string }) {
+export function NoteRow({
+  note,
+  showSnippet = true,
+  className,
+}: {
+  note: NoteSummary;
+  showSnippet?: boolean;
+  className?: string;
+}) {
   return (
     <Link
       to={`/notes/${note.id}`}

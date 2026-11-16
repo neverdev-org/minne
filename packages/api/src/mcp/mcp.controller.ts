@@ -2,11 +2,11 @@ import { Controller, Delete, Get, Post, Req, Res, UseFilters } from "@nestjs/com
 import { ApiExcludeController } from "@nestjs/swagger";
 import type { Request, Response } from "express";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
-import { ConfigService } from "../config/config.service";
-import { NotesService } from "../notes/notes.service";
-import { SearchService } from "../search/search.service";
-import { SpacesService } from "../spaces/spaces.service";
-import { ThreadsService } from "../threads/threads.service";
+import type { ConfigService } from "../config/config.service";
+import type { NotesService } from "../notes/notes.service";
+import type { SearchService } from "../search/search.service";
+import type { SpacesService } from "../spaces/spaces.service";
+import type { ThreadsService } from "../threads/threads.service";
 import type { AuthUser } from "../auth/auth-user";
 import { NoAutoLogin } from "../common/decorators/no-auto-login.decorator";
 import { McpAuthExceptionFilter } from "./mcp-auth.exception-filter";
@@ -31,7 +31,7 @@ export class McpController {
     private readonly searchService: SearchService,
     private readonly threadsService: ThreadsService,
     private readonly spacesService: SpacesService,
-    private readonly configService: ConfigService
+    private readonly configService: ConfigService,
   ) {}
 
   @Post()
@@ -53,7 +53,7 @@ export class McpController {
         requestId: req.id,
       },
       { ...req.user, sessionKey },
-      spaceNames
+      spaceNames,
     );
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     res.on("close", () => {
@@ -76,6 +76,7 @@ export class McpController {
 }
 
 function bodyId(req: Request): unknown {
-  return req.body && typeof req.body === "object" && "id" in (req.body as object) ? (req.body as { id: unknown }).id : null;
+  return req.body && typeof req.body === "object" && "id" in (req.body as object)
+    ? (req.body as { id: unknown }).id
+    : null;
 }
-

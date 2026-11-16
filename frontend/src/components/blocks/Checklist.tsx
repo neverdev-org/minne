@@ -23,7 +23,9 @@ export function Checklist({ id, props, body }: { id: string; props: Record<strin
   const done = items.filter((i) => i.checked).length;
 
   if (items.length === 0) {
-    return <div className="rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">Empty checklist</div>;
+    return (
+      <div className="rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">Empty checklist</div>
+    );
   }
 
   return (
@@ -55,7 +57,9 @@ export function Checklist({ id, props, body }: { id: string; props: Record<strin
                 />
                 {item.checked && <Check className="relative size-3.5 text-primary-foreground" strokeWidth={3} />}
               </span>
-              <span className={cn("min-w-0 flex-1", item.checked && "text-muted-foreground line-through decoration-border")}>
+              <span
+                className={cn("min-w-0 flex-1", item.checked && "text-muted-foreground line-through decoration-border")}
+              >
                 <Markdown inline>{item.text}</Markdown>
               </span>
             </label>
@@ -67,7 +71,10 @@ export function Checklist({ id, props, body }: { id: string; props: Record<strin
           {done} of {items.length} done
         </span>
         <span className="h-1 w-24 overflow-hidden rounded-full bg-muted">
-          <span className="block h-full rounded-full bg-primary transition-all" style={{ width: `${(100 * done) / items.length}%` }} />
+          <span
+            className="block h-full rounded-full bg-primary transition-all"
+            style={{ width: `${(100 * done) / items.length}%` }}
+          />
         </span>
       </div>
     </div>

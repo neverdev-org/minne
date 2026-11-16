@@ -34,7 +34,7 @@ export type MoveErrorCode = "forbidden" | "self_parent" | "cycle";
 export class MoveError extends Error {
   constructor(
     public readonly code: MoveErrorCode,
-    message: string
+    message: string,
   ) {
     super(message);
     this.name = "MoveError";
@@ -48,7 +48,8 @@ export function planMove(input: MovePlanInput): MovePlan {
   const crossSpace = input.targetSpaceId !== note.spaceId;
 
   if (!canEdit(input.roles.source)) throw new MoveError("forbidden", "You can only read the note's space");
-  if (crossSpace && !canEdit(input.roles.target)) throw new MoveError("forbidden", "You can only read the target space");
+  if (crossSpace && !canEdit(input.roles.target))
+    throw new MoveError("forbidden", "You can only read the target space");
 
   if (targetParent) {
     if (targetParent.id === note.id) throw new MoveError("self_parent", "A note cannot be its own parent");
@@ -72,7 +73,7 @@ export function planMove(input: MovePlanInput): MovePlan {
     const n = input.incomingLinksFromSource;
     warnings.push(
       `${n} note${n === 1 ? "" : "s"} in the source space link${n === 1 ? "s" : ""} to what you are moving; ` +
-        "the target space is shared with different people, so those links now point outside their readers' reach."
+        "the target space is shared with different people, so those links now point outside their readers' reach.",
     );
   }
 

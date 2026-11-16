@@ -1,0 +1,75 @@
+version: 2
+updates:
+  # One npm entry for the whole monorepo (the root lockfile covers every workspace).
+  # Minor and patch updates are grouped per workspace; majors arrive one PR each.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      tooling:
+        patterns: ["@biomejs/*", "typescript", "@types/node"]
+        update-types: [minor, patch]
+      core:
+        patterns: ["mdast-*", "remark-*", "unified", "yaml", "zod", "tsx", "@types/mdast"]
+        update-types: [minor, patch]
+      api:
+        patterns:
+          - "@nestjs/*"
+          - "@modelcontextprotocol/*"
+          - "@sentry/nestjs"
+          - "sequelize*"
+          - "pg*"
+          - "passport*"
+          - "openid-client"
+          - "openai"
+          - "express"
+          - "cookie-parser"
+          - "class-transformer"
+          - "class-validator"
+          - "joi"
+          - "diff"
+          - "dotenv"
+          - "rxjs"
+          - "reflect-metadata"
+          - "ts-loader"
+          - "source-map-support"
+          - "@types/express"
+          - "@types/cookie-parser"
+          - "@types/passport*"
+        update-types: [minor, patch]
+      web:
+        patterns:
+          - "react*"
+          - "@types/react*"
+          - "@radix-ui/*"
+          - "@sentry/react"
+          - "@tanstack/*"
+          - "@tailwindcss/*"
+          - "@vitejs/*"
+          - "tailwind*"
+          - "vite"
+          - "vitest"
+          - "mermaid"
+          - "recharts"
+          - "lucide-react"
+          - "cmdk"
+          - "clsx"
+          - "class-variance-authority"
+          - "tw-animate-css"
+        update-types: [minor, patch]
+      # Anything not matched above.
+      other:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly

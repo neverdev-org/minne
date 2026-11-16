@@ -1,7 +1,7 @@
 // sequelize-cli config. Reads the repo-root .env so `npm run db:migrate` works from anywhere,
 // and honours DATABASE_URL_FILE (Docker/Swarm secrets) like the API's own config loader does.
-const fs = require("fs");
-const path = require("path");
+const fs = require("node:fs");
+const path = require("node:path");
 require("dotenv").config({ path: path.resolve(__dirname, "../../../../.env") });
 
 let url = process.env.DATABASE_URL;

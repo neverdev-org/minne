@@ -1,5 +1,3 @@
-"use strict";
-
 /** pgvector for embeddings, uuid-ossp for uuid_generate_v4() defaults. */
 module.exports = {
   up: (queryInterface) =>

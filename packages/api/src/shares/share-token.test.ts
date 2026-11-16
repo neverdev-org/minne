@@ -15,6 +15,6 @@ describe("share tokens", () => {
   });
   it("rejects malformed tokens", () => {
     assert.equal(isPlausibleShareToken("short"), false);
-    assert.equal(isPlausibleShareToken("a".repeat(43) + "/"), false);
+    assert.equal(isPlausibleShareToken(`${"a".repeat(43)}/`), false);
   });
 });

@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "crypto";
+import { createHash, randomBytes } from "node:crypto";
 
 /** Default lifetime of an invite when the admin does not pick one. */
 export const DEFAULT_INVITE_DAYS = 7;
@@ -43,7 +43,11 @@ export type InviteRejection = "revoked" | "used" | "expired" | "email_mismatch";
  * An email-locked invite needs an exact (case-insensitive) match; a login without
  * an email cannot redeem it.
  */
-export function checkInvite(invite: InviteState, login: { email: string | null }, now = new Date()): InviteRejection | null {
+export function checkInvite(
+  invite: InviteState,
+  login: { email: string | null },
+  now = new Date(),
+): InviteRejection | null {
   const status = inviteStatus(invite, now);
   if (status !== "active") return status;
   if (invite.email) {
@@ -63,7 +67,7 @@ export class RateLimiter {
 
   constructor(
     private readonly limit: number,
-    private readonly windowMs: number
+    private readonly windowMs: number,
   ) {}
 
   /** True when the call is allowed (and counted). */

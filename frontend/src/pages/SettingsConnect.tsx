@@ -8,7 +8,10 @@ import { Snippet } from "./SettingsTokens";
 export function SettingsNav() {
   const { data: me } = useMe();
   const item = ({ isActive }: { isActive: boolean }) =>
-    cn("rounded-md px-3 py-1.5 text-sm transition-colors", isActive ? "bg-card font-medium shadow-sm" : "text-muted-foreground hover:text-foreground");
+    cn(
+      "rounded-md px-3 py-1.5 text-sm transition-colors",
+      isActive ? "bg-card font-medium shadow-sm" : "text-muted-foreground hover:text-foreground",
+    );
   return (
     <nav className="mb-6 inline-flex rounded-lg bg-muted p-1" aria-label="Settings">
       <NavLink to="/settings/account" className={item}>
@@ -40,7 +43,10 @@ export default function ConnectPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Connect a client" description="Minne is an MCP server. Clients connect over streamable HTTP and sign in with OAuth 2.1." />
+      <PageHeader
+        title="Connect a client"
+        description="Minne is an MCP server. Clients connect over streamable HTTP and sign in with OAuth 2.1."
+      />
       <SettingsNav />
 
       <section className="mb-8 rounded-xl border bg-card p-5">
@@ -50,19 +56,26 @@ export default function ConnectPage() {
           <CopyButton text={mcpUrl} label="Copy URL" showLabel size="sm" variant="outline" />
         </div>
         <p className="mt-3 text-sm text-muted-foreground">
-          Clients discover the authorization server through <code className="font-mono text-xs">/.well-known/oauth-protected-resource</code> and register themselves (dynamic client registration), so there is nothing to pre-configure. You approve each client once on the consent page.
+          Clients discover the authorization server through{" "}
+          <code className="font-mono text-xs">/.well-known/oauth-protected-resource</code> and register themselves
+          (dynamic client registration), so there is nothing to pre-configure. You approve each client once on the
+          consent page.
         </p>
       </section>
 
       <div className="grid gap-6">
         <Step n={1} title="Claude (claude.ai and desktop)">
           <p>
-            Open <strong>Settings → Connectors → Add custom connector</strong>, paste the URL above as the remote MCP server URL and finish the sign-in. Claude will ask for permission on Minne's consent page.
+            Open <strong>Settings → Connectors → Add custom connector</strong>, paste the URL above as the remote MCP
+            server URL and finish the sign-in. Claude will ask for permission on Minne's consent page.
           </p>
         </Step>
 
         <Step n={2} title="Claude Code (OAuth)">
-          <p className="mb-2">Add the server, then run <code className="font-mono text-xs">/mcp</code> inside Claude Code to authenticate in the browser:</p>
+          <p className="mb-2">
+            Add the server, then run <code className="font-mono text-xs">/mcp</code> inside Claude Code to authenticate
+            in the browser:
+          </p>
           <Snippet code={`claude mcp add --transport http minne ${mcpUrl}`} />
         </Step>
 
@@ -80,12 +93,22 @@ export default function ConnectPage() {
         <Step n={4} title="What the model gets">
           <ul className="list-disc space-y-1 pl-5">
             <li>
-              Tools: <code className="font-mono text-xs">search</code>, <code className="font-mono text-xs">read_note</code>, <code className="font-mono text-xs">create_note</code>, <code className="font-mono text-xs">patch_note</code>, <code className="font-mono text-xs">move_note</code>, <code className="font-mono text-xs">recent</code>, <code className="font-mono text-xs">save_thread</code>, <code className="font-mono text-xs">list_spaces</code>, <code className="font-mono text-xs">list_notes</code>.
+              Tools: <code className="font-mono text-xs">search</code>,{" "}
+              <code className="font-mono text-xs">read_note</code>,{" "}
+              <code className="font-mono text-xs">create_note</code>,{" "}
+              <code className="font-mono text-xs">patch_note</code>,{" "}
+              <code className="font-mono text-xs">move_note</code>, <code className="font-mono text-xs">recent</code>,{" "}
+              <code className="font-mono text-xs">save_thread</code>,{" "}
+              <code className="font-mono text-xs">list_spaces</code>,{" "}
+              <code className="font-mono text-xs">list_notes</code>.
             </li>
             <li>
               The component guide as a resource: <code className="font-mono text-xs">minne://guide/components</code>.
             </li>
-            <li>Every write returns a thread id; the model passes it on later calls so the conversation shows up under Threads.</li>
+            <li>
+              Every write returns a thread id; the model passes it on later calls so the conversation shows up under
+              Threads.
+            </li>
           </ul>
         </Step>
 
@@ -111,7 +134,9 @@ export default function ConnectPage() {
 function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
     <section className="flex gap-4">
-      <span className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">{n}</span>
+      <span className="mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+        {n}
+      </span>
       <div className="min-w-0 flex-1">
         <h2 className="mb-1.5 text-base font-semibold">{title}</h2>
         <div className="text-sm leading-relaxed text-foreground/85">{children}</div>

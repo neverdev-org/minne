@@ -41,7 +41,9 @@ export default function SharedNotePage() {
               <Flame className="mb-3 size-6 text-muted-foreground" />
               <div className="font-medium">This link is no longer available</div>
               <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-                {isApiError(shared.error, 410) ? "It was a single-use link and has already been opened, or it expired." : "It may have been single-use, expired, or revoked. Ask the owner for a new one."}
+                {isApiError(shared.error, 410)
+                  ? "It was a single-use link and has already been opened, or it expired."
+                  : "It may have been single-use, expired, or revoked. Ask the owner for a new one."}
               </p>
             </div>
           ) : (
@@ -52,10 +54,16 @@ export default function SharedNotePage() {
             {/* The header shows the title; skip the note's leading H1 block, as the note page does. */}
             <header className="mb-6">
               <h1 className="text-3xl font-semibold leading-tight tracking-tight">{shared.data.title || "Untitled"}</h1>
-              {shared.data.updatedAt && <div className="mt-2 text-xs text-muted-foreground">updated {formatDateTime(shared.data.updatedAt)}</div>}
+              {shared.data.updatedAt && (
+                <div className="mt-2 text-xs text-muted-foreground">
+                  updated {formatDateTime(shared.data.updatedAt)}
+                </div>
+              )}
             </header>
             <BlockRenderer blocks={bodyBlocks(shared.data.blocks ?? [])} />
-            <footer className="mt-12 border-t pt-4 text-xs text-muted-foreground">Read-only view. Shared from Minne.</footer>
+            <footer className="mt-12 border-t pt-4 text-xs text-muted-foreground">
+              Read-only view. Shared from Minne.
+            </footer>
           </article>
         )}
       </main>

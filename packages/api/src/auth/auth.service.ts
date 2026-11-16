@@ -1,17 +1,17 @@
-import { ConflictException, ForbiddenException, Injectable, Logger, OnModuleInit } from "@nestjs/common";
-import { JwtService } from "@nestjs/jwt";
+import { ConflictException, ForbiddenException, Injectable, Logger, type OnModuleInit } from "@nestjs/common";
+import type { JwtService } from "@nestjs/jwt";
 import { InjectConnection, InjectModel } from "@nestjs/sequelize";
-import { Op, Sequelize } from "sequelize";
+import { Op, type Sequelize } from "sequelize";
 import type { Request, Response } from "express";
-import { ConfigService } from "../config/config.service";
-import { SpacesService } from "../spaces/spaces.service";
-import { AuthUser, WEB_CLIENT } from "./auth-user";
+import type { ConfigService } from "../config/config.service";
+import type { SpacesService } from "../spaces/spaces.service";
+import { type AuthUser, WEB_CLIENT } from "./auth-user";
 import { adminEntries, isAllowed, parseAllowedUsers } from "./allowlist";
 import { checkAuthProviders } from "./provider-guard";
-import { checkInvite, hashInviteToken, InviteRejection, isPlausibleInviteToken } from "../invites/invite-rules";
+import { checkInvite, hashInviteToken, type InviteRejection, isPlausibleInviteToken } from "../invites/invite-rules";
 import { Invite, InviteUse } from "../invites/invite.model";
 import { ApiToken } from "../api-tokens/api-token.model";
-import { JwtPayload, SESSION_COOKIE } from "./jwt.strategy";
+import { type JwtPayload, SESSION_COOKIE } from "./jwt.strategy";
 import type { ExternalIdentity } from "./providers/external-identity";
 import { User } from "./user.model";
 import { UserIdentity } from "./user-identity.model";
@@ -52,7 +52,7 @@ export class AuthService implements OnModuleInit {
     @InjectModel(Invite) private readonly inviteModel: typeof Invite,
     @InjectModel(InviteUse) private readonly inviteUseModel: typeof InviteUse,
     @InjectModel(ApiToken) private readonly apiTokenModel: typeof ApiToken,
-    @InjectConnection() private readonly sequelize: Sequelize
+    @InjectConnection() private readonly sequelize: Sequelize,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -64,7 +64,10 @@ export class AuthService implements OnModuleInit {
     });
     if (guard.error) throw new Error(guard.error);
     for (const w of guard.warnings) this.logger.warn(w);
-    if (providers.includes("github") && (!this.configService.github.clientId || !this.configService.github.clientSecret)) {
+    if (
+      providers.includes("github") &&
+      (!this.configService.github.clientId || !this.configService.github.clientSecret)
+    ) {
       throw new Error("AUTH_PROVIDERS includes github but GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET are not set");
     }
     if (providers.includes("oidc")) {
@@ -104,7 +107,7 @@ export class AuthService implements OnModuleInit {
       providerId: string | null;
       isAdmin?: boolean;
     },
-    transaction?: import("sequelize").Transaction
+    transaction?: import("sequelize").Transaction,
   ): Promise<User> {
     const user = await this.userModel.create(
       {
@@ -115,7 +118,7 @@ export class AuthService implements OnModuleInit {
         providerId: attrs.providerId,
         isAdmin: attrs.isAdmin ?? false,
       },
-      { transaction }
+      { transaction },
     );
     await this.spacesService.create(user.id, { name: "Notes" }, transaction);
     return user;
@@ -138,7 +141,10 @@ export class AuthService implements OnModuleInit {
    * bootstraps). The first real (non-dev) account created via ALLOWED_USERS also
    * becomes admin. Profile fields are refreshed on every sign-in.
    */
-  async signInWithIdentity(identity: ExternalIdentity, inviteToken?: string | null): Promise<{ user: User; created: boolean }> {
+  async signInWithIdentity(
+    identity: ExternalIdentity,
+    inviteToken?: string | null,
+  ): Promise<{ user: User; created: boolean }> {
     const allowlist = parseAllowedUsers(this.configService.allowedUsers);
     const candidates = [identity.providerId, identity.login, identity.email];
     const match = { provider: identity.provider, candidates };
@@ -157,14 +163,17 @@ export class AuthService implements OnModuleInit {
         avatarUrl: identity.avatarUrl ?? existing.user.avatarUrl,
         ...(promote ? { isAdmin: true } : {}),
       });
-      if (promote) this.logger.log(`User ${existing.user.username} (${existing.user.id}) is on ALLOWED_USERS: now admin`);
+      if (promote)
+        this.logger.log(`User ${existing.user.username} (${existing.user.id}) is on ALLOWED_USERS: now admin`);
       return { user: existing.user, created: false };
     }
 
     const viaAllowlist = isAllowed(allowlist, match);
-    const token = viaAllowlist ? null : inviteToken ?? null;
+    const token = viaAllowlist ? null : (inviteToken ?? null);
     if (!viaAllowlist && !token) {
-      this.logger.warn(`Sign-in refused for ${identity.provider}:${identity.login ?? identity.providerId} (not in ALLOWED_USERS, no invite)`);
+      this.logger.warn(
+        `Sign-in refused for ${identity.provider}:${identity.login ?? identity.providerId} (not in ALLOWED_USERS, no invite)`,
+      );
       throw new NotAllowedError();
     }
     if (token && !isPlausibleInviteToken(token)) throw new InviteRejectedError("invalid");
@@ -173,7 +182,11 @@ export class AuthService implements OnModuleInit {
       let invite: Invite | null = null;
       if (token) {
         // Row lock: two sign-ups racing for the last use of an invite cannot both win.
-        invite = await this.inviteModel.findOne({ where: { tokenHash: hashInviteToken(token) }, transaction: t, lock: t.LOCK.UPDATE });
+        invite = await this.inviteModel.findOne({
+          where: { tokenHash: hashInviteToken(token) },
+          transaction: t,
+          lock: t.LOCK.UPDATE,
+        });
         if (!invite) throw new InviteRejectedError("invalid");
         const rejection = checkInvite(invite, { email: identity.email });
         if (rejection) throw new InviteRejectedError(rejection);
@@ -190,20 +203,25 @@ export class AuthService implements OnModuleInit {
           providerId: identity.providerId,
           isAdmin: namedAdmin || others === 0,
         },
-        t
+        t,
       );
       await this.identityModel.create(
         { userId: created.id, ...this.identityWhere(identity), login: identity.login, email: identity.email },
-        { transaction: t }
+        { transaction: t },
       );
       if (invite) {
         await invite.update({ uses: invite.uses + 1 }, { transaction: t });
-        await this.inviteUseModel.create({ inviteId: invite.id, userId: created.id, usedAt: new Date() }, { transaction: t });
+        await this.inviteUseModel.create(
+          { inviteId: invite.id, userId: created.id, usedAt: new Date() },
+          { transaction: t },
+        );
       }
       return { user: created, inviteId: invite?.id ?? null };
     });
     const via = inviteId ? `invite ${inviteId}` : "ALLOWED_USERS";
-    this.logger.log(`Created user ${user.username} (${user.id}) via ${identity.provider}, ${via}${user.isAdmin ? ", admin" : ""}`);
+    this.logger.log(
+      `Created user ${user.username} (${user.id}) via ${identity.provider}, ${via}${user.isAdmin ? ", admin" : ""}`,
+    );
     if (inviteId) this.logger.log(`Invite used: ${inviteId} by user ${user.id}`);
     return { user, created: true };
   }
@@ -236,7 +254,7 @@ export class AuthService implements OnModuleInit {
       await this.apiTokenModel.update({ revokedAt: now }, { where: { userId, revokedAt: null }, transaction: t });
       await this.sequelize.query(
         "UPDATE oauth_authorization_codes SET used_at = :now WHERE user_id = :userId AND used_at IS NULL",
-        { replacements: { now, userId }, transaction: t }
+        { replacements: { now, userId }, transaction: t },
       );
     });
     this.logger.log(`User disabled: ${user.username} (${user.id}) by ${actorId}; tokens and OAuth grants revoked`);
@@ -299,7 +317,12 @@ export class AuthService implements OnModuleInit {
 
   /** `login`, then `login-2`, `login-3`, … within the characters usernames allow. */
   private async uniqueUsername(base: string, transaction: import("sequelize").Transaction): Promise<string> {
-    const clean = base.toLowerCase().replace(/[^a-z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "user";
+    const clean =
+      base
+        .toLowerCase()
+        .replace(/[^a-z0-9._-]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 40) || "user";
     for (let n = 1; n < 1000; n++) {
       const candidate = n === 1 ? clean : `${clean}-${n}`;
       const taken = await this.userModel.count({ where: { username: candidate }, transaction });
@@ -311,10 +334,13 @@ export class AuthService implements OnModuleInit {
   /* ---------------- sessions ---------------- */
 
   generateToken(payload: JwtPayload): string {
-    return this.jwtService.sign(payload as object, {
-      secret: this.configService.jwtSecret,
-      expiresIn: this.configService.jwtExpiresIn,
-    } as never);
+    return this.jwtService.sign(
+      payload as object,
+      {
+        secret: this.configService.jwtSecret,
+        expiresIn: this.configService.jwtExpiresIn,
+      } as never,
+    );
   }
 
   verifyToken(token: string): JwtPayload {

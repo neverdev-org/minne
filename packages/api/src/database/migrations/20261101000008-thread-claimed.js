@@ -1,5 +1,3 @@
-"use strict";
-
 /**
  * `claimed_at`: set the first time a client passes `thread=<id>` explicitly. Writes
  * without a thread may only join an unclaimed recent thread, so a conversation that
@@ -8,7 +6,12 @@
 module.exports = {
   up: (queryInterface, Sequelize) =>
     queryInterface.sequelize.transaction(async (transaction) => {
-      await queryInterface.addColumn("threads", "claimed_at", { type: Sequelize.DATE, allowNull: true }, { transaction });
+      await queryInterface.addColumn(
+        "threads",
+        "claimed_at",
+        { type: Sequelize.DATE, allowNull: true },
+        { transaction },
+      );
     }),
 
   down: (queryInterface) =>

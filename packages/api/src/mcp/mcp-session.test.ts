@@ -4,7 +4,12 @@ import { hashSessionId, sessionKeyFor } from "./mcp-session";
 
 function res() {
   const headers: Record<string, string> = {};
-  return { headers, setHeader: (k: string, v: string | number | readonly string[]) => void (headers[k] = String(v)) };
+  return {
+    headers,
+    setHeader: (k: string, v: string | number | readonly string[]) => {
+      headers[k] = String(v);
+    },
+  };
 }
 
 describe("MCP session key", () => {

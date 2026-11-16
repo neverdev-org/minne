@@ -42,7 +42,8 @@ function transform(node: LikeNode): void {
   if (node.type === "link" || node.type === "code" || node.type === "inlineCode") return;
   const next: LikeNode[] = [];
   for (const child of node.children) {
-    if (child.type === "text" && typeof child.value === "string" && child.value.includes("[[")) next.push(...splitText(child.value));
+    if (child.type === "text" && typeof child.value === "string" && child.value.includes("[["))
+      next.push(...splitText(child.value));
     else next.push(child);
   }
   node.children = next;

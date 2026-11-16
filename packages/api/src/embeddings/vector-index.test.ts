@@ -10,7 +10,10 @@ describe("pgvector index strategy by dimension", () => {
   });
   it("switches to a halfvec expression index between 2001 and 4000 dims", () => {
     assert.match(hnswIndexSql(2560)!, /hnsw \(\(embedding::halfvec\(2560\)\) halfvec_cosine_ops\)/);
-    assert.equal(cosineDistanceSql("e.embedding", ":vec", 2560), "(e.embedding::halfvec(2560)) <=> (:vec::halfvec(2560))");
+    assert.equal(
+      cosineDistanceSql("e.embedding", ":vec", 2560),
+      "(e.embedding::halfvec(2560)) <=> (:vec::halfvec(2560))",
+    );
     assert.match(hnswIndexSql(4000)!, /halfvec/);
   });
   it("gives up on an index above 4000 dims but still orders correctly", () => {

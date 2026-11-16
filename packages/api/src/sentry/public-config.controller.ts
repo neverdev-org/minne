@@ -1,6 +1,6 @@
 import { Controller, Get, Header } from "@nestjs/common";
 import { Public } from "../common/decorators/public.decorator";
-import { ConfigService } from "../config/config.service";
+import type { ConfigService } from "../config/config.service";
 import { publicConfig, type PublicConfig } from "./web-config";
 
 /** Runtime settings the web app reads on load. Public: it carries nothing secret. */

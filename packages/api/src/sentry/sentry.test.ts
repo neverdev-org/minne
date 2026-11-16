@@ -25,7 +25,7 @@ describe("scrubEvent", () => {
     assert.equal(req.query_string, undefined);
     assert.deepEqual(req.headers, { "user-agent": "curl" });
     assert.equal((out.extra!.long as string).length, 501);
-    assert.equal(((out.extra!.nested as { deep: string }).deep).length, 501);
+    assert.equal((out.extra!.nested as { deep: string }).deep.length, 501);
     assert.equal((out.breadcrumbs![0].message as string).length, 501);
   });
 

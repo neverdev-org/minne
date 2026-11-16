@@ -9,7 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CopyButton } from "@/components/ui/copy-button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export function shareUrl(s: Share): string | null {
   if (!s.url) return null;
@@ -70,12 +76,27 @@ export function ShareMenu({ noteId }: { noteId: string }) {
 function describe(s: Share): string {
   const parts: string[] = [];
   if (s.oneTime) parts.push(s.usedAt ? "one-time, used" : "one-time");
-  if (s.expiresAt) parts.push(new Date(s.expiresAt) < new Date() ? "expired" : `expires ${timeAgo(s.expiresAt).replace(" ago", "")}`.replace("expires just now", "expires soon"));
+  if (s.expiresAt)
+    parts.push(
+      new Date(s.expiresAt) < new Date()
+        ? "expired"
+        : `expires ${timeAgo(s.expiresAt).replace(" ago", "")}`.replace("expires just now", "expires soon"),
+    );
   if (parts.length === 0) parts.push("open link");
   return parts.join(" · ");
 }
 
-export function ShareDialog({ noteId, open, onOpenChange, created }: { noteId: string; open: boolean; onOpenChange: (o: boolean) => void; created: Share | null }) {
+export function ShareDialog({
+  noteId,
+  open,
+  onOpenChange,
+  created,
+}: {
+  noteId: string;
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  created: Share | null;
+}) {
   const shares = useNoteShares(noteId, open);
   const revoke = useRevokeShare(noteId);
   const { toast } = useToast();
@@ -87,14 +108,17 @@ export function ShareDialog({ noteId, open, onOpenChange, created }: { noteId: s
         <DialogHeader>
           <DialogTitle>{created ? "Link created" : "Share links"}</DialogTitle>
           <DialogDescription>
-            Anyone with a link can read this note without signing in. {created?.oneTime && "This one works exactly once."}
+            Anyone with a link can read this note without signing in.{" "}
+            {created?.oneTime && "This one works exactly once."}
           </DialogDescription>
         </DialogHeader>
 
         {created && (
           <div className="rounded-lg border bg-muted/30 p-3">
             <div className="flex items-center gap-2">
-              <code className="min-w-0 flex-1 truncate font-mono text-xs">{url ?? "(URL not returned by the API)"}</code>
+              <code className="min-w-0 flex-1 truncate font-mono text-xs">
+                {url ?? "(URL not returned by the API)"}
+              </code>
               {url && <CopyButton text={url} label="Copy link" showLabel size="sm" variant="outline" />}
             </div>
             <div className="mt-2 flex flex-wrap gap-1.5 text-xs text-muted-foreground">
@@ -106,10 +130,16 @@ export function ShareDialog({ noteId, open, onOpenChange, created }: { noteId: s
         )}
 
         <div>
-          <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">Existing links</div>
+          <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Existing links
+          </div>
           {shares.isLoading && <div className="py-3 text-sm text-muted-foreground">Loading…</div>}
           {shares.isError && <div className="py-3 text-sm text-destructive">{errorMessage(shares.error)}</div>}
-          {shares.data && shares.data.length === 0 && <div className="rounded-lg border border-dashed px-3 py-4 text-center text-sm text-muted-foreground">No active links.</div>}
+          {shares.data && shares.data.length === 0 && (
+            <div className="rounded-lg border border-dashed px-3 py-4 text-center text-sm text-muted-foreground">
+              No active links.
+            </div>
+          )}
           {shares.data && shares.data.length > 0 && (
             <ul className="divide-y rounded-lg border">
               {shares.data
@@ -134,7 +164,8 @@ export function ShareDialog({ noteId, open, onOpenChange, created }: { noteId: s
                         disabled={revoke.isPending}
                         onClick={() =>
                           revoke.mutate(s.id, {
-                            onError: (err) => toast({ title: "Could not revoke", description: errorMessage(err), tone: "error" }),
+                            onError: (err) =>
+                              toast({ title: "Could not revoke", description: errorMessage(err), tone: "error" }),
                           })
                         }
                       >

@@ -14,7 +14,8 @@ const ERRORS: Record<string, string> = {
   invite_used: "This invite has already been used.",
   invite_expired: "This invite has expired.",
   invite_revoked: "This invite was withdrawn.",
-  invite_email_mismatch: "This invite is for a different email address. Sign in with the account that uses it, or ask for a new invite.",
+  invite_email_mismatch:
+    "This invite is for a different email address. Sign in with the account that uses it, or ask for a new invite.",
   access_denied: "You cancelled the sign-in at the provider.",
   invalid_state: "The sign-in took too long or the browser lost its cookie. Try again.",
   provider_error: "The provider did not complete the sign-in. Try again.",
@@ -50,7 +51,10 @@ export default function SignInPage({ returnTo: returnToProp }: { returnTo?: stri
           <h1 className="mt-5 text-xl font-semibold tracking-tight">Sign in</h1>
 
           {error && (
-            <p role="alert" className="mt-3 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+            <p
+              role="alert"
+              className="mt-3 rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive"
+            >
               {error}
             </p>
           )}
@@ -76,12 +80,15 @@ export default function SignInPage({ returnTo: returnToProp }: { returnTo?: stri
 
           {devOnly && (
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              This server runs with <code className="font-mono text-xs">AUTH_PROVIDERS=dev</code>: the API signs you in as a fixed user on the first request. If you see this page, the session cookie was not set — try again.
+              This server runs with <code className="font-mono text-xs">AUTH_PROVIDERS=dev</code>: the API signs you in
+              as a fixed user on the first request. If you see this page, the session cookie was not set — try again.
             </p>
           )}
           {providers.data && list.length === 0 && !providers.data.dev && (
             <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              No sign-in method is enabled. Set <code className="font-mono text-xs">AUTH_PROVIDERS</code> to <code className="font-mono text-xs">github</code> and/or <code className="font-mono text-xs">oidc</code> on the server.
+              No sign-in method is enabled. Set <code className="font-mono text-xs">AUTH_PROVIDERS</code> to{" "}
+              <code className="font-mono text-xs">github</code> and/or <code className="font-mono text-xs">oidc</code>{" "}
+              on the server.
             </p>
           )}
 
@@ -93,8 +100,12 @@ export default function SignInPage({ returnTo: returnToProp }: { returnTo?: stri
             </div>
           )}
 
-          {returnTo && returnTo !== "/" && <p className="mt-4 text-xs text-muted-foreground">You will be returned to {returnTo}.</p>}
-          {isMock && <p className="mt-4 text-xs text-muted-foreground">Mock mode is on; this page should not appear.</p>}
+          {returnTo && returnTo !== "/" && (
+            <p className="mt-4 text-xs text-muted-foreground">You will be returned to {returnTo}.</p>
+          )}
+          {isMock && (
+            <p className="mt-4 text-xs text-muted-foreground">Mock mode is on; this page should not appear.</p>
+          )}
         </CardContent>
       </Card>
     </div>

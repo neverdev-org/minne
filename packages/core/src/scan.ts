@@ -3,7 +3,7 @@
 import { unified } from "unified";
 import remarkParse from "remark-parse";
 import remarkGfm from "remark-gfm";
-import { toString } from "mdast-util-to-string";
+import { toString as mdToString } from "mdast-util-to-string";
 import type { Root, RootContent, Heading, Code } from "mdast";
 import { parseInfoString, type ParsedInfoString } from "./infostring.js";
 import { isComponentName } from "./schemas.js";
@@ -98,7 +98,7 @@ function scanHeading(node: Heading, full: string, s: number, e: number): ScanHea
     id = m[1]!;
     markerSpan = { start: s + contentStart + m.index, end: s + contentEnd };
   }
-  const text = toString(node).replace(HEADING_MARKER_IN_TEXT, "").trim();
+  const text = mdToString(node).replace(HEADING_MARKER_IN_TEXT, "").trim();
   return {
     kind: "heading",
     start: s,

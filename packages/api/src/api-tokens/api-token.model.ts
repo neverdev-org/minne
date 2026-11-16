@@ -1,14 +1,5 @@
-import { createHash } from "crypto";
-import {
-  BelongsTo,
-  Column,
-  CreatedAt,
-  DataType,
-  ForeignKey,
-  Model,
-  Table,
-  UpdatedAt,
-} from "sequelize-typescript";
+import { createHash } from "node:crypto";
+import { BelongsTo, Column, CreatedAt, DataType, ForeignKey, Model, Table, UpdatedAt } from "sequelize-typescript";
 import { User } from "../auth/user.model";
 
 /** sha256 (hex) of a plaintext API token — the only form ever stored. */

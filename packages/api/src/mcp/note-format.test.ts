@@ -1,7 +1,15 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import type { Block } from "../notes/core";
-import { componentLabel, formatOutline, formatTree, paginateBlocks, proseSummary, selectBlocks, wrapNoteContent } from "./note-format";
+import {
+  componentLabel,
+  formatOutline,
+  formatTree,
+  paginateBlocks,
+  proseSummary,
+  selectBlocks,
+  wrapNoteContent,
+} from "./note-format";
 
 const blocks: Block[] = [
   { type: "heading", id: "h1", depth: 1, text: "Minne auth", raw: "# Minne auth {#h1}" },
@@ -27,7 +35,12 @@ const blocks: Block[] = [
     type: "component",
     id: "k1",
     name: "checklist",
-    props: { items: [{ text: "a", checked: true }, { text: "b", checked: false }] },
+    props: {
+      items: [
+        { text: "a", checked: true },
+        { text: "b", checked: false },
+      ],
+    },
     body: "- [x] a\n- [ ] b",
     raw: "```checklist id=k1\n- [x] a\n- [ ] b\n```",
   },
@@ -52,7 +65,9 @@ describe("formatOutline", () => {
       props: { count: 2 },
       body: "",
       raw: "",
-      children: [{ type: "component", id: "x1", name: "bogus", props: null, body: "", raw: "", error: "unknown component" }],
+      children: [
+        { type: "component", id: "x1", name: "bogus", props: null, body: "", raw: "", error: "unknown component" },
+      ],
     };
     assert.deepEqual(formatOutline([col]), ["  o1 columns: 1 blocks", "      x1 bogus (invalid: unknown component)"]);
     assert.equal(componentLabel(col.children![0] as never), "bogus (invalid: unknown component)");
@@ -67,7 +82,7 @@ describe("proseSummary / wrapNoteContent", () => {
   it("wraps content with provenance", () => {
     assert.equal(
       wrapNoteContent("n1", 'cli"x', "hello"),
-      `<note_content note_id="n1" written_by="cli'x">\nhello\n</note_content>`
+      `<note_content note_id="n1" written_by="cli'x">\nhello\n</note_content>`,
     );
   });
 });
@@ -91,7 +106,7 @@ describe("paginateBlocks / selectBlocks", () => {
   it("selects blocks by id in document order", () => {
     assert.deepEqual(
       selectBlocks(blocks, ["k1", "h2", "nope"]).map((b) => (b.type === "markdown" ? "" : b.id)),
-      ["h2", "k1"]
+      ["h2", "k1"],
     );
   });
 });

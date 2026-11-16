@@ -38,7 +38,7 @@ describe("resolveReturnTo", () => {
     assert.equal(resolveReturnTo("/notes/1?x=1", origins), "https://minne.example/notes/1?x=1");
     assert.equal(
       resolveReturnTo("https://minne.example/authorize?client_id=c", origins),
-      "https://minne.example/authorize?client_id=c"
+      "https://minne.example/authorize?client_id=c",
     );
   });
   it("allows the API origin when it differs from the frontend", () => {

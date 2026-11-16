@@ -9,9 +9,15 @@ describe("publicConfig", () => {
   });
 
   it("hands the browser the DSN, environment and release", () => {
-    assert.deepEqual(publicConfig({ sentryWebDsn: "https://k@o.example/2", sentryEnvironment: "production", sentryRelease: "v1.2.3" }), {
-      sentry: { dsn: "https://k@o.example/2", environment: "production", release: "v1.2.3" },
-    });
-    assert.equal(publicConfig({ sentryWebDsn: "https://k@o.example/2", sentryEnvironment: "development" }).sentry?.release, null);
+    assert.deepEqual(
+      publicConfig({ sentryWebDsn: "https://k@o.example/2", sentryEnvironment: "production", sentryRelease: "v1.2.3" }),
+      {
+        sentry: { dsn: "https://k@o.example/2", environment: "production", release: "v1.2.3" },
+      },
+    );
+    assert.equal(
+      publicConfig({ sentryWebDsn: "https://k@o.example/2", sentryEnvironment: "development" }).sentry?.release,
+      null,
+    );
   });
 });

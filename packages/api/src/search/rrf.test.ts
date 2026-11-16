@@ -12,7 +12,7 @@ describe("rrfMerge", () => {
     assert.ok(merged[0].score > merged[1].score);
     assert.deepEqual(
       merged.map((m) => m.key),
-      ["c", "a", "b", "d"]
+      ["c", "a", "b", "d"],
     );
   });
   it("uses 1/(k+rank) with k=60", () => {
@@ -35,15 +35,21 @@ describe("capPerGroup", () => {
     ];
     assert.deepEqual(
       capPerGroup(hits, (h) => h.note).map((h) => h.id),
-      [1, 2, 3, 5]
+      [1, 2, 3, 5],
     );
   });
 });
 
 describe("normalizeScores", () => {
   it("scales the top hit to 1 and the rest relative to it", () => {
-    const out = normalizeScores([{ key: "a", score: 0.032 }, { key: "b", score: 0.016 }]);
-    assert.deepEqual(out.map((h) => Number(h.score.toFixed(3))), [1, 0.5]);
+    const out = normalizeScores([
+      { key: "a", score: 0.032 },
+      { key: "b", score: 0.016 },
+    ]);
+    assert.deepEqual(
+      out.map((h) => Number(h.score.toFixed(3))),
+      [1, 0.5],
+    );
   });
   it("leaves empty or zero-score lists alone", () => {
     assert.deepEqual(normalizeScores([]), []);

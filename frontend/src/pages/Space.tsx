@@ -35,7 +35,9 @@ export default function SpacePage() {
       <PageHeader
         eyebrow="Space"
         title={s.name}
-        description={s.description || (noteCount !== undefined ? `${noteCount} ${noteCount === 1 ? "note" : "notes"}` : undefined)}
+        description={
+          s.description || (noteCount !== undefined ? `${noteCount} ${noteCount === 1 ? "note" : "notes"}` : undefined)
+        }
         actions={
           <Button size="sm" asChild>
             <Link to={`/spaces/${id}/new`}>
@@ -47,9 +49,20 @@ export default function SpacePage() {
 
       <div className="relative mb-4">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-        <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter notes in this space…" className="pl-9 pr-9" aria-label="Filter notes" />
+        <Input
+          value={filter}
+          onChange={(e) => setFilter(e.target.value)}
+          placeholder="Filter notes in this space…"
+          className="pl-9 pr-9"
+          aria-label="Filter notes"
+        />
         {filter && (
-          <button type="button" aria-label="Clear filter" className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground" onClick={() => setFilter("")}>
+          <button
+            type="button"
+            aria-label="Clear filter"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:text-foreground"
+            onClick={() => setFilter("")}
+          >
             <X className="size-4" />
           </button>
         )}
@@ -59,10 +72,16 @@ export default function SpacePage() {
         <>
           {notes.isLoading && <PageSkeleton />}
           {notes.isError && <ErrorState error={notes.error} retry={() => notes.refetch()} />}
-          {notes.data && notes.data.length === 0 && <EmptyState icon={Search} title={`Nothing matches “${debounced}”`} />}
+          {notes.data && notes.data.length === 0 && (
+            <EmptyState icon={Search} title={`Nothing matches “${debounced}”`} />
+          )}
           {notes.data && notes.data.length > 0 && (
             <div className={cn("flex flex-col", notes.isFetching && "opacity-70")}>
-              {[...notes.data].sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "")).map((n) => <NoteRow key={n.id} note={n} />)}
+              {[...notes.data]
+                .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""))
+                .map((n) => (
+                  <NoteRow key={n.id} note={n} />
+                ))}
             </div>
           )}
         </>
@@ -94,7 +113,6 @@ export default function SpacePage() {
           )}
         </>
       )}
-
     </div>
   );
 }
@@ -109,7 +127,10 @@ function TreeRow({ node, depth, toggles }: { node: NoteTreeNode; depth: number; 
   const [open, setOpen] = useState(depth === 0);
   return (
     <li>
-      <div className="group flex items-center gap-0.5 rounded-lg hover:bg-muted/60 sm:gap-1" style={{ paddingLeft: `calc(var(--tree-indent) * ${depth})` }}>
+      <div
+        className="group flex items-center gap-0.5 rounded-lg hover:bg-muted/60 sm:gap-1"
+        style={{ paddingLeft: `calc(var(--tree-indent) * ${depth})` }}
+      >
         {kids.length > 0 ? (
           <button
             type="button"
@@ -123,7 +144,10 @@ function TreeRow({ node, depth, toggles }: { node: NoteTreeNode; depth: number; 
         ) : (
           toggles && <span className="size-5 shrink-0 sm:size-7" />
         )}
-        <Link to={`/notes/${node.id}`} className="flex min-w-0 flex-1 items-center gap-2 py-2 pl-1 pr-3 focus-visible:outline-none sm:gap-2.5 sm:pl-1.5">
+        <Link
+          to={`/notes/${node.id}`}
+          className="flex min-w-0 flex-1 items-center gap-2 py-2 pl-1 pr-3 focus-visible:outline-none sm:gap-2.5 sm:pl-1.5"
+        >
           <FileText className="size-4 shrink-0 text-muted-foreground" />
           <span className="truncate text-[0.95rem] font-medium">{node.title || "Untitled"}</span>
           {kids.length > 0 && <span className="shrink-0 text-xs text-muted-foreground">{kids.length}</span>}

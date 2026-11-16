@@ -2,9 +2,9 @@ import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Que
 import { ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/current-user.decorator";
 import type { AuthUser } from "../auth/auth-user";
-import { MoveThreadNoteDto } from "./dto/move-thread-note.dto";
-import { UpdateThreadDto } from "./dto/update-thread.dto";
-import { ThreadsService } from "./threads.service";
+import type { MoveThreadNoteDto } from "./dto/move-thread-note.dto";
+import type { UpdateThreadDto } from "./dto/update-thread.dto";
+import type { ThreadsService } from "./threads.service";
 
 @ApiTags("threads")
 @Controller("threads")
@@ -16,7 +16,7 @@ export class ThreadsController {
     @CurrentUser() user: AuthUser,
     @Query("space") space?: string,
     @Query("limit") limit?: string,
-    @Query("cursor") cursor?: string
+    @Query("cursor") cursor?: string,
   ) {
     return this.threadsService.list(user, {
       spaceId: space || null,
@@ -37,7 +37,7 @@ export class ThreadsController {
     @Param("id", ParseUUIDPipe) id: string,
     @Param("noteId", ParseUUIDPipe) noteId: string,
     @Body() dto: MoveThreadNoteDto,
-    @CurrentUser() user: AuthUser
+    @CurrentUser() user: AuthUser,
   ) {
     return this.threadsService.moveNote(user, id, noteId, dto.toThreadId ?? null);
   }

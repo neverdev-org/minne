@@ -1,10 +1,10 @@
 import { cosineDistanceSql } from "../embeddings/vector-index";
 import { Injectable, Logger } from "@nestjs/common";
 import { InjectConnection } from "@nestjs/sequelize";
-import { QueryTypes, Sequelize } from "sequelize";
+import { QueryTypes, type Sequelize } from "sequelize";
 import type { AuthUser } from "../auth/auth-user";
-import { SpacesService } from "../spaces/spaces.service";
-import { EmbeddingService } from "../embeddings/embedding.service";
+import type { SpacesService } from "../spaces/spaces.service";
+import type { EmbeddingService } from "../embeddings/embedding.service";
 import { toVectorLiteral } from "../embeddings/chunk-embeddings.repository";
 import { capPerGroup, normalizeScores, rrfMerge } from "./rrf";
 
@@ -49,7 +49,7 @@ export class SearchService {
   constructor(
     @InjectConnection() private readonly sequelize: Sequelize,
     private readonly spacesService: SpacesService,
-    private readonly embeddings: EmbeddingService
+    private readonly embeddings: EmbeddingService,
   ) {}
 
   async search(user: AuthUser, opts: { q: string; spaceId?: string | null; limit?: number }): Promise<SearchHit[]> {
@@ -62,7 +62,10 @@ export class SearchService {
     const spaceIds = opts.spaceId ? [opts.spaceId] : await this.spacesService.accessibleSpaceIds(user.id);
     if (spaceIds.length === 0) return [];
 
-    const [fts, vec] = await Promise.all([this.fulltext(q, spaceIds, candidates), this.vector(q, spaceIds, candidates)]);
+    const [fts, vec] = await Promise.all([
+      this.fulltext(q, spaceIds, candidates),
+      this.vector(q, spaceIds, candidates),
+    ]);
 
     const byChunk = new Map<string, Row>();
     for (const row of [...fts, ...vec]) if (!byChunk.has(row.chunk_id)) byChunk.set(row.chunk_id, row);
@@ -77,9 +80,21 @@ export class SearchService {
       const matchedBy: SearchHit["matchedBy"] = [];
       if (inFts.has(key)) matchedBy.push("fulltext");
       if (inVec.has(key)) matchedBy.push("semantic");
-      return { noteId: row.note_id, title: row.title, blockId: row.block_id, snippet: row.snippet, score, rank: 0, matchedBy, writtenBy: row.written_by };
+      return {
+        noteId: row.note_id,
+        title: row.title,
+        blockId: row.block_id,
+        snippet: row.snippet,
+        score,
+        rank: 0,
+        matchedBy,
+        writtenBy: row.written_by,
+      };
     });
-    return normalizeScores(capPerGroup(hits, (h) => h.noteId, 2).slice(0, limit)).map((h, i) => ({ ...h, rank: i + 1 }));
+    return normalizeScores(capPerGroup(hits, (h) => h.noteId, 2).slice(0, limit)).map((h, i) => ({
+      ...h,
+      rank: i + 1,
+    }));
   }
 
   /**
@@ -106,7 +121,7 @@ export class SearchService {
        WHERE n.space_id IN (:spaceIds) AND query.any IS NOT NULL AND c.tsv @@ query.any
        ORDER BY (c.tsv @@ query.strict) DESC, ts_rank_cd(c.tsv, query.any) DESC, n.updated_at DESC
        LIMIT :limit`,
-      { type: QueryTypes.SELECT, replacements: { q, spaceIds, limit } }
+      { type: QueryTypes.SELECT, replacements: { q, spaceIds, limit } },
     )) as Row[];
   }
 
@@ -125,7 +140,7 @@ export class SearchService {
         {
           type: QueryTypes.SELECT,
           replacements: { model: this.embeddings.model, spaceIds, vec: toVectorLiteral(embedding), limit },
-        }
+        },
       )) as Row[];
     } catch (err) {
       this.logger.warn(`Vector search failed: ${err instanceof Error ? err.message : String(err)}`);

@@ -21,11 +21,13 @@ interface FakeNote extends LinkCandidate {
 
 function makeQueries(notes: FakeNote[], spaces: { id: string; name: string; slug: string }[]): LinkQueries {
   const ci = (s: string) => s.trim().toLowerCase();
-  const at = (spaceId: string, title: string) => notes.filter((n) => n.spaceId === spaceId && ci(n.title) === ci(title));
+  const at = (spaceId: string, title: string) =>
+    notes.filter((n) => n.spaceId === spaceId && ci(n.title) === ci(title));
   return {
     byTitle: async (spaceId, title) => at(spaceId, title),
     byTitleUnder: async (spaceId, parentId, title) => at(spaceId, title).filter((n) => n.parentId === parentId),
-    spaceByName: async (ref) => spaces.filter((s) => ci(s.name) === ci(ref) || s.slug === ci(ref)).map((s) => ({ id: s.id })),
+    spaceByName: async (ref) =>
+      spaces.filter((s) => ci(s.name) === ci(ref) || s.slug === ci(ref)).map((s) => ({ id: s.id })),
   };
 }
 
@@ -50,11 +52,20 @@ const link = (inner: string) => parseWikilink(inner);
 
 describe("resolveWikilinkTarget", () => {
   it("resolves an exact title in the own space, case-insensitively", async () => {
-    assert.deepEqual(await resolveWikilinkTarget(link("minne"), OWN, q()), { noteId: "a", spaceId: OWN, reason: null, candidates: [] });
+    assert.deepEqual(await resolveWikilinkTarget(link("minne"), OWN, q()), {
+      noteId: "a",
+      spaceId: OWN,
+      reason: null,
+      candidates: [],
+    });
   });
 
   it("reports ambiguity with candidate titles when the exact title matches several notes", async () => {
-    const r = await resolveWikilinkTarget(link("Minne"), OWN, q([{ id: "x", spaceId: OWN, parentId: null, title: "minne" }]));
+    const r = await resolveWikilinkTarget(
+      link("Minne"),
+      OWN,
+      q([{ id: "x", spaceId: OWN, parentId: null, title: "minne" }]),
+    );
     assert.equal(r.noteId, null);
     assert.equal(r.reason, "ambiguous");
     assert.deepEqual(r.candidates.sort(), ["Minne", "minne"]);
@@ -86,7 +97,11 @@ describe("resolveWikilinkTarget", () => {
 
   it("prefers a same-space exact title over the space prefix", async () => {
     // A note literally titled "Work Deep:Minne" in the own space wins: exact title is tried first.
-    const r = await resolveWikilinkTarget(link("Work Deep:Minne"), OWN, q([{ id: "i", spaceId: OWN, parentId: null, title: "Work Deep:Minne" }]));
+    const r = await resolveWikilinkTarget(
+      link("Work Deep:Minne"),
+      OWN,
+      q([{ id: "i", spaceId: OWN, parentId: null, title: "Work Deep:Minne" }]),
+    );
     assert.equal(r.noteId, "i");
     assert.equal(r.spaceId, OWN);
   });
@@ -137,11 +152,21 @@ describe("linkContext", () => {
   const blocks: Block[] = [
     { type: "heading", id: "h1", depth: 1, text: "T", raw: "# T" },
     { type: "markdown", raw: "See [[Minne]] in prose." },
-    { type: "component", id: "c1", name: "callout", props: {}, body: "Inside the [[Minne|callout link]].", raw: "```callout id=c1\nInside the [[Minne|callout link]].\n```" },
+    {
+      type: "component",
+      id: "c1",
+      name: "callout",
+      props: {},
+      body: "Inside the [[Minne|callout link]].",
+      raw: "```callout id=c1\nInside the [[Minne|callout link]].\n```",
+    },
   ];
 
   it("takes the component raw for links inside a block", () => {
-    assert.equal(linkContext(md, blocks, "c1", "Minne|callout link"), "```callout id=c1 Inside the [[Minne|callout link]]. ```");
+    assert.equal(
+      linkContext(md, blocks, "c1", "Minne|callout link"),
+      "```callout id=c1 Inside the [[Minne|callout link]]. ```",
+    );
   });
 
   it("takes the line for prose links and falls back case-insensitively", () => {
@@ -175,7 +200,10 @@ describe("renameTransform", () => {
     assert.equal(transform("Other"), null);
 
     const markdown = "# New Title\n\nFrom [[Old Title]] to [[Other]].\n\n`[[Old Title]]`\n";
-    assert.equal(rewriteWikilinks(markdown, transform), "# New Title\n\nFrom [[New Title]] to [[Other]].\n\n`[[Old Title]]`\n");
+    assert.equal(
+      rewriteWikilinks(markdown, transform),
+      "# New Title\n\nFrom [[New Title]] to [[Other]].\n\n`[[Old Title]]`\n",
+    );
   });
 });
 

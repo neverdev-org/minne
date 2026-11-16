@@ -1,6 +1,16 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRightLeft, Check, Eye, FilePlus2, MoreHorizontal, MoveRight, Pencil, Unlink } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRightLeft,
+  Check,
+  Eye,
+  FilePlus2,
+  MoreHorizontal,
+  MoveRight,
+  Pencil,
+  Unlink,
+} from "lucide-react";
 import { useMoveThreadNote, useThread, useThreads } from "@/api/hooks";
 import { errorMessage } from "@/api/client";
 import type { Thread, ThreadAction, ThreadNoteEntry } from "@/api/types";
@@ -12,8 +22,20 @@ import { ErrorState, EmptyState } from "@/components/States";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 /** Normalise the detail payload: `actions[]` if present, else `notes[]` carrying action/at. */
 export function threadEntries(t: Thread): ThreadNoteEntry[] {
@@ -72,11 +94,16 @@ function ThreadView({ t }: { t: Thread }) {
       },
     );
   }
-  const decisions = Array.isArray(t.decisions) ? t.decisions.map((d) => (typeof d === "string" ? d : JSON.stringify(d))) : [];
+  const decisions = Array.isArray(t.decisions)
+    ? t.decisions.map((d) => (typeof d === "string" ? d : JSON.stringify(d)))
+    : [];
 
   return (
     <div className="mx-auto max-w-3xl">
-      <Link to="/threads" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+      <Link
+        to="/threads"
+        className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+      >
         <ArrowLeft className="size-4" /> Threads
       </Link>
       <header className="mb-6">
@@ -120,7 +147,11 @@ function ThreadView({ t }: { t: Thread }) {
                   <span
                     className={cn(
                       "absolute -left-[31px] top-0.5 flex size-[14px] items-center justify-center rounded-full border-2 bg-card",
-                      e.action === "created" ? "border-tone-tip" : e.action === "patched" ? "border-tone-info" : "border-border",
+                      e.action === "created"
+                        ? "border-tone-tip"
+                        : e.action === "patched"
+                          ? "border-tone-info"
+                          : "border-border",
                     )}
                     aria-hidden
                   />
@@ -137,7 +168,12 @@ function ThreadView({ t }: { t: Thread }) {
                     {noteIds.length > 0 && entries.findIndex((x) => x.noteId === e.noteId) === i && (
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon-xs" aria-label={`Actions for ${e.title || "Untitled"}`} className="ml-auto">
+                          <Button
+                            variant="ghost"
+                            size="icon-xs"
+                            aria-label={`Actions for ${e.title || "Untitled"}`}
+                            className="ml-auto"
+                          >
                             <MoreHorizontal />
                           </Button>
                         </DropdownMenuTrigger>
@@ -163,7 +199,10 @@ function ThreadView({ t }: { t: Thread }) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Move “{moving?.title || "Untitled"}” to…</DialogTitle>
-            <DialogDescription>Its entries in this thread move to the one you pick. Use this when two conversations were grouped by mistake.</DialogDescription>
+            <DialogDescription>
+              Its entries in this thread move to the one you pick. Use this when two conversations were grouped by
+              mistake.
+            </DialogDescription>
           </DialogHeader>
           <ul className="max-h-72 divide-y overflow-y-auto rounded-lg border">
             {(others.data ?? [])
@@ -181,7 +220,9 @@ function ThreadView({ t }: { t: Thread }) {
                   </button>
                 </li>
               ))}
-            {others.data && others.data.filter((o) => o.id !== t.id).length === 0 && <li className="px-3 py-2 text-sm text-muted-foreground">No other threads in this space.</li>}
+            {others.data && others.data.filter((o) => o.id !== t.id).length === 0 && (
+              <li className="px-3 py-2 text-sm text-muted-foreground">No other threads in this space.</li>
+            )}
           </ul>
           <DialogFooter>
             <Button variant="outline" onClick={() => setMoving(null)}>

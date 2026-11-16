@@ -18,7 +18,9 @@ export function Timeline({ props }: { props: Record<string, unknown> }) {
     : [];
 
   if (items.length === 0) {
-    return <div className="rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">Empty timeline</div>;
+    return (
+      <div className="rounded-xl border border-dashed px-4 py-3 text-sm text-muted-foreground">Empty timeline</div>
+    );
   }
 
   return (
@@ -27,8 +29,12 @@ export function Timeline({ props }: { props: Record<string, unknown> }) {
         <li key={i} className={cn("relative pb-5 last:pb-0", it.status === "upcoming" && "text-muted-foreground")}>
           <Dot status={it.status} />
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-            {it.date && <span className="font-mono text-xs uppercase tracking-wide text-muted-foreground">{it.date}</span>}
-            <span className={cn("text-[0.95rem] font-semibold leading-snug", it.status === "current" && "text-foreground")}>
+            {it.date && (
+              <span className="font-mono text-xs uppercase tracking-wide text-muted-foreground">{it.date}</span>
+            )}
+            <span
+              className={cn("text-[0.95rem] font-semibold leading-snug", it.status === "current" && "text-foreground")}
+            >
               <Markdown inline>{it.title}</Markdown>
             </span>
             {it.status === "current" && (
@@ -52,20 +58,20 @@ function Dot({ status }: { status?: TimelineItem["status"] }) {
   const base = "absolute -left-[31px] top-[0.3rem] flex size-[14px] items-center justify-center rounded-full border-2";
   if (status === "done") {
     return (
-      <span className={cn(base, "border-primary bg-primary text-primary-foreground")} aria-label="done">
+      <span className={cn(base, "border-primary bg-primary text-primary-foreground")} role="img" aria-label="done">
         <Check className="size-2.5" strokeWidth={4} />
       </span>
     );
   }
   if (status === "current") {
     return (
-      <span className={cn(base, "border-tone-info bg-card")} aria-label="current">
+      <span className={cn(base, "border-tone-info bg-card")} role="img" aria-label="current">
         <span className="size-1.5 rounded-full bg-tone-info" />
       </span>
     );
   }
   if (status === "upcoming") {
-    return <span className={cn(base, "border-border bg-card")} aria-label="upcoming" />;
+    return <span className={cn(base, "border-border bg-card")} role="img" aria-label="upcoming" />;
   }
   return <span className={cn(base, "border-muted-foreground/50 bg-card")} />;
 }

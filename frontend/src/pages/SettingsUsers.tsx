@@ -8,7 +8,14 @@ import { useToast } from "@/lib/toast";
 import { EmptyState, ErrorState, PageHeader } from "@/components/States";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { SettingsNav } from "./SettingsConnect";
 
@@ -35,7 +42,12 @@ export default function UsersPage() {
       { id: u.id, disabled },
       {
         onSuccess: () => done?.(),
-        onError: (err) => toast({ title: disabled ? "Could not disable" : "Could not enable", description: errorMessage(err), tone: "error" }),
+        onError: (err) =>
+          toast({
+            title: disabled ? "Could not disable" : "Could not enable",
+            description: errorMessage(err),
+            tone: "error",
+          }),
       },
     );
 
@@ -85,14 +97,19 @@ export default function UsersPage() {
           <DialogHeader>
             <DialogTitle>Disable {toDisable?.displayName || toDisable?.username}?</DialogTitle>
             <DialogDescription>
-              They are signed out and cannot sign in again. All their API tokens and OAuth grants (connected MCP clients) are revoked; re-enabling the account does not restore them. Their notes stay.
+              They are signed out and cannot sign in again. All their API tokens and OAuth grants (connected MCP
+              clients) are revoked; re-enabling the account does not restore them. Their notes stay.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setToDisable(null)}>
               Cancel
             </Button>
-            <Button variant="destructive" disabled={setDisabled.isPending} onClick={() => toDisable && change(toDisable, true, () => setToDisable(null))}>
+            <Button
+              variant="destructive"
+              disabled={setDisabled.isPending}
+              onClick={() => toDisable && change(toDisable, true, () => setToDisable(null))}
+            >
               {setDisabled.isPending ? "Disabling…" : "Disable"}
             </Button>
           </DialogFooter>

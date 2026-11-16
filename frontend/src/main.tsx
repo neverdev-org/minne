@@ -37,7 +37,9 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
                 <div style={{ padding: 24, fontFamily: "system-ui, sans-serif" }}>
                   <h1>Something went wrong</h1>
                   <p style={{ opacity: 0.7 }}>{String((error as Error | undefined)?.message ?? error)}</p>
-                  <button onClick={() => window.location.reload()}>Reload</button>
+                  <button type="button" onClick={() => window.location.reload()}>
+                    Reload
+                  </button>
                 </div>
               )}
             >

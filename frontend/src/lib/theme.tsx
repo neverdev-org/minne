@@ -111,10 +111,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setMode(mode === "system" ? "light" : mode === "light" ? "dark" : "system");
   }, [mode, setMode]);
 
-  const value = useMemo(
-    () => ({ mode, isDark, tokens, setMode, cycle }),
-    [mode, isDark, tokens, setMode, cycle],
-  );
+  const value = useMemo(() => ({ mode, isDark, tokens, setMode, cycle }), [mode, isDark, tokens, setMode, cycle]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

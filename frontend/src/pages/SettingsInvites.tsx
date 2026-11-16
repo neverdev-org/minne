@@ -12,7 +12,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { CopyButton } from "@/components/ui/copy-button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { PageSkeleton } from "@/components/ui/skeleton";
 import { SettingsNav } from "./SettingsConnect";
 
@@ -50,11 +57,20 @@ export default function InvitesPage() {
 
   const daysNum = Number(days);
   const usesNum = singleUse ? 1 : Number(maxUses);
-  const valid = Number.isInteger(daysNum) && daysNum >= 1 && daysNum <= 90 && Number.isInteger(usesNum) && usesNum >= 1 && usesNum <= 100;
+  const valid =
+    Number.isInteger(daysNum) &&
+    daysNum >= 1 &&
+    daysNum <= 90 &&
+    Number.isInteger(usesNum) &&
+    usesNum >= 1 &&
+    usesNum <= 100;
 
   return (
     <div className="mx-auto max-w-3xl">
-      <PageHeader title="Invites" description="Links that let someone create a Minne account. No email is sent: copy the link and pass it on." />
+      <PageHeader
+        title="Invites"
+        description="Links that let someone create a Minne account. No email is sent: copy the link and pass it on."
+      />
       <SettingsNav />
 
       <form
@@ -63,14 +79,20 @@ export default function InvitesPage() {
           e.preventDefault();
           if (!valid) return;
           create.mutate(
-            { note: note.trim() || undefined, email: email.trim() || undefined, expiresInDays: daysNum, maxUses: usesNum },
+            {
+              note: note.trim() || undefined,
+              email: email.trim() || undefined,
+              expiresInDays: daysNum,
+              maxUses: usesNum,
+            },
             {
               onSuccess: (r) => {
                 setCreated(r);
                 setNote("");
                 setEmail("");
               },
-              onError: (err) => toast({ title: "Could not create invite", description: errorMessage(err), tone: "error" }),
+              onError: (err) =>
+                toast({ title: "Could not create invite", description: errorMessage(err), tone: "error" }),
             },
           );
         }}
@@ -78,15 +100,34 @@ export default function InvitesPage() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-1.5">
             <Label htmlFor="inv-note">Note</Label>
-            <Input id="inv-note" value={note} onChange={(e) => setNote(e.target.value)} placeholder="for Anna" maxLength={200} />
+            <Input
+              id="inv-note"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="for Anna"
+              maxLength={200}
+            />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="inv-email">Lock to email (optional)</Label>
-            <Input id="inv-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="anna@example.org" />
+            <Input
+              id="inv-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="anna@example.org"
+            />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="inv-days">Expires after (days)</Label>
-            <Input id="inv-days" type="number" min={1} max={90} value={days} onChange={(e) => setDays(e.target.value)} />
+            <Input
+              id="inv-days"
+              type="number"
+              min={1}
+              max={90}
+              value={days}
+              onChange={(e) => setDays(e.target.value)}
+            />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="inv-single">Uses</Label>
@@ -94,7 +135,15 @@ export default function InvitesPage() {
               <Switch id="inv-single" checked={singleUse} onCheckedChange={setSingleUse} />
               <span className="text-sm">{singleUse ? "Single use" : "Up to"}</span>
               {!singleUse && (
-                <Input aria-label="Maximum uses" type="number" min={2} max={100} value={maxUses} onChange={(e) => setMaxUses(e.target.value)} className="w-24" />
+                <Input
+                  aria-label="Maximum uses"
+                  type="number"
+                  min={2}
+                  max={100}
+                  value={maxUses}
+                  onChange={(e) => setMaxUses(e.target.value)}
+                  className="w-24"
+                />
               )}
             </div>
           </div>
@@ -108,7 +157,13 @@ export default function InvitesPage() {
 
       {invites.isLoading && <PageSkeleton />}
       {invites.isError && <ErrorState error={invites.error} retry={() => invites.refetch()} />}
-      {invites.data && invites.data.length === 0 && <EmptyState icon={Ticket} title="No invites yet" description="Create one above and send the link to the person you want to invite." />}
+      {invites.data && invites.data.length === 0 && (
+        <EmptyState
+          icon={Ticket}
+          title="No invites yet"
+          description="Create one above and send the link to the person you want to invite."
+        />
+      )}
       {invites.data && invites.data.length > 0 && (
         <ul className="divide-y rounded-xl border bg-card">
           {invites.data.map((inv) => (
@@ -122,7 +177,8 @@ export default function InvitesPage() {
                 </div>
                 <div className="mt-0.5 text-xs text-muted-foreground">
                   created {timeAgo(inv.createdAt)}
-                  {inv.createdBy ? ` by ${inv.createdBy.displayName || inv.createdBy.username}` : ""} · {inv.uses}/{inv.maxUses} used · expires {formatDateTime(inv.expiresAt)}
+                  {inv.createdBy ? ` by ${inv.createdBy.displayName || inv.createdBy.username}` : ""} · {inv.uses}/
+                  {inv.maxUses} used · expires {formatDateTime(inv.expiresAt)}
                 </div>
                 {inv.usedBy.length > 0 && (
                   <div className="mt-0.5 text-xs text-muted-foreground">
@@ -131,7 +187,13 @@ export default function InvitesPage() {
                 )}
               </div>
               {inv.status === "active" && (
-                <Button variant="ghost" size="icon-sm" aria-label="Revoke invite" title="Revoke" onClick={() => setToRevoke(inv)}>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Revoke invite"
+                  title="Revoke"
+                  onClick={() => setToRevoke(inv)}
+                >
                   <Ban className="text-destructive" />
                 </Button>
               )}
@@ -160,7 +222,9 @@ export default function InvitesPage() {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Revoke this invite?</DialogTitle>
-            <DialogDescription>The link stops working. Accounts already created with it are not affected.</DialogDescription>
+            <DialogDescription>
+              The link stops working. Accounts already created with it are not affected.
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setToRevoke(null)}>

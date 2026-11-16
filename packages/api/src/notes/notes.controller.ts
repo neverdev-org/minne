@@ -2,8 +2,8 @@ import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, P
 import { ApiTags } from "@nestjs/swagger";
 import { CurrentUser } from "../auth/current-user.decorator";
 import type { AuthUser } from "../auth/auth-user";
-import { CreateNoteDto, MoveNoteDto, PatchNoteDto, ReplaceNoteDto } from "./dto/note.dto";
-import { NotesService } from "./notes.service";
+import type { CreateNoteDto, MoveNoteDto, PatchNoteDto, ReplaceNoteDto } from "./dto/note.dto";
+import type { NotesService } from "./notes.service";
 
 @ApiTags("notes")
 @Controller()
@@ -16,7 +16,7 @@ export class NotesController {
     @CurrentUser() user: AuthUser,
     @Query("q") q?: string,
     @Query("limit") limit?: string,
-    @Query("cursor") cursor?: string
+    @Query("cursor") cursor?: string,
   ) {
     return this.notesService.list(spaceId, user, { q, limit: limit ? Number(limit) : undefined, cursor });
   }

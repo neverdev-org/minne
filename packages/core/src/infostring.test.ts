@@ -25,7 +25,14 @@ test("handles leading whitespace, empty strings and unterminated quotes", () => 
 
 test("serializes deterministically with id first and quoting where needed", () => {
   assert.equal(
-    serializeInfoString("callout", { tone: "warning", title: 'Say "hi" there', id: "c1", empty: "", n: 2, skip: undefined }),
+    serializeInfoString("callout", {
+      tone: "warning",
+      title: 'Say "hi" there',
+      id: "c1",
+      empty: "",
+      n: 2,
+      skip: undefined,
+    }),
     'callout id=c1 tone=warning title="Say \\"hi\\" there" empty="" n=2',
   );
   const round = parseInfoString(serializeInfoString("x", { a: "b c", d: 'e"f' }));

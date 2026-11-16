@@ -3,7 +3,15 @@ import { useNavigate } from "react-router-dom";
 import { Clock, FileText, Link2, MessageSquare, Search, Settings } from "lucide-react";
 import { useSearch, useRecent } from "@/api/hooks";
 import type { SearchHit } from "@/api/types";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandDialog } from "@/components/ui/command";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandDialog,
+} from "@/components/ui/command";
 
 function useDebounced<T>(value: T, ms: number): T {
   const [v, setV] = useState(value);
@@ -49,12 +57,18 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
         <CommandList>
           {dq ? (
             <>
-              {search.isFetching && groups.length === 0 && <div className="px-3 py-4 text-sm text-muted-foreground">Searching…</div>}
+              {search.isFetching && groups.length === 0 && (
+                <div className="px-3 py-4 text-sm text-muted-foreground">Searching…</div>
+              )}
               {!search.isFetching && groups.length === 0 && <CommandEmpty>No notes match “{dq}”.</CommandEmpty>}
               {groups.map((g) => (
                 <CommandGroup key={g.noteId} heading={g.title || "Untitled"}>
                   {g.hits.slice(0, 3).map((h, i) => (
-                    <CommandItem key={`${h.noteId}-${h.blockId ?? i}`} value={`${h.noteId}-${h.blockId ?? i}`} onSelect={() => go(`/notes/${h.noteId}${h.blockId ? `#${h.blockId}` : ""}`)}>
+                    <CommandItem
+                      key={`${h.noteId}-${h.blockId ?? i}`}
+                      value={`${h.noteId}-${h.blockId ?? i}`}
+                      onSelect={() => go(`/notes/${h.noteId}${h.blockId ? `#${h.blockId}` : ""}`)}
+                    >
                       <FileText />
                       <span className="line-clamp-2 text-[13px] text-muted-foreground">{h.snippet || g.title}</span>
                     </CommandItem>
@@ -92,7 +106,11 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
               {recent.data && recent.data.notes.length > 0 && (
                 <CommandGroup heading="Recently changed">
                   {recent.data.notes.slice(0, 6).map((n) => (
-                    <CommandItem key={n.id} value={`note ${n.title ?? ""} ${n.id}`} onSelect={() => go(`/notes/${n.id}`)}>
+                    <CommandItem
+                      key={n.id}
+                      value={`note ${n.title ?? ""} ${n.id}`}
+                      onSelect={() => go(`/notes/${n.id}`)}
+                    >
                       <FileText /> {n.title || "Untitled"}
                     </CommandItem>
                   ))}

@@ -42,7 +42,7 @@ export function WikiLink({ raw }: { raw: string }) {
   if (!entry) return <span>{display}</span>;
   if (entry.visible === false) return <span>{display}</span>;
   if (entry.noteId) {
-    const hash = entry.blockId ? `#` + entry.blockId : "";
+    const hash = entry.blockId ? `#${entry.blockId}` : "";
     return (
       <Link className="wiki-link" to={`/notes/${entry.noteId}${hash}`}>
         {display}

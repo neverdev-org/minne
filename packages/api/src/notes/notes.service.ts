@@ -1,19 +1,45 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, type OnApplicationBootstrap } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  type OnApplicationBootstrap,
+} from "@nestjs/common";
 import { InjectConnection, InjectModel } from "@nestjs/sequelize";
-import { Op, QueryTypes, Sequelize, Transaction } from "sequelize";
+import { Op, QueryTypes, Sequelize, type Transaction } from "sequelize";
 import { applyPatch as applyUnifiedPatch, createPatch, parsePatch, reversePatch } from "diff";
 import type { AuthUser } from "../auth/auth-user";
-import { SpacesService } from "../spaces/spaces.service";
-import { ThreadResolution, ThreadsService, decodeCursor } from "../threads/threads.service";
-import { EmbeddingQueue } from "../embeddings/embedding-queue";
-import { applyPatch, assignIds, chunkNote, parseNote, parseWikilink, PatchError, prefixLinkSpace, rewriteWikilinks } from "./core";
+import type { SpacesService } from "../spaces/spaces.service";
+import { type ThreadResolution, type ThreadsService, decodeCursor } from "../threads/threads.service";
+import type { EmbeddingQueue } from "../embeddings/embedding-queue";
+import {
+  applyPatch,
+  assignIds,
+  chunkNote,
+  parseNote,
+  parseWikilink,
+  PatchError,
+  prefixLinkSpace,
+  rewriteWikilinks,
+} from "./core";
 import type { Block, OutlineItem, ParsedNote, PatchOp } from "./core";
 import { Chunk } from "./chunk.model";
 import { Note } from "./note.model";
 import { NoteLink } from "./note-link.model";
 import { NoteVersion } from "./note-version.model";
 import { ensureTitle, shouldMergeVersions, snippetFromMarkdown } from "./note-helpers";
-import { LinkQueries, LinkReason, groupRawTargets, linkContext, linkVisible, renameTransform, resolveAnchorInBlocks, resolveWikilinkTarget } from "./wikilinks";
+import {
+  type LinkQueries,
+  type LinkReason,
+  groupRawTargets,
+  linkContext,
+  linkVisible,
+  renameTransform,
+  resolveAnchorInBlocks,
+  resolveWikilinkTarget,
+} from "./wikilinks";
 import { PatchOpsSchema, describeZodError } from "./patch-op.schema";
 import { MoveError, planMove, type MovePlan } from "./move-plan";
 import { resolvePlacement, type Placement } from "./parent-ref";
@@ -150,7 +176,7 @@ export class NotesService implements OnApplicationBootstrap {
     @InjectConnection() private readonly sequelize: Sequelize,
     private readonly spacesService: SpacesService,
     private readonly threadsService: ThreadsService,
-    private readonly embeddingQueue: EmbeddingQueue
+    private readonly embeddingQueue: EmbeddingQueue,
   ) {}
 
   // ---------------------------------------------------------------- writes
@@ -158,7 +184,7 @@ export class NotesService implements OnApplicationBootstrap {
   async create(
     spaceId: string,
     user: AuthUser,
-    input: { title?: string | null; markdown: string; parentId?: string | null; thread?: string | null }
+    input: { title?: string | null; markdown: string; parentId?: string | null; thread?: string | null },
   ): Promise<WriteResult> {
     await this.spacesService.assertAccess(spaceId, user.id, true);
     const parentId = input.parentId ? (await this.requireParent(spaceId, input.parentId)).id : null;
@@ -186,7 +212,7 @@ export class NotesService implements OnApplicationBootstrap {
           updatedBy: user.id,
           updatedByClient: user.clientId,
         },
-        { transaction }
+        { transaction },
       );
       // A new title can resolve dangling links elsewhere: re-resolve them in this pass.
       const links = await this.index(note, parsed, transaction, user, await this.spaceRow(spaceId));
@@ -201,7 +227,7 @@ export class NotesService implements OnApplicationBootstrap {
   async patch(
     noteId: string,
     user: AuthUser,
-    input: { version: number; ops: unknown; thread?: string | null }
+    input: { version: number; ops: unknown; thread?: string | null },
   ): Promise<WriteResult> {
     const parsedOps = PatchOpsSchema.safeParse(input.ops);
     if (!parsedOps.success) {
@@ -229,7 +255,7 @@ export class NotesService implements OnApplicationBootstrap {
   async replace(
     noteId: string,
     user: AuthUser,
-    input: { version: number; markdown: string; title?: string | null; thread?: string | null }
+    input: { version: number; markdown: string; title?: string | null; thread?: string | null },
   ): Promise<WriteResult> {
     return this.write(noteId, user, input.version, input.thread, () => {
       const first = parseNote(input.markdown);
@@ -249,7 +275,7 @@ export class NotesService implements OnApplicationBootstrap {
     user: AuthUser,
     expectedVersion: number,
     threadId: string | null | undefined,
-    produce: (currentMarkdown: string) => string
+    produce: (currentMarkdown: string) => string,
   ): Promise<WriteResult> {
     const existing = await this.requireNote(noteId, user, true);
 
@@ -269,7 +295,9 @@ export class NotesService implements OnApplicationBootstrap {
       // Who links to this note by its current title (before any row changes). The note itself is
       // not rewritten separately — that would bump its version twice — its self-links are part of
       // this write, so the stored markdown, blocks and version are produced once.
-      const linkSources = titleChanged ? await this.linkSourcesTo(note.id, transaction) : new Map<string, Set<string>>();
+      const linkSources = titleChanged
+        ? await this.linkSourcesTo(note.id, transaction)
+        : new Map<string, Set<string>>();
       const selfRaws = linkSources.get(note.id);
       linkSources.delete(note.id);
       if (selfRaws?.size) {
@@ -290,13 +318,25 @@ export class NotesService implements OnApplicationBootstrap {
           updatedBy: user.id,
           updatedByClient: user.clientId,
         },
-        { transaction }
+        { transaction },
       );
-      const links = await this.index(note, parsed, transaction, user, titleChanged ? await this.spaceRow(note.spaceId) : undefined);
+      const links = await this.index(
+        note,
+        parsed,
+        transaction,
+        user,
+        titleChanged ? await this.spaceRow(note.spaceId) : undefined,
+      );
       await this.recordVersion(note, before, markdown, expectedVersion, thread, user, transaction);
       await this.threadsService.touch(thread.thread, noteId, "patched", transaction);
       const rewritten = titleChanged
-        ? await this.rewriteLinkNotes(linkSources, (raws) => renameTransform(raws, title), "system: rename", user, transaction)
+        ? await this.rewriteLinkNotes(
+            linkSources,
+            (raws) => renameTransform(raws, title),
+            "system: rename",
+            user,
+            transaction,
+          )
         : [];
       return { result: { note, parsed, thread, links }, rewritten };
     });
@@ -325,7 +365,7 @@ export class NotesService implements OnApplicationBootstrap {
   async move(
     noteId: string,
     user: AuthUser,
-    input: { parentId: string | null; position?: number | null; targetSpaceId?: string | null }
+    input: { parentId: string | null; position?: number | null; targetSpaceId?: string | null },
   ): Promise<MoveResult> {
     const note = await this.requireNote(noteId, user, true);
     const targetSpaceId = input.targetSpaceId ?? note.spaceId;
@@ -345,7 +385,10 @@ export class NotesService implements OnApplicationBootstrap {
     ]);
     const subtree = [note.id, ...descendantIds];
     const [incoming, members] = crossSpace
-      ? await Promise.all([this.incomingLinkCount(subtree, note.spaceId), this.memberIds([note.spaceId, targetSpaceId])])
+      ? await Promise.all([
+          this.incomingLinkCount(subtree, note.spaceId),
+          this.memberIds([note.spaceId, targetSpaceId]),
+        ])
       : [0, new Map<string, string[]>()];
 
     let plan: MovePlan;
@@ -371,7 +414,10 @@ export class NotesService implements OnApplicationBootstrap {
     const rewritten = await this.sequelize.transaction(async (transaction) => {
       const touched: string[] = [];
       if (plan.crossSpace) {
-        const [sourceSpace, targetSpace] = await Promise.all([this.spaceRow(note.spaceId), this.spaceRow(targetSpaceId)]);
+        const [sourceSpace, targetSpace] = await Promise.all([
+          this.spaceRow(note.spaceId),
+          this.spaceRow(targetSpaceId),
+        ]);
         // Link rows to rewrite, gathered before anything moves:
         // outgoing = moved notes linking to notes that stay in the old space;
         // incoming = old-space notes linking to the moved notes.
@@ -379,37 +425,56 @@ export class NotesService implements OnApplicationBootstrap {
           `SELECT l.from_note_id AS "fromNoteId", l.raw_target AS "rawTarget" FROM note_links l
            JOIN notes t ON t.id = l.to_note_id
            WHERE l.from_note_id IN (:moved) AND t.space_id = :oldSpace AND t.id NOT IN (:moved)`,
-          { type: QueryTypes.SELECT, replacements: { moved: plan.moved, oldSpace: note.spaceId }, transaction }
+          { type: QueryTypes.SELECT, replacements: { moved: plan.moved, oldSpace: note.spaceId }, transaction },
         )) as { fromNoteId: string; rawTarget: string }[];
         const incoming = (await this.sequelize.query(
           `SELECT l.from_note_id AS "fromNoteId", l.raw_target AS "rawTarget" FROM note_links l
            JOIN notes f ON f.id = l.from_note_id
            WHERE l.to_note_id IN (:moved) AND f.space_id = :oldSpace AND f.id NOT IN (:moved)`,
-          { type: QueryTypes.SELECT, replacements: { moved: plan.moved, oldSpace: note.spaceId }, transaction }
+          { type: QueryTypes.SELECT, replacements: { moved: plan.moved, oldSpace: note.spaceId }, transaction },
         )) as { fromNoteId: string; rawTarget: string }[];
 
-        await this.notes.update({ spaceId: targetSpaceId }, { where: { id: { [Op.in]: plan.moved } }, transaction, silent: true });
+        await this.notes.update(
+          { spaceId: targetSpaceId },
+          { where: { id: { [Op.in]: plan.moved } }, transaction, silent: true },
+        );
 
         // Wikilinks keep working across the move: prefix the links that now cross a space
         // boundary, each rewrite a normal versioned write ("system: move") in this transaction.
         if (sourceSpace) {
           touched.push(
-            ...(await this.rewriteLinkNotes(groupRawTargets(outgoing), (raws) => (inner) => {
-              const l = parseWikilink(inner);
-              return raws.has(l.raw) ? prefixLinkSpace(l, sourceSpace.name) : null;
-            }, "system: move", user, transaction))
+            ...(await this.rewriteLinkNotes(
+              groupRawTargets(outgoing),
+              (raws) => (inner) => {
+                const l = parseWikilink(inner);
+                return raws.has(l.raw) ? prefixLinkSpace(l, sourceSpace.name) : null;
+              },
+              "system: move",
+              user,
+              transaction,
+            )),
           );
         }
         if (targetSpace) {
           touched.push(
-            ...(await this.rewriteLinkNotes(groupRawTargets(incoming), (raws) => (inner) => {
-              const l = parseWikilink(inner);
-              return raws.has(l.raw) ? prefixLinkSpace(l, targetSpace.name) : null;
-            }, "system: move", user, transaction))
+            ...(await this.rewriteLinkNotes(
+              groupRawTargets(incoming),
+              (raws) => (inner) => {
+                const l = parseWikilink(inner);
+                return raws.has(l.raw) ? prefixLinkSpace(l, targetSpace.name) : null;
+              },
+              "system: move",
+              user,
+              transaction,
+            )),
           );
         }
         // Unprefixed links of the moved notes (and dangling ones) resolve against the new space.
-        for (const n of await this.notes.findAll({ where: { id: { [Op.in]: plan.moved } }, transaction, order: [["id", "ASC"]] })) {
+        for (const n of await this.notes.findAll({
+          where: { id: { [Op.in]: plan.moved } },
+          transaction,
+          order: [["id", "ASC"]],
+        })) {
           await this.syncLinks(n, parseNote(n.markdown), transaction, user, targetSpace ?? undefined);
         }
       }
@@ -423,12 +488,15 @@ export class NotesService implements OnApplicationBootstrap {
         transaction,
       });
       const ids = siblings.map((s) => s.id);
-      const at = input.position === null || input.position === undefined ? ids.length : Math.min(Math.max(input.position, 0), ids.length);
+      const at =
+        input.position === null || input.position === undefined
+          ? ids.length
+          : Math.min(Math.max(input.position, 0), ids.length);
       ids.splice(at, 0, note.id);
       for (let i = 0; i < ids.length; i++) {
         await this.notes.update(
           ids[i] === note.id ? { parentId: parent ? parent.id : null, position: i } : { position: i },
-          { where: { id: ids[i] }, transaction, silent: true }
+          { where: { id: ids[i] }, transaction, silent: true },
         );
       }
       // The move is an activity event too: record it on the caller's current thread
@@ -460,7 +528,7 @@ export class NotesService implements OnApplicationBootstrap {
          SELECT n.id FROM notes n JOIN sub ON n.parent_id = sub.id
        )
        SELECT id FROM sub`,
-      { type: QueryTypes.SELECT, replacements: { id: noteId } }
+      { type: QueryTypes.SELECT, replacements: { id: noteId } },
     )) as { id: string }[];
     return rows.map((r) => r.id);
   }
@@ -471,7 +539,7 @@ export class NotesService implements OnApplicationBootstrap {
       `SELECT count(DISTINCT l.from_note_id)::int AS cnt FROM note_links l
        JOIN notes f ON f.id = l.from_note_id
        WHERE l.to_note_id IN (:ids) AND f.space_id = :spaceId AND f.id NOT IN (:ids)`,
-      { type: QueryTypes.SELECT, replacements: { ids, spaceId } }
+      { type: QueryTypes.SELECT, replacements: { ids, spaceId } },
     )) as { cnt: number }[];
     return row?.cnt ?? 0;
   }
@@ -508,7 +576,7 @@ export class NotesService implements OnApplicationBootstrap {
     // Fire-and-forget: neither boot nor request handling waits, and a failure must never be an
     // unhandled rejection that takes the process down.
     void this.backfillMissingLinks().catch((err: unknown) =>
-      this.logger.error(`Link backfill stopped: ${err instanceof Error ? err.message : String(err)}`)
+      this.logger.error(`Link backfill stopped: ${err instanceof Error ? err.message : String(err)}`),
     );
   }
 
@@ -550,7 +618,7 @@ export class NotesService implements OnApplicationBootstrap {
        WHERE n.markdown LIKE '%[[%'
          AND NOT EXISTS (SELECT 1 FROM note_links l WHERE l.from_note_id = n.id)
        ORDER BY n.updated_at DESC, n.id DESC`,
-      { type: QueryTypes.SELECT }
+      { type: QueryTypes.SELECT },
     )) as { id: string }[];
     return rows.map((r) => r.id);
   }
@@ -597,9 +665,17 @@ export class NotesService implements OnApplicationBootstrap {
                 l.reason, n.title, n.space_id AS "spaceId"
          FROM note_links l LEFT JOIN notes n ON n.id = l.to_note_id
          WHERE l.from_note_id = :id ORDER BY lower(l.raw_target)`,
-        { type: QueryTypes.SELECT, replacements: { id: note.id } }
+        { type: QueryTypes.SELECT, replacements: { id: note.id } },
       ) as Promise<
-        { rawTarget: string; label: string | null; noteId: string | null; blockId: string | null; reason: LinkReason | null; title: string | null; spaceId: string | null }[]
+        {
+          rawTarget: string;
+          label: string | null;
+          noteId: string | null;
+          blockId: string | null;
+          reason: LinkReason | null;
+          title: string | null;
+          spaceId: string | null;
+        }[]
       >,
       this.sequelize.query(
         `SELECT * FROM (
@@ -608,12 +684,12 @@ export class NotesService implements OnApplicationBootstrap {
            WHERE l.to_note_id = :id AND f.id <> :id AND (f.space_id = :spaceId OR f.space_id IN (:accessible))
            ORDER BY l.from_note_id, lower(l.raw_target)
          ) t ORDER BY lower(t.title) LIMIT ${LINK_CAP}`,
-        { type: QueryTypes.SELECT, replacements: { id: note.id, spaceId: note.spaceId, accessible: [...accessible] } }
+        { type: QueryTypes.SELECT, replacements: { id: note.id, spaceId: note.spaceId, accessible: [...accessible] } },
       ) as Promise<{ noteId: string; title: string; blockId: string; rawTarget: string }[]>,
       this.sequelize.query(
         `SELECT count(DISTINCT l.from_note_id)::int AS cnt FROM note_links l JOIN notes f ON f.id = l.from_note_id
          WHERE l.to_note_id = :id AND f.id <> :id AND (f.space_id = :spaceId OR f.space_id IN (:accessible))`,
-        { type: QueryTypes.SELECT, replacements: { id: note.id, spaceId: note.spaceId, accessible: [...accessible] } }
+        { type: QueryTypes.SELECT, replacements: { id: note.id, spaceId: note.spaceId, accessible: [...accessible] } },
       ) as Promise<{ cnt: number }[]>,
       this.breadcrumbs(note),
       this.children(note.id),
@@ -637,7 +713,10 @@ export class NotesService implements OnApplicationBootstrap {
     for (const row of backlinkRows) if (!perNote.has(row.noteId)) perNote.set(row.noteId, row);
     const picked = [...perNote.values()].slice(0, LINK_CAP);
     const sources = picked.length
-      ? await this.notes.findAll({ where: { id: { [Op.in]: picked.map((p) => p.noteId) } }, attributes: ["id", "markdown", "blocks"] })
+      ? await this.notes.findAll({
+          where: { id: { [Op.in]: picked.map((p) => p.noteId) } },
+          attributes: ["id", "markdown", "blocks"],
+        })
       : [];
     const byId = new Map(sources.map((s) => [s.id, s]));
     const backlinks: NoteBacklinkDto[] = picked.map((p) => {
@@ -667,7 +746,12 @@ export class NotesService implements OnApplicationBootstrap {
     };
   }
 
-  toSummary(note: Pick<Note, "id" | "spaceId" | "title" | "parentId" | "position" | "version" | "updatedAt" | "updatedByClient" | "markdown">): NoteSummaryDto {
+  toSummary(
+    note: Pick<
+      Note,
+      "id" | "spaceId" | "title" | "parentId" | "position" | "version" | "updatedAt" | "updatedByClient" | "markdown"
+    >,
+  ): NoteSummaryDto {
     return {
       id: note.id,
       spaceId: note.spaceId,
@@ -711,7 +795,7 @@ export class NotesService implements OnApplicationBootstrap {
   async list(
     spaceId: string,
     user: AuthUser,
-    opts: { q?: string | null; limit?: number; cursor?: string | null } = {}
+    opts: { q?: string | null; limit?: number; cursor?: string | null } = {},
   ): Promise<NoteSummaryDto[]> {
     await this.spacesService.assertAccess(spaceId, user.id);
     const limit = Math.min(Math.max(opts.limit ?? 50, 1), 200);
@@ -772,7 +856,7 @@ export class NotesService implements OnApplicationBootstrap {
         parentId: r.parentId ?? null,
         position: r.position,
         updatedAt: r.updatedAt.toISOString(),
-      }))
+      })),
     );
   }
 
@@ -800,7 +884,7 @@ export class NotesService implements OnApplicationBootstrap {
   async resolvePlacement(
     user: AuthUser,
     input: { space?: string | null; parent?: string | null },
-    fallbackSpaceId?: string
+    fallbackSpaceId?: string,
   ): Promise<Placement> {
     return resolvePlacement(
       {
@@ -808,10 +892,12 @@ export class NotesService implements OnApplicationBootstrap {
         roleIn: (spaceId) => this.spacesService.roleIn(spaceId, user.id),
         spaceById: (spaceId) => this.spacesService.findById(spaceId),
         resolveSpace: async (ref) =>
-          !ref && fallbackSpaceId ? this.spacesService.assertAccess(fallbackSpaceId, user.id) : this.spacesService.resolve(user.id, ref),
+          !ref && fallbackSpaceId
+            ? this.spacesService.assertAccess(fallbackSpaceId, user.id)
+            : this.spacesService.resolve(user.id, ref),
         resolveTitlePath: (spaceId, path) => this.resolveParentRef(spaceId, path),
       },
-      input
+      input,
     );
   }
 
@@ -826,7 +912,10 @@ export class NotesService implements OnApplicationBootstrap {
       if (!note) throw new NotFoundException(`Parent note ${needle} not found in this space`);
       return note;
     }
-    const segments = needle.split("/").map((s) => s.trim()).filter(Boolean);
+    const segments = needle
+      .split("/")
+      .map((s) => s.trim())
+      .filter(Boolean);
     if (segments.length === 0) throw new BadRequestException("Parent path is empty");
     let parentId: string | null = null;
     let current: Note | null = null;
@@ -872,7 +961,7 @@ export class NotesService implements OnApplicationBootstrap {
     const [row] = (await this.sequelize.query(
       `SELECT COALESCE(MAX(position), -1) + 1 AS next FROM notes
        WHERE space_id = :spaceId AND parent_id IS NOT DISTINCT FROM :parentId`,
-      { type: QueryTypes.SELECT, replacements: { spaceId, parentId }, transaction }
+      { type: QueryTypes.SELECT, replacements: { spaceId, parentId }, transaction },
     )) as { next: number }[];
     return Number(row?.next ?? 0);
   }
@@ -883,7 +972,7 @@ export class NotesService implements OnApplicationBootstrap {
     parsed: ParsedNote,
     transaction: Transaction,
     user: AuthUser,
-    repointSpace?: { id: string; name: string; slug: string } | null
+    repointSpace?: { id: string; name: string; slug: string } | null,
   ): Promise<LinkReport> {
     const links = await this.syncLinks(note, parsed, transaction, user, repointSpace);
 
@@ -925,7 +1014,7 @@ export class NotesService implements OnApplicationBootstrap {
     parsed: ParsedNote,
     transaction: Transaction,
     user: Pick<AuthUser, "id"> | null,
-    repointSpace?: { id: string; name: string; slug: string } | null
+    repointSpace?: { id: string; name: string; slug: string } | null,
   ): Promise<LinkReport> {
     await this.links.destroy({ where: { fromNoteId: note.id }, transaction });
     const accessible = user ? await this.spacesService.accessibleSpaceIds(user.id) : [note.spaceId];
@@ -941,7 +1030,10 @@ export class NotesService implements OnApplicationBootstrap {
       const r = await resolveWikilinkTarget(link, note.spaceId, queries);
       let toBlock: string | null = null;
       if (r.noteId && link.anchor) {
-        const targetBlocks = r.noteId === note.id ? parsed.blocks : (await this.notes.findByPk(r.noteId, { attributes: ["blocks"], transaction }))?.blocks ?? [];
+        const targetBlocks =
+          r.noteId === note.id
+            ? parsed.blocks
+            : ((await this.notes.findByPk(r.noteId, { attributes: ["blocks"], transaction }))?.blocks ?? []);
         toBlock = resolveAnchorInBlocks(targetBlocks, link.anchor);
       }
       await this.links.create(
@@ -954,7 +1046,7 @@ export class NotesService implements OnApplicationBootstrap {
           toBlock,
           reason: r.reason,
         },
-        { transaction }
+        { transaction },
       );
       if (r.noteId) report.resolved += 1;
       else
@@ -977,7 +1069,7 @@ export class NotesService implements OnApplicationBootstrap {
     note: Note,
     space: { id: string; name: string; slug: string },
     queries: LinkQueries,
-    transaction: Transaction
+    transaction: Transaction,
   ): Promise<void> {
     const needle = `%${note.title.trim().toLowerCase().replace(/[%_]/g, "\\$&")}%`;
     const rows = (await this.sequelize.query(
@@ -993,7 +1085,7 @@ export class NotesService implements OnApplicationBootstrap {
         type: QueryTypes.SELECT,
         replacements: { noteId: note.id, spaceId: space.id, spaceName: space.name, spaceSlug: space.slug, needle },
         transaction,
-      }
+      },
     )) as { fromNoteId: string; fromBlock: string; rawTarget: string; fromSpaceId: string }[];
 
     for (const row of rows) {
@@ -1001,7 +1093,7 @@ export class NotesService implements OnApplicationBootstrap {
       if (!r.noteId) continue;
       await this.links.update(
         { toNoteId: r.noteId, reason: null },
-        { where: { fromNoteId: row.fromNoteId, fromBlock: row.fromBlock, rawTarget: row.rawTarget }, transaction }
+        { where: { fromNoteId: row.fromNoteId, fromBlock: row.fromBlock, rawTarget: row.rawTarget }, transaction },
       );
     }
   }
@@ -1026,12 +1118,17 @@ export class NotesService implements OnApplicationBootstrap {
       });
     return {
       byTitle: async (spaceId, title) => (await byTitle(spaceId, title)).map((n) => ({ id: n.id, title: n.title })),
-      byTitleUnder: async (spaceId, parentId, title) => (await byTitle(spaceId, title, parentId)).map((n) => ({ id: n.id, title: n.title })),
+      byTitleUnder: async (spaceId, parentId, title) =>
+        (await byTitle(spaceId, title, parentId)).map((n) => ({ id: n.id, title: n.title })),
       spaceByName: async (ref) => {
         if (!accessible.length) return [];
         const rows = (await this.sequelize.query(
           `SELECT id FROM spaces WHERE id IN (:ids) AND (slug = :slug OR lower(name) = lower(:name)) LIMIT 2`,
-          { type: QueryTypes.SELECT, replacements: { ids: accessible, slug: ref.trim().toLowerCase(), name: ref.trim() }, transaction }
+          {
+            type: QueryTypes.SELECT,
+            replacements: { ids: accessible, slug: ref.trim().toLowerCase(), name: ref.trim() },
+            transaction,
+          },
         )) as { id: string }[];
         return rows;
       },
@@ -1042,7 +1139,7 @@ export class NotesService implements OnApplicationBootstrap {
   private async linkSourcesTo(noteId: string, transaction: Transaction): Promise<Map<string, Set<string>>> {
     const rows = (await this.sequelize.query(
       `SELECT from_note_id AS "fromNoteId", raw_target AS "rawTarget" FROM note_links WHERE to_note_id = :id`,
-      { type: QueryTypes.SELECT, replacements: { id: noteId }, transaction }
+      { type: QueryTypes.SELECT, replacements: { id: noteId }, transaction },
     )) as { fromNoteId: string; rawTarget: string }[];
     return groupRawTargets(rows);
   }
@@ -1057,7 +1154,7 @@ export class NotesService implements OnApplicationBootstrap {
     transformFor: (raws: Set<string>) => (inner: string) => string | null,
     provenance: string,
     user: AuthUser,
-    transaction: Transaction
+    transaction: Transaction,
   ): Promise<string[]> {
     const touched: string[] = [];
     for (const noteId of [...sources.keys()].sort()) {
@@ -1081,7 +1178,7 @@ export class NotesService implements OnApplicationBootstrap {
           updatedBy: user.id,
           updatedByClient: provenance,
         },
-        { transaction }
+        { transaction },
       );
       await this.syncLinks(source, parsed, transaction, user);
       await this.recordSystemVersion(source, before, markdown, baseVersion, provenance, transaction);
@@ -1097,7 +1194,7 @@ export class NotesService implements OnApplicationBootstrap {
     after: string,
     beforeVersion: number,
     clientId: string,
-    transaction: Transaction
+    transaction: Transaction,
   ): Promise<void> {
     await this.versionRows.create(
       {
@@ -1109,7 +1206,7 @@ export class NotesService implements OnApplicationBootstrap {
         threadId: null,
         userId: null,
       },
-      { transaction }
+      { transaction },
     );
   }
 
@@ -1133,7 +1230,7 @@ export class NotesService implements OnApplicationBootstrap {
     beforeVersion: number,
     thread: ThreadResolution,
     user: AuthUser,
-    transaction: Transaction
+    transaction: Transaction,
   ): Promise<void> {
     const name = `${note.id}.md`;
     const latest = await this.versionRows.findOne({
@@ -1160,7 +1257,7 @@ export class NotesService implements OnApplicationBootstrap {
         threadId: thread.thread.id,
         userId: user.id,
       },
-      { transaction }
+      { transaction },
     );
   }
 }
@@ -1178,7 +1275,7 @@ export function reconstructBase(head: string, diffText: string): string | null {
 }
 
 export function buildTree(
-  rows: { id: string; title: string; parentId: string | null; position: number; updatedAt: string }[]
+  rows: { id: string; title: string; parentId: string | null; position: number; updatedAt: string }[],
 ): NoteTreeNode[] {
   const nodes = new Map<string, NoteTreeNode>();
   for (const r of rows) nodes.set(r.id, { ...r, children: [] });
@@ -1190,7 +1287,7 @@ export function buildTree(
   }
   const sort = (list: NoteTreeNode[]) => {
     list.sort((a, b) => a.position - b.position || a.title.localeCompare(b.title));
-    list.forEach((n) => sort(n.children));
+    for (const n of list) sort(n.children);
   };
   sort(roots);
   return roots;

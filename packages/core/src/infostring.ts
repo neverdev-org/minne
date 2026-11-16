@@ -37,7 +37,7 @@ export function parseInfoString(info: string): ParsedInfoString {
   let name = "";
   const nameStart = i;
   while (i < n && !WS.test(info[i]!)) {
-    if (info[i] === "=" ) break;
+    if (info[i] === "=") break;
     i++;
   }
   name = info.slice(nameStart, i);
@@ -101,7 +101,7 @@ export type InfoValue = string | number | boolean | null | undefined;
 
 function quoteValue(value: string): string {
   if (value === "" || /[\s"=\\]/.test(value)) {
-    return '"' + value.replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"';
+    return `"${value.replace(/\\/g, "\\\\").replace(/"/g, '\\"')}"`;
   }
   return value;
 }

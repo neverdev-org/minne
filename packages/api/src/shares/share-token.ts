@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "crypto";
+import { createHash, randomBytes } from "node:crypto";
 
 /** 32 random bytes, base64url: the only time the plaintext exists is in the URL. */
 export function generateShareToken(): string {

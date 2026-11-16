@@ -13,7 +13,12 @@ export function wrapNoteContent(noteId: string, writtenBy: string, text: string)
 }
 
 function firstLine(text: string | undefined | null): string {
-  return (text ?? "").split("\n").map((l) => l.trim()).find(Boolean) ?? "";
+  return (
+    (text ?? "")
+      .split("\n")
+      .map((l) => l.trim())
+      .find(Boolean) ?? ""
+  );
 }
 
 function items(props: Record<string, unknown> | null): unknown[] {
@@ -46,7 +51,9 @@ export function componentLabel(block: ComponentBlock): string {
       break;
     }
     case "table": {
-      const rows = Array.isArray(p.rows) ? (p.rows as unknown[]).length : Math.max(block.body.split("\n").length - 2, 0);
+      const rows = Array.isArray(p.rows)
+        ? (p.rows as unknown[]).length
+        : Math.max(block.body.split("\n").length - 2, 0);
       detail = `${rows} rows`;
       break;
     }
@@ -129,7 +136,7 @@ export function paginateBlocks(
   blocks: Block[],
   page = 1,
   pageSize = DEFAULT_PAGE_SIZE,
-  maxChars = MAX_PAGE_CHARS
+  maxChars = MAX_PAGE_CHARS,
 ): BlockPage {
   const size = Math.min(Math.max(Math.floor(pageSize) || DEFAULT_PAGE_SIZE, 1), MAX_PAGE_SIZE);
   const totalPages = Math.max(Math.ceil(blocks.length / size), 1);

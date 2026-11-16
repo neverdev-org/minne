@@ -1,5 +1,3 @@
-"use strict";
-
 /**
  * `session_key`: hash of the MCP session the thread was started from. Writes
  * without an explicit thread only join a thread from the same session, so
@@ -8,7 +6,12 @@
 module.exports = {
   up: (queryInterface, Sequelize) =>
     queryInterface.sequelize.transaction(async (transaction) => {
-      await queryInterface.addColumn("threads", "session_key", { type: Sequelize.STRING(64), allowNull: true }, { transaction });
+      await queryInterface.addColumn(
+        "threads",
+        "session_key",
+        { type: Sequelize.STRING(64), allowNull: true },
+        { transaction },
+      );
     }),
 
   down: (queryInterface) =>

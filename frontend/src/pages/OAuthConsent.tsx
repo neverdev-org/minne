@@ -72,7 +72,8 @@ export default function OAuthConsentPage() {
           </div>
 
           <p className="mt-3 text-xs text-muted-foreground">
-            Signed in as <span className="font-medium text-foreground">{me.data.displayName || me.data.username}</span>. Notes written by this app are attributed to “{req.clientName}”.
+            Signed in as <span className="font-medium text-foreground">{me.data.displayName || me.data.username}</span>.
+            Notes written by this app are attributed to “{req.clientName}”.
           </p>
 
           {decision.isError && <p className="mt-3 text-sm text-destructive">{errorMessage(decision.error)}</p>}
@@ -92,5 +93,9 @@ export default function OAuthConsentPage() {
 }
 
 function Centered({ children }: { children: React.ReactNode }) {
-  return <div className="flex min-h-app items-center justify-center bg-background px-4 text-sm text-muted-foreground">{children}</div>;
+  return (
+    <div className="flex min-h-app items-center justify-center bg-background px-4 text-sm text-muted-foreground">
+      {children}
+    </div>
+  );
 }
