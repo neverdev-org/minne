@@ -39,6 +39,8 @@ export interface ParsedNote {
   outline: OutlineItem[];
   links: NoteWikilink[];
   errors: { blockId: string; message: string }[];
+  /** The note still parsed, but something was accepted leniently; tells a model what to write next time. */
+  warnings: { blockId: string; message: string }[];
 }
 
 export type PatchOp =

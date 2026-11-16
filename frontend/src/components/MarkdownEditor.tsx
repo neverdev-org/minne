@@ -1,6 +1,6 @@
 import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { assignIds, parseNote, type ParsedNote } from "@minne/core";
-import { AlertCircle, Plus } from "lucide-react";
+import { AlertCircle, Info, Plus } from "lucide-react";
 import { COMPONENT_TEMPLATES, insertSnippet } from "@/lib/componentTemplates";
 import { cn } from "@/lib/utils";
 import { BlockRenderer } from "@/components/blocks/BlockRenderer";
@@ -88,6 +88,7 @@ export function MarkdownEditor({
   const deferred = useDeferredValue(value);
   const parsed = useMemo(() => parseNote(assignIds(deferred).markdown), [deferred]);
   const errors = parsed.errors;
+  const warnings = parsed.warnings ?? [];
   useEffect(() => onParsed?.(parsed), [parsed, onParsed]);
 
   // Grow with content.
@@ -209,6 +210,18 @@ export function MarkdownEditor({
                 <span>
                   {e.blockId && <code className="font-mono">{e.blockId}: </code>}
                   {e.message}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : warnings.length > 0 ? (
+          <ul className="mt-2 space-y-1 text-xs text-muted-foreground" aria-live="polite">
+            {warnings.map((w, i) => (
+              <li key={`${w.blockId}-${i}`} className="flex items-start gap-1.5">
+                <Info className="mt-0.5 size-3.5 shrink-0" />
+                <span>
+                  {w.blockId && <code className="font-mono">{w.blockId}: </code>}
+                  {w.message}
                 </span>
               </li>
             ))}

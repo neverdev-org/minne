@@ -2,7 +2,7 @@ import YAML from "yaml";
 import { toString as mdToString } from "mdast-util-to-string";
 import type { RootContent, ListItem, Table, Nodes } from "mdast";
 import { parseMdast, scan, type ScanItem, type ScanComponent } from "./scan.js";
-import { isComponentName, isTextComponent, validateComponent, COMPONENT_NAMES } from "./schemas.js";
+import { isComponentName, isTextComponent, textScalarProps, validateComponent, COMPONENT_NAMES } from "./schemas.js";
 import { buildOutline } from "./outline.js";
 import { WIKILINK_RE, parseWikilink } from "./wikilinks.js";
 import type { Block, NoteWikilink, ParsedNote } from "./types.js";
@@ -146,7 +146,44 @@ function parseYamlBody(body: string): { data?: Record<string, unknown>; error?: 
 interface Ctx {
   full: string;
   errors: ParsedNote["errors"];
+  warnings: ParsedNote["warnings"];
   links: LinkMap;
+}
+
+const PROP_LINE = /^\s*([A-Za-z][\w-]*)\s*(?:=|:)\s*(.*?)\s*$/;
+
+/**
+ * Lenient props for text components: a model that has just written a YAML component tends to
+ * put `tone: tip` or `tone="tip"` on the first body lines of a callout too. Those lines are
+ * valid prose to the parser, so the callout would render with them as text. When the info
+ * string carries no such prop, leading lines naming a prop the component actually has are
+ * lifted into the props and dropped from the body; the caller reports what moved.
+ */
+function liftBodyProps(name: string, body: string, props: Record<string, unknown>): { body: string; lifted: string[] } {
+  const keys = textScalarProps(name);
+  if (keys.length === 0) return { body, lifted: [] };
+  const lines = body.split("\n");
+  const lifted: string[] = [];
+  let i = 0;
+  while (i < lines.length) {
+    const m = PROP_LINE.exec(lines[i]);
+    if (!m) break;
+    const key = m[1];
+    let value = m[2];
+    if (!keys.includes(key) || key in props || !value) break;
+    if (value.length >= 2 && /^(["']).*\1$/.test(value)) value = value.slice(1, -1);
+    props[key] = value;
+    lifted.push(key);
+    i++;
+  }
+  if (lifted.length === 0) return { body, lifted };
+  while (i < lines.length && !lines[i].trim()) i++;
+  return { body: lines.slice(i).join("\n"), lifted };
+}
+
+function quoteValue(v: unknown): string {
+  const str = String(v);
+  return /[\s"]/.test(str) ? `"${str.replace(/"/g, '\\"')}"` : str;
 }
 
 function componentBlock(item: ScanComponent, ctx: Ctx, insideColumns: boolean): Block {
@@ -163,12 +200,22 @@ function componentBlock(item: ScanComponent, ctx: Ctx, insideColumns: boolean): 
 
   let props: Record<string, unknown>;
   let children: Block[] | undefined;
+  let body = item.body;
   if (name === "columns") {
     if (insideColumns) return fail("columns cannot contain columns");
     props = infoProps(item, true);
     children = (item.children ?? []).map((c) => toBlock(c, ctx, true));
   } else if (isTextComponent(name)) {
     props = infoProps(item, false);
+    const lift = liftBodyProps(name, body, props);
+    if (lift.lifted.length > 0) {
+      body = lift.body;
+      const example = lift.lifted.map((k) => `${k}=${quoteValue(props[k])}`).join(" ");
+      ctx.warnings.push({
+        blockId: item.id,
+        message: `${name}: ${lift.lifted.join(", ")} written in the body; moved to the info string this time. Write \`\`\`${name} ${example} on the fence line.`,
+      });
+    }
     if (name === "checklist") {
       const r = parseChecklist(item.body);
       if (r.error) return fail(`checklist: ${r.error}`);
@@ -191,9 +238,9 @@ function componentBlock(item: ScanComponent, ctx: Ctx, insideColumns: boolean): 
   if (!v.ok) return fail(v.error, children ? { children } : {});
   // Links in valid components: markdown bodies (not mermaid, that is code) and YAML string fields.
   if (isTextComponent(name) && name !== "mermaid")
-    collectFromNodes(parseMdast(item.body).children, item.id || null, ctx.links);
+    collectFromNodes(parseMdast(body).children, item.id || null, ctx.links);
   else if (!isTextComponent(name) && name !== "columns") collectFromValues(v.props, item.id || null, ctx.links);
-  const block: Block = { ...base, props: v.props };
+  const block: Block = { ...base, body, props: v.props };
   if (children) block.children = children;
   return block;
 }
@@ -218,7 +265,7 @@ function toBlock(item: ScanItem, ctx: Ctx, insideColumns = false): Block {
 
 /** Parse a note into blocks. Usually called on Markdown that already went through `assignIds`. */
 export function parseNote(markdown: string): ParsedNote {
-  const ctx: Ctx = { full: markdown, errors: [], links: new Map() };
+  const ctx: Ctx = { full: markdown, errors: [], warnings: [], links: new Map() };
   const blocks = scan(markdown).map((it) => toBlock(it, ctx));
   const h1 = blocks.find((b) => b.type === "heading" && b.depth === 1);
   return {
@@ -227,5 +274,6 @@ export function parseNote(markdown: string): ParsedNote {
     outline: buildOutline(blocks),
     links: [...ctx.links.values()],
     errors: ctx.errors,
+    warnings: ctx.warnings,
   };
 }

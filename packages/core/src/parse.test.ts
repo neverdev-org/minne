@@ -323,3 +323,52 @@ test("stats tones: good/bad/neutral plus aliases, callout tones still accepted",
   assert.equal(bad.errors.length, 1);
   assert.match(bad.errors[0].message, /tone/);
 });
+
+test("callout: props written on the first body lines are lifted into the info string, with a warning", () => {
+  const md = `\`\`\`callout id=c1
+tone="tip"
+title="Rendered with a callout"
+If you can see this box styled as a tip, callouts are working.
+\`\`\`
+`;
+  const p = parseNote(md);
+  assert.equal(p.errors.length, 0);
+  const c = p.blocks[0];
+  assert.equal(c.type, "component");
+  if (c.type !== "component") return;
+  assert.deepEqual(c.props, { tone: "tip", title: "Rendered with a callout" });
+  assert.equal(c.body, "If you can see this box styled as a tip, callouts are working.");
+  assert.ok(c.raw.includes('tone="tip"'), "the author's markdown is kept as written");
+  assert.equal(p.warnings.length, 1);
+  assert.equal(p.warnings[0].blockId, "c1");
+  assert.match(p.warnings[0].message, /tone, title written in the body/);
+  assert.match(p.warnings[0].message, /```callout tone=tip title="Rendered with a callout"/);
+});
+
+test("callout: YAML-style `key: value` lines are lifted too; the info string wins when both are given", () => {
+  const p = parseNote("```callout id=c1 tone=warning\ntone: tip\ntitle: Careful\n\nBody.\n```\n");
+  const c = p.blocks[0];
+  if (c.type !== "component") throw new Error("component expected");
+  // tone was already set on the fence line, so the body's `tone:` line is prose and nothing is lifted after it.
+  assert.deepEqual(c.props, { tone: "warning" });
+  assert.equal(c.body, "tone: tip\ntitle: Careful\n\nBody.");
+  assert.equal(p.warnings.length, 0);
+  const q = parseNote("```callout id=c1\ntitle: Careful\n\nBody.\n```\n");
+  const d = q.blocks[0];
+  if (d.type !== "component") throw new Error("component expected");
+  assert.deepEqual(d.props, { tone: "info", title: "Careful" });
+  assert.equal(d.body, "Body.");
+  assert.equal(q.warnings.length, 1);
+});
+
+test("lifting stops at the first line that is not a known prop, and never touches structured components", () => {
+  const p = parseNote("```callout id=c1\nNote: this stays prose\ntone: tip\n```\n");
+  const c = p.blocks[0];
+  if (c.type !== "component") throw new Error("component expected");
+  assert.deepEqual(c.props, { tone: "info" });
+  assert.equal(c.body, "Note: this stays prose\ntone: tip");
+  assert.equal(p.warnings.length, 0);
+  const q = parseNote("```decision id=d1\nquestion: Which?\noptions:\n  - label: A\n```\n");
+  assert.equal(q.errors.length, 0);
+  assert.equal(q.warnings.length, 0);
+});

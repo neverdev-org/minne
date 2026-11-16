@@ -213,6 +213,10 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
     parent_id: result.note.parentId ?? null,
     block_ids: blockIdMap(result.parsed.blocks),
     errors: result.parsed.errors.map((e) => ({ block_id: e.blockId, message: e.message })),
+    // Accepted leniently (e.g. callout props written in the body): the note is fine, the model should learn.
+    ...(result.parsed.warnings.length > 0
+      ? { warnings: result.parsed.warnings.map((w) => ({ block_id: w.blockId, message: w.message })) }
+      : {}),
     // Wikilinks of this note: counts plus what failed to resolve, so the model can fix typos.
     links: result.links,
     thread_id: result.thread.thread.id,
@@ -399,7 +403,7 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
     {
       title: "Create a note",
       description:
-        'Search first; prefer patch_note for an existing note. Creates a new note (additive, never overwrites). Title: a specific noun phrase for the outcome, never "Notes" or a date; first line: what the note is for. Markdown may use component fences and [[wikilinks]] (see the component guide). Returns note_id, version, the assigned block ids, component validation errors (the note is still saved), links (resolved count + unresolved/ambiguous targets to fix), thread_id and the web url. Use parent to nest it under another page; with a parent id the note is created in the parent\'s space (space may be omitted; a different space is an error).',
+        'Search first; prefer patch_note for an existing note. Creates a new note (additive, never overwrites). Title: a specific noun phrase for the outcome, never "Notes" or a date; first line: what the note is for. Markdown may use component fences and [[wikilinks]] (see the component guide). Returns note_id, version, the assigned block ids, component validation errors (the note is still saved), warnings when something was accepted leniently (follow them next time), links (resolved count + unresolved/ambiguous targets to fix), thread_id and the web url. Use parent to nest it under another page; with a parent id the note is created in the parent\'s space (space may be omitted; a different space is an error).',
       inputSchema: CreateNoteInput,
       annotations: WRITE_ADDITIVE,
     },
