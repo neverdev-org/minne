@@ -23,7 +23,7 @@ const WS = /[ \t\r\n]/;
 
 /**
  * Parse an info string. The first word is the component name; the rest are `key=value`
- * pairs. Values containing spaces are double-quoted; inside quotes `\"` and `\\` are escapes.
+ * pairs. Values containing spaces are quoted (double or single); inside quotes `\"` and `\\` are escapes.
  * Bare words (no `=`) are kept as attrs with an empty value so schemas can report them.
  */
 export function parseInfoString(info: string): ParsedInfoString {
@@ -64,7 +64,9 @@ export function parseInfoString(info: string): ParsedInfoString {
     i++; // '='
     let value = "";
     let quoted = false;
-    if (info[i] === '"') {
+    if (info[i] === '"' || info[i] === "'") {
+      // Single quotes are accepted on input (models and people reach for them); output always double-quotes.
+      const quote = info[i];
       quoted = true;
       i++;
       let closed = false;
@@ -75,7 +77,7 @@ export function parseInfoString(info: string): ParsedInfoString {
           i += 2;
           continue;
         }
-        if (ch === '"') {
+        if (ch === quote) {
           i++;
           closed = true;
           break;

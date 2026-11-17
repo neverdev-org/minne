@@ -235,7 +235,12 @@ function componentBlock(item: ScanComponent, ctx: Ctx, insideColumns: boolean): 
   }
 
   const v = validateComponent(name, props);
-  if (!v.ok) return fail(v.error, children ? { children } : {});
+  if (!v.ok) {
+    // `title=Two words` splits into title=Two plus a bare word; name the likely cause.
+    const stray = item.info.tokens.some((t) => t.bare && t.key !== "");
+    const hint = stray && /unknown key/.test(v.error) ? ' (a value with spaces needs quotes: title="Two words")' : "";
+    return fail(v.error + hint, children ? { children } : {});
+  }
   // Links in valid components: markdown bodies (not mermaid, that is code) and YAML string fields.
   if (isTextComponent(name) && name !== "mermaid")
     collectFromNodes(parseMdast(body).children, item.id || null, ctx.links);

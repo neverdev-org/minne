@@ -372,3 +372,10 @@ test("lifting stops at the first line that is not a known prop, and never touche
   assert.equal(q.errors.length, 0);
   assert.equal(q.warnings.length, 0);
 });
+
+test("an unquoted multi-word value gets a hint about quoting", () => {
+  const p = parseNote("```callout id=c1 tone=tip title=Two words\nBody.\n```\n");
+  assert.equal(p.errors.length, 1);
+  assert.match(p.errors[0].message, /unknown key "words"/);
+  assert.match(p.errors[0].message, /needs quotes: title="Two words"/);
+});
