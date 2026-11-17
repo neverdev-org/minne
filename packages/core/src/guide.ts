@@ -115,7 +115,12 @@ function summaryLine(meta: ComponentMeta): string {
 }
 
 export const COMPONENT_GUIDE_SUMMARY = `Minne stores notes as GFM Markdown with optional component blocks: fenced code blocks whose info
-string starts with a component name, then key=value pairs (quote values with spaces).
+string starts with a component name. Two kinds. Text components take props on the fence line
+(quote values with spaces) and prose in the body; YAML components (decision, timeline, cards, stats,
+chart) take key: value fields in the body and nothing on the fence line. A text component:
+${BT}callout tone=tip title="Worth remembering"
+Something short and useful.
+${BT}
 Raw HTML is never rendered. Read the resource minne://guide/components for the full guide.
 
 Components:

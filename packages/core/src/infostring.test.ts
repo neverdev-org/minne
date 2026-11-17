@@ -38,3 +38,9 @@ test("serializes deterministically with id first and quoting where needed", () =
   const round = parseInfoString(serializeInfoString("x", { a: "b c", d: 'e"f' }));
   assert.deepEqual(round.attrs, { a: "b c", d: 'e"f' });
 });
+
+test("accepts single-quoted values and serializes them with double quotes", () => {
+  const p = parseInfoString("callout tone='tip' title='It\\'s fine'");
+  assert.deepEqual(p.attrs, { tone: "tip", title: "It's fine" });
+  assert.equal(serializeInfoString("callout", p.attrs), 'callout tone=tip title="It\'s fine"');
+});

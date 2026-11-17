@@ -93,6 +93,10 @@ Components and props (zod schemas live in `packages/core/src/schemas.ts`, the gu
 
 Fail soft: an unknown component name or invalid props yields `{type:'component', error}`; the renderer
 shows the raw fence as a code block, and writes return the error (write still succeeds — the model fixes it).
+Lenient props: a text component whose fence line carries no props but whose body starts with `tone=tip` /
+`tone: tip` / `title="…"` lines (a YAML habit small models carry over) gets those lifted into its props;
+the markdown is kept as written and the parse reports a `warnings[{blockId, message}]` entry telling the
+model what to write next time (MCP write results include `warnings` when non-empty).
 
 ### Wikilinks
 

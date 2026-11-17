@@ -236,6 +236,17 @@ export const columnsSchema = z
   })
   .strict();
 
+/** Keys a text component derives from its body, never from the info string. */
+const BODY_DERIVED_KEYS = new Set(["items", "header", "rows"]);
+
+/** Scalar props a text component takes in its info string (callout: tone, title; the rest: none). */
+export function textScalarProps(name: string): string[] {
+  if (!isTextComponent(name)) return [];
+  const schema = COMPONENT_SCHEMAS[name as ComponentName];
+  const shape = (schema as { shape?: Record<string, unknown> }).shape ?? {};
+  return Object.keys(shape).filter((k) => !BODY_DERIVED_KEYS.has(k));
+}
+
 export const COMPONENT_SCHEMAS: Record<ComponentName, z.ZodTypeAny> = {
   callout: calloutSchema,
   checklist: checklistSchema,
