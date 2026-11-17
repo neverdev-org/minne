@@ -7,6 +7,7 @@ import { Sidebar } from "./Sidebar";
 import { CommandPalette } from "./CommandPalette";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useKeyboardInset } from "@/lib/keyboard";
 import { cn, isMac } from "@/lib/utils";
 
 const SIDEBAR_KEY = "minne.sidebar";
@@ -27,6 +28,7 @@ export function Layout() {
   const { pathname } = useLocation();
   const navigationType = useNavigationType();
   const navigate = useNavigate();
+  useKeyboardInset();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: scroll to the top on every route change
   useEffect(() => {

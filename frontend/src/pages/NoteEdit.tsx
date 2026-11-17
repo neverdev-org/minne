@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { applyPatch } from "@minne/core";
 import { AlertCircle, Save } from "lucide-react";
 import { useNote, usePutNote, useSpace } from "@/api/hooks";
 import { errorMessage, isApiError } from "@/api/client";
@@ -31,11 +32,24 @@ function Editor({ note }: { note: Note }) {
   const [conflict, setConflict] = useState<StaleConflict | null>(null);
   // Start from the saved outline so the frame matches the view the moment the editor opens.
   const [outline, setOutline] = useState<OutlineItem[]>(note.outline ?? []);
-  // The header shows the H1 as it is typed, so a rename is visible before saving.
+  // The header's title is an input over the note's H1: typing there rewrites the H1 line, and
+  // editing the H1 in the Markdown updates it back. The Markdown stays the single source of truth;
+  // `titleDraft` only holds what is typed until it parses (an empty field, mid-edit).
   const [title, setTitle] = useState<string | null>(note.title);
+  const [titleDraft, setTitleDraft] = useState<string | null>(null);
   const onParsed = useCallback((p: { outline: OutlineItem[]; title: string | null }) => {
     setOutline(p.outline);
     setTitle(p.title);
+    // A parse triggered from the Markdown textarea supersedes whatever was typed in the title field.
+    if (document.activeElement instanceof HTMLTextAreaElement) setTitleDraft(null);
+  }, []);
+  const onTitleChange = useCallback((next: string) => {
+    setTitleDraft(next);
+    if (next.trim()) setText((md) => applyPatch(md, [{ op: "set_title", title: next.trim() }]).markdown);
+  }, []);
+  const focusBody = useCallback(() => {
+    setTitleDraft(null);
+    document.querySelector<HTMLTextAreaElement>("textarea")?.focus();
   }, []);
   const space = useSpace(note.spaceId);
   const rail = hasRail(outline);
@@ -92,7 +106,10 @@ function Editor({ note }: { note: Note }) {
         <NoteHeader
           note={note}
           spaceName={space.data?.name}
-          title={title}
+          title={titleDraft ?? title}
+          onTitleChange={onTitleChange}
+          onTitleSubmit={focusBody}
+          onTitleBlur={() => setTitleDraft(null)}
           status={<span className="text-foreground/70">editing</span>}
           actions={
             <>

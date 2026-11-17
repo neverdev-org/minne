@@ -108,7 +108,8 @@ function ThreadView({ t }: { t: Thread }) {
       </Link>
       <header className="mb-6">
         <div className="flex flex-wrap items-center gap-2">
-          <ClientBadge client={t.clientId} name={t.clientName} />
+          {/* An unnamed thread's title already names the client. */}
+          {t.named !== false && <ClientBadge client={t.clientId} name={t.clientName} />}
           <span className="text-xs text-muted-foreground" title={formatDateTime(t.startedAt)}>
             started {timeAgo(t.startedAt)}
           </span>

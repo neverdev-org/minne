@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Bot, ChevronRight, Globe, MessageSquare } from "lucide-react";
-import { useActivity, useDeleteNote, useMe, usePrependActivity, usePruneActivity, useSpaces } from "@/api/hooks";
+import { useActivity, useDeleteNote, useMe, usePrependActivity, usePruneActivity } from "@/api/hooks";
 import type { ActivityEvent, ActivityKind } from "@/api/types";
 import { cn, formatDate, timeAgo } from "@/lib/utils";
 import { useToast } from "@/lib/toast";
@@ -40,7 +40,6 @@ function dayLabel(dayKey: string): string {
 export default function RecentPage() {
   const activity = useActivity();
   const me = useMe();
-  const spaces = useSpaces();
   const toast = useToast().toast;
   const prepend = usePrependActivity();
   const prune = usePruneActivity();
@@ -116,7 +115,6 @@ export default function RecentPage() {
   if (activity.isLoading) return <PageSkeleton />;
   if (activity.isError) return <ErrorState error={activity.error} retry={() => activity.refetch()} />;
 
-  const home = spaces.data?.[0];
   const events = activity.data?.events ?? [];
 
   return (
@@ -166,11 +164,6 @@ export default function RecentPage() {
           <Link to="/threads" className="text-link underline-offset-2 hover:underline">
             All threads
           </Link>
-          {home && (
-            <Link to={`/spaces/${home.id}`} className="text-link underline-offset-2 hover:underline">
-              All notes
-            </Link>
-          )}
         </div>
       </div>
     </div>
@@ -200,7 +193,7 @@ function ActivityLine({ event: e, isMe }: { event: ActivityEvent; isMe: boolean 
         <Bot className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       )}
       <p className="min-w-0 flex-1 truncate text-muted-foreground">
-        <span className="text-foreground">{actorText(e, isMe)}</span> {verb}{" "}
+        {actorText(e, isMe)} {verb}{" "}
         {e.note ? (
           <Link to={`/notes/${e.note.id}`} className="font-medium text-foreground underline-offset-2 hover:underline">
             {e.note.title}

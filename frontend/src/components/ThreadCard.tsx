@@ -42,18 +42,19 @@ export function ThreadCard({ thread, className }: { thread: Thread; className?: 
           </span>
         </div>
         {thread.summary && <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{thread.summary}</p>}
-        <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-          <ClientBadge client={thread.clientId} name={thread.clientName} />
-          {unnamed ? (
-            <span className="min-w-0 truncate italic">{unnamed}</span>
-          ) : (
-            notes.length > 0 && (
+        {/* An unnamed thread is titled after its client, so the chip would say the same thing twice. */}
+        {thread.named === false ? (
+          unnamed && <p className="mt-0.5 truncate text-sm text-muted-foreground">{unnamed}</p>
+        ) : (
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <ClientBadge client={thread.clientId} name={thread.clientName} />
+            {notes.length > 0 && (
               <span>
                 {notes.length} {notes.length === 1 ? "note" : "notes"}
               </span>
-            )
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </div>
     </Link>
   );
