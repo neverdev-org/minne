@@ -171,7 +171,8 @@ items: [
 `;
   const p = parseNote(md);
   const errs = Object.fromEntries(p.errors.map((e) => [e.blockId, e.message]));
-  assert.match(errs.c1!, /tone: must be one of info\|tip\|warning\|danger\|note/);
+  // The received value is part of the wording models act on; zod v4 only supplies it with reportInput.
+  assert.match(errs.c1!, /tone: must be one of info\|tip\|warning\|danger\|note \(got "loud"\)/);
   assert.match(errs.k1!, /not a task item/);
   assert.match(errs.d1!, /chosen: "Z" matches no option/);
   assert.match(errs.ch1!, /series "s" has 1 values but x has 2/);

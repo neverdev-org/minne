@@ -1,6 +1,6 @@
 // Docs helpers: a props table generated from a component's zod schema (nested fields
-// included), and a variant builder that swaps one enum prop in an example. Reads zod v3
-// internals (`_def`) only through the small unwrap/typeOf below; no I/O.
+// included), and a variant builder that swaps one enum prop in an example. Reads zod v4
+// internals (`_def.type`) only through the small unwrap/typeOf below; no I/O.
 import YAML from "yaml";
 import type { z } from "zod";
 import { isTextComponent } from "./schemas.js";
@@ -37,25 +37,28 @@ function unwrap(schema: z.ZodTypeAny): Unwrapped {
   let description: string | undefined;
   let defaultValue: unknown;
   for (;;) {
-    const def = cur._def as Record<string, unknown>;
+    const def = cur._def as unknown as Record<string, unknown>;
     const desc = (cur as { description?: string }).description;
     if (desc && !description) description = desc;
-    switch (def.typeName) {
-      case "ZodOptional":
+    switch (def.type) {
+      case "optional":
         required = false;
         cur = def.innerType as z.ZodTypeAny;
         continue;
-      case "ZodNullable":
+      case "nullable":
         cur = def.innerType as z.ZodTypeAny;
         continue;
-      case "ZodDefault":
+      case "default": {
         required = false;
-        defaultValue = (def.defaultValue as () => unknown)();
+        const value = def.defaultValue;
+        defaultValue = typeof value === "function" ? (value as () => unknown)() : value;
         cur = def.innerType as z.ZodTypeAny;
         continue;
-      case "ZodEffects":
-        // transforms and preprocess (e.g. the stat tone aliases): document the inner type
-        cur = def.schema as z.ZodTypeAny;
+      }
+      case "pipe":
+        // transforms and preprocess (e.g. the stat tone aliases): document the meaningful side of the pipe
+        cur =
+          (def.out as { type?: string })?.type === "transform" ? (def.in as z.ZodTypeAny) : (def.out as z.ZodTypeAny);
         continue;
       default:
         return { schema: cur, required, description, defaultValue };
@@ -66,10 +69,10 @@ function unwrap(schema: z.ZodTypeAny): Unwrapped {
 /** The object schema behind a value, plus the path infix its fields get. */
 function nestedObject(schema: z.ZodTypeAny): { shape: z.ZodTypeAny; infix: string } | null {
   const unwrapped = unwrap(schema).schema;
-  if (unwrapped._def.typeName === "ZodObject") return { shape: unwrapped, infix: "." };
-  if (unwrapped._def.typeName === "ZodArray") {
-    const el = unwrap(unwrapped._def.type as z.ZodTypeAny).schema;
-    if (el._def.typeName === "ZodObject") return { shape: el, infix: "[]." };
+  if (unwrapped._def.type === "object") return { shape: unwrapped, infix: "." };
+  if (unwrapped._def.type === "array") {
+    const el = unwrap((unwrapped._def as { element?: z.ZodTypeAny }).element as z.ZodTypeAny).schema;
+    if (el._def.type === "object") return { shape: el, infix: "[]." };
   }
   return null;
 }
@@ -78,19 +81,21 @@ const MAX_DEPTH = 3;
 
 function typeOf(schema: z.ZodTypeAny): { text: string; enumValues?: EnumValue[] } {
   const def = schema._def as Record<string, any>;
-  switch (def.typeName) {
-    case "ZodString":
+  switch (def.type) {
+    case "string":
       return { text: "string" };
-    case "ZodNumber":
+    case "number":
       return { text: "number" };
-    case "ZodBoolean":
+    case "boolean":
       return { text: "boolean" };
-    case "ZodEnum":
-      return { text: def.values.join(" | "), enumValues: [...def.values] };
-    case "ZodLiteral":
+    case "enum": {
+      const values = Object.values(def.entries) as EnumValue[];
+      return { text: values.join(" | "), enumValues: [...values] };
+    }
+    case "literal":
       // keep the literal's real type (2, not "2") so YAML variants stay unquoted
-      return { text: JSON.stringify(def.value), enumValues: [def.value] };
-    case "ZodUnion": {
+      return { text: JSON.stringify(def.values[0]), enumValues: [def.values[0]] };
+    case "union": {
       const parts = (def.options as z.ZodTypeAny[]).map(typeOf);
       if (parts.every((p) => p.enumValues)) {
         const values = parts.flatMap((p) => p.enumValues!);
@@ -101,13 +106,13 @@ function typeOf(schema: z.ZodTypeAny): { text: string; enumValues?: EnumValue[] 
         return { text: "string" };
       return { text: parts.map((p) => p.text).join(" | ") };
     }
-    case "ZodArray": {
-      const el = typeOf(def.type as z.ZodTypeAny);
+    case "array": {
+      const el = typeOf(def.element as z.ZodTypeAny);
       return { text: /\s\|\s/.test(el.text) ? `(${el.text})[]` : `${el.text}[]` };
     }
-    case "ZodObject": {
+    case "object": {
       // inline form shows each field's type so enum values are never hidden behind `{...}`
-      const shape = (def.shape as () => Record<string, z.ZodTypeAny>)();
+      const shape = def.shape as Record<string, z.ZodTypeAny>;
       const keys = Object.entries(shape).map(([k, v]) => {
         const u = unwrap(v);
         const t = typeOf(u.schema);
@@ -115,8 +120,8 @@ function typeOf(schema: z.ZodTypeAny): { text: string; enumValues?: EnumValue[] 
       });
       return { text: `{${keys.join(", ")}}` };
     }
-    case "ZodEffects":
-      return typeOf(def.schema as z.ZodTypeAny);
+    case "pipe":
+      return typeOf(def.out?.type === "transform" ? (def.in as z.ZodTypeAny) : (def.out as z.ZodTypeAny));
     default:
       return { text: "value" };
   }
@@ -130,9 +135,9 @@ function typeOf(schema: z.ZodTypeAny): { text: string; enumValues?: EnumValue[] 
 export function propsTable(schema: z.ZodTypeAny): PropRow[] {
   const rows: PropRow[] = [];
   const collect = (objectSchema: z.ZodTypeAny, prefix: string, depth: number) => {
-    const def = unwrap(objectSchema).schema._def as Record<string, unknown>;
-    if (def.typeName !== "ZodObject") return;
-    const shape = (def.shape as () => Record<string, z.ZodTypeAny>)();
+    const def = unwrap(objectSchema).schema._def as unknown as Record<string, unknown>;
+    if (def.type !== "object") return;
+    const shape = def.shape as Record<string, z.ZodTypeAny>;
     for (const [key, prop] of Object.entries(shape)) {
       const u = unwrap(prop);
       const t = typeOf(u.schema);

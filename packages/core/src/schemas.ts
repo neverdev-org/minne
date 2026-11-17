@@ -43,7 +43,13 @@ export const ID_PREFIX: Record<ComponentName | "heading", string> = {
 };
 
 export const TONES = ["info", "tip", "warning", "danger", "note"] as const;
-export const toneSchema = z.enum(TONES);
+/**
+ * zod v4 dropped the enum list and the received value from the enum issue, so format them here
+ * to keep the wording models act on (`must be one of a|b (got "c")`).
+ */
+const enumError = (issue: { values?: readonly unknown[]; input?: unknown }): string =>
+  `must be one of ${(issue.values ?? []).map(String).join("|")} (got ${JSON.stringify(issue.input)})`;
+export const toneSchema = z.enum(TONES, { error: enumError });
 
 /**
  * Stats read as good / bad / neutral rather than info / warning. Models also guess
@@ -67,7 +73,7 @@ const STAT_TONE_ALIAS_LIST = (() => {
 })();
 export const statToneSchema = z.preprocess(
   (v) => (typeof v === "string" && v in STAT_TONE_ALIASES ? STAT_TONE_ALIASES[v] : v),
-  z.enum(STAT_TONES),
+  z.enum(STAT_TONES, { error: enumError }),
 );
 
 const str = z.string();
@@ -119,13 +125,13 @@ export const decisionSchema = z
   .superRefine((v, ctx) => {
     const ids = v.options.map((o) => o.id).filter((x): x is string => x !== undefined);
     if (new Set(ids).size !== ids.length) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["options"], message: "option ids must be unique" });
+      ctx.addIssue({ code: "custom", path: ["options"], message: "option ids must be unique" });
     }
     if (v.chosen !== undefined) {
       const hit = v.options.some((o) => o.id === v.chosen) || v.options.some((o) => o.label === v.chosen);
       if (!hit) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           path: ["chosen"],
           message: `"${v.chosen}" matches no option id or label (options: ${v.options
             .map((o) => o.id ?? o.label)
@@ -145,7 +151,7 @@ export const timelineSchema = z
             title: scalarString.describe("What happened or is planned."),
             body: str.optional().describe("Optional Markdown detail under the title."),
             status: z
-              .enum(["done", "current", "upcoming"])
+              .enum(["done", "current", "upcoming"], { error: enumError })
               .optional()
               .describe("Where the entry stands; highlights the current one."),
           })
@@ -199,7 +205,7 @@ export const statsSchema = z
 
 export const chartSchema = z
   .object({
-    type: z.enum(["bar", "line", "area", "pie"]).describe("Chart shape."),
+    type: z.enum(["bar", "line", "area", "pie"], { error: enumError }).describe("Chart shape."),
     x: z.array(scalarString).min(1).describe("Category labels along the axis."),
     series: z
       .array(
@@ -219,7 +225,7 @@ export const chartSchema = z
     v.series.forEach((s, i) => {
       if (s.data.length !== v.x.length) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           path: ["series", i, "data"],
           message: `series "${s.name}" has ${s.data.length} values but x has ${v.x.length}`,
         });
@@ -523,33 +529,40 @@ function pathOf(issue: z.ZodIssue): string {
     : "";
 }
 
+/** zod v4 keeps the received value in the message text rather than on the issue. */
+function receivedOf(issue: z.ZodIssue): string {
+  return /received (.+)$/.exec(issue.message)?.[1] ?? "unknown";
+}
+
 function describeIssue(issue: z.ZodIssue): string {
   const path = pathOf(issue);
   const at = path ? `${path}: ` : "";
   switch (issue.code) {
-    case "invalid_enum_value":
-      return `${at}must be one of ${issue.options.map(String).join("|")} (got ${JSON.stringify(issue.received)})`;
+    case "invalid_value":
+      return `${at}must be one of ${(issue.values ?? []).map(String).join("|")} (got ${JSON.stringify(issue.input)})`;
     case "invalid_type":
-      if (issue.received === "undefined") return `${path || "value"} is required`;
-      return `${at}expected ${issue.expected}, got ${issue.received}`;
+      if (receivedOf(issue) === "undefined") return `${path || "value"} is required`;
+      return `${at}expected ${issue.expected}, got ${receivedOf(issue)}`;
     case "unrecognized_keys":
       return `${at}unknown key${issue.keys.length > 1 ? "s" : ""} ${issue.keys.map((k) => `"${k}"`).join(", ")}`;
     case "too_small":
-      if (issue.type === "array") return `${at}needs at least ${issue.minimum} item${issue.minimum === 1 ? "" : "s"}`;
-      if (issue.type === "string") return `${at}must not be empty`;
+      if (issue.origin === "array") return `${at}needs at least ${issue.minimum} item${issue.minimum === 1 ? "" : "s"}`;
+      if (issue.origin === "string") return `${at}must not be empty`;
       return `${at}${issue.message}`;
-    case "invalid_literal":
-      return `${at}must be ${JSON.stringify(issue.expected)}`;
     case "invalid_union": {
-      const firsts = issue.unionErrors.map((e) => e.issues[0]).filter((x): x is z.ZodIssue => !!x);
-      if (firsts.length && firsts.every((f) => f.code === "invalid_type" && f.received === "undefined")) {
+      const firsts = (issue.errors ?? []).map((group) => group[0]).filter((x): x is z.ZodIssue => !!x);
+      if (firsts.length && firsts.every((f) => f.code === "invalid_type" && receivedOf(f) === "undefined")) {
         return `${path || "value"} is required`;
       }
       const expected = [
         ...new Set(
           firsts
             .map((f) =>
-              f.code === "invalid_type" ? f.expected : f.code === "invalid_literal" ? JSON.stringify(f.expected) : "",
+              f.code === "invalid_type"
+                ? f.expected
+                : f.code === "invalid_value"
+                  ? (f.values ?? []).map((v) => JSON.stringify(v)).join("|")
+                  : "",
             )
             .filter(Boolean),
         ),
@@ -566,7 +579,8 @@ export function validateComponent(name: string, props: unknown): ValidationResul
   if (!isComponentName(name)) {
     return { ok: false, error: `unknown component "${name}" (known: ${COMPONENT_NAMES.join(", ")})` };
   }
-  const result = COMPONENT_SCHEMAS[name].safeParse(props);
+  // reportInput puts the received value on each issue; describeIssue quotes it so models see what they wrote.
+  const result = COMPONENT_SCHEMAS[name].safeParse(props, { reportInput: true });
   if (result.success) return { ok: true, props: result.data as Record<string, unknown> };
   const seen = new Set<string>();
   const lines: string[] = [];
