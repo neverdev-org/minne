@@ -17,7 +17,7 @@ and current next steps that the architecture page does not. The original design 
 You need [Node 24 or newer](https://nodejs.org) and Docker (for Postgres).
 
 ```bash
-git clone <your-fork> && cd repo
+git clone <your-fork> minne && cd minne
 npm ci                         # install all workspace dependencies
 cp .env.example .env           # AUTH_PROVIDERS=dev signs a fixed admin user in, no login page
 scripts/dev.sh                 # Linux: Postgres + migrations + API :4301 + Vite :4300

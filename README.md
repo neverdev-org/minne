@@ -44,19 +44,27 @@ You need Docker (for Postgres and, optionally, the container image) and, to buil
 on your machine:
 
 ```bash
-cp .env.example .env        # then edit it — see the required settings below
-./docker.sh build           # builds minne:<version> from source (Docker, Node 24 base)
+cp .env.example .env        # then edit it — see below
 docker compose up -d --build api migrate
 ```
 
-Open **http://localhost:4302** (the dev override maps the API — which serves the web app too — to
-`4302`; Postgres is on `5433`). With `AUTH_PROVIDERS=github` and your credentials filled in, the
-first person to sign in becomes the admin. Stop it with `docker compose down`.
+Open **http://localhost:4302** (the dev override builds the image and maps the API, which serves the
+web app too, to `4302`; Postgres is on `5433`). Stop it with `docker compose stop api`.
 
-> A built container has no `.env` baked in; compose loads your root `.env` at runtime. Because the
-> whole app is served from `4302` here, set both `API_BASE_URL` and `FRONTEND_BASE_URL` to
-> `http://localhost:4302`. To run it like a real deployment, front it with an HTTPS reverse proxy
-> and point both variables at that public `https://` origin.
+The image runs with `NODE_ENV=production`, so it holds you to the production rules even locally. In
+your `.env`, set both `API_BASE_URL` and `FRONTEND_BASE_URL` to `http://localhost:4302`, and pick one:
+
+- **A quick look, no login setup:** keep `AUTH_PROVIDERS=dev` and add `ALLOW_INSECURE_DEV_LOGIN=true`.
+  Anyone who reaches the port is signed in as admin, so this is for your own machine only; the API
+  refuses `dev` in production without that opt-in.
+- **A real sign-in:** `AUTH_PROVIDERS=github` with a GitHub OAuth app (callback
+  `http://localhost:4302/api/auth/github/callback`) and `ALLOWED_USERS=github:<your-login>`. The
+  first person to sign in becomes the admin.
+
+A built container has no `.env` baked in; compose loads your root `.env` at runtime. To run it like a
+real deployment, front it with an HTTPS reverse proxy and point both base URLs at that public
+`https://` origin: the web app and personal tokens work over plain `http` locally, but MCP clients
+that sign in with OAuth need `https`.
 
 ### Required settings
 
@@ -66,7 +74,7 @@ Copy `.env.example` to `.env` and fill in at least:
 |---|---|
 | `DATABASE_URL` | Postgres connection string (compose sets it for the local image run). |
 | `JWT_SECRET` | Long random string signing sessions; rotating it signs everyone out. |
-| `API_BASE_URL` / `FRONTEND_BASE_URL` | The public origin users and MCP clients reach. OAuth metadata and the MCP resource URL derive from it; production refuses an `http://` issuer. |
+| `API_BASE_URL` / `FRONTEND_BASE_URL` | The public origin users and MCP clients reach. OAuth metadata and the MCP resource URL derive from it; OAuth clients need it to be `https://` in production. |
 | `AUTH_PROVIDERS` | Comma list of `github`, `oidc` (and `dev`, local only). A real deployment sets `github`, `oidc`, or both. |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | A GitHub OAuth app whose callback is `<API_BASE_URL>/api/auth/github/callback`. |
 | `ALLOWED_USERS` | Who may create an account, e.g. `github:<your-login>` (or `*` for anyone). The first sign-in becomes admin. |
