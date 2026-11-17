@@ -579,7 +579,8 @@ export function validateComponent(name: string, props: unknown): ValidationResul
   if (!isComponentName(name)) {
     return { ok: false, error: `unknown component "${name}" (known: ${COMPONENT_NAMES.join(", ")})` };
   }
-  const result = COMPONENT_SCHEMAS[name].safeParse(props);
+  // reportInput puts the received value on each issue; describeIssue quotes it so models see what they wrote.
+  const result = COMPONENT_SCHEMAS[name].safeParse(props, { reportInput: true });
   if (result.success) return { ok: true, props: result.data as Record<string, unknown> };
   const seen = new Set<string>();
   const lines: string[] = [];
