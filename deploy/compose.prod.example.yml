@@ -1,5 +1,6 @@
-# Example production layer. Copy this file, .env.prod.example and (optionally) secrets/
-# into a directory OUTSIDE the repo (e.g. ../minne-prod) and deploy with
+# Example production layer. Copy this file into a directory OUTSIDE the repo
+# (e.g. ../minne-prod), add your own `.env` (from the repo's .env.example) and optionally
+# secrets/, then deploy with
 #   just deploy v1.0.0 ../minne-prod prod
 # which runs: docker --context prod compose --project-directory ../minne-prod \
 #   -f compose.yml -f ../minne-prod/compose.prod.yml up -d
