@@ -170,6 +170,17 @@ Minne is pre-1.0 and used daily, but some things you might expect are deliberate
   later milestone.
 - **No OAuth token refresh.** MCP OAuth tokens last 30 days and are re-authorized by hand, not renewed.
 
+## How Minne is built
+
+Most of this code is written by AI models (Claude and others), working from plans and reviews
+written by a person. Every change goes through the same gate: the human sets the direction, an agent
+implements it on a branch, a second pass reviews it against the plan, boots it and exercises it, CI
+runs the suites, and a person reads and merges the pull request. Design decisions, what gets built
+and what is left out are human decisions; the history in `git log` shows who wrote what.
+
+Contributions written with AI help are welcome under the same bar as any other: tests, a clear
+description, and a human who has read the diff and stands behind it.
+
 ## Documentation
 
 - [`docs/architecture.md`](docs/architecture.md) — stack, content model, data model, REST and MCP contracts
