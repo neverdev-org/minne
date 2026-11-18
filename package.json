@@ -26,7 +26,8 @@
   "allowScripts": {
     "esbuild@0.28.2": true,
     "esbuild@0.21.5": true,
-    "@nestjs/core@10.4.22": true
+    "@nestjs/core@12.5.1": true,
+    "@scarf/scarf": false
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.8"

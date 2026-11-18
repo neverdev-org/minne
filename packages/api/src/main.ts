@@ -19,7 +19,7 @@ import { randomUUID } from "node:crypto";
 import { Logger, ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { HttpAdapterHost } from "@nestjs/core";
-import type { NestExpressApplication } from "@nestjs/platform-express";
+import { ExpressAdapter, type NestExpressApplication } from "@nestjs/platform-express";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import cookieParser from "cookie-parser";
 import type { Request, Response, NextFunction } from "express";
@@ -45,7 +45,10 @@ function requestId(req: Request & { id?: string }, _res: Response, next: NextFun
 
 async function bootstrap() {
   const logger = new Logger("Bootstrap");
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+  // Pass the adapter explicitly: @nestjs/core is hoisted to the root while
+  // platform-express can sit in packages/api/node_modules, and the default
+  // driver's import() resolves from core's location, not the app's.
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, new ExpressAdapter(), {
     logger: process.env.NODE_ENV === "production" ? ["error", "warn", "log"] : ["error", "warn", "log", "debug"],
   });
   app.enableShutdownHooks();
