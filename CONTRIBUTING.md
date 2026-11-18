@@ -59,6 +59,8 @@ npm test             # core + api (node --test via tsx) and frontend (vitest)
 ## Commit and pull-request conventions
 
 - **One commit per change** with a short, imperative message. Do not add attribution or co-author lines.
+- AI-assisted changes are welcome, and most of this repository was written that way. The bar is the
+  same: you have read the diff, run it, and can explain it in review.
 - Batch several tiny related fixes into one commit rather than one commit per nudge.
 - The PR body says *what* and *why*; link any issue it closes. If you deviated from an agreed plan,
   say so in the body.
