@@ -669,5 +669,31 @@ export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: strin
     }),
   );
 
+  server.registerPrompt(
+    "setup",
+    {
+      title: "Set up Minne",
+      description: "Plan spaces and notes for how you use Minne, create them, and suggest writing preferences.",
+    },
+    () => ({
+      messages: [{ role: "user" as const, content: { type: "text" as const, text: SETUP_PROMPT } }],
+    }),
+  );
+
   return server;
 }
+
+/** The `/setup` prompt: the onboarding "wizard", run by the model in the user's own chat. Presets live here. */
+export const SETUP_PROMPT = [
+  "Help me set up Minne for how I work. Keep it short and friendly.",
+  "",
+  "1. Ask me at most three short questions, in one message: how I plan to use Minne (projects for work or code, research, personal/family, or a mix); how many active projects I have; whether I work in more than one language. Then wait for my answers.",
+  "",
+  "2. Call list_spaces and list_notes, then propose a structure: one space per project or area, and in each space a root note *Decisions* (a table, one line per decision: date, decision, link to the block where it was made) plus, for projects, *Overview* (what it is, a timeline, links) and *Parked* (a checklist of tangents). Reuse existing spaces and notes; never duplicate. Show the proposal as a short list and wait for my yes.",
+  "",
+  "3. After I confirm, create the notes with create_note in spaces that already exist. You cannot create spaces: list the missing ones for me to create in the Minne web app, and offer to continue once they exist.",
+  "",
+  "4. Write suggested writing preferences for me to paste into space settings (you cannot set them): one global text and one per space, each under 1000 characters, matching my languages. If I want a session ritual, include it: read the space's Decisions note at the start; at the end, save new decisions and open questions and add a line per decision to Decisions.",
+  "",
+  '5. Finish with a short note "Minne setup" in my default space listing what you created, the spaces still to create and the preference texts. Then tell me what you did and link the notes.',
+].join("\n");

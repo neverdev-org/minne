@@ -6,6 +6,7 @@ import { ConfigModule } from "../config/config.module";
 import { ConfigService } from "../config/config.service";
 import { SpacesModule } from "../spaces/spaces.module";
 import { ApiTokensModule } from "../api-tokens/api-tokens.module";
+import { OnboardingModule } from "../onboarding/onboarding.module";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
 import { JwtStrategy } from "./jwt.strategy";
@@ -30,6 +31,7 @@ import { Invite, InviteUse } from "../invites/invite.model";
     }),
     SpacesModule,
     ApiTokensModule,
+    OnboardingModule,
   ],
   providers: [AuthService, JwtStrategy, JwtAuthGuard, GithubProvider, OidcProvider],
   controllers: [AuthController, UsersController],

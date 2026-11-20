@@ -61,6 +61,8 @@ function setup(opts: { allowedUsers?: string; invites?: Array<Record<string, unk
   };
   const spacesService = { create: async (ownerId: string, input: any) => spaces.push({ ownerId, ...input }) };
   const config = { allowedUsers: opts.allowedUsers ?? "" };
+  const seeded: string[] = [];
+  const onboarding = { seed: async (userId: string) => seeded.push(userId) };
 
   const service = new AuthService(
     {} as never,
@@ -72,8 +74,9 @@ function setup(opts: { allowedUsers?: string; invites?: Array<Record<string, unk
     inviteUseModel as never,
     apiTokenModel as never,
     sequelize as never,
+    onboarding as never,
   );
-  return { service, users, identities, invites, inviteUses, tokens, spaces, queries };
+  return { service, users, identities, invites, inviteUses, tokens, spaces, queries, seeded };
 }
 
 const identity = (over: Partial<ExternalIdentity> = {}): ExternalIdentity => ({
@@ -137,6 +140,17 @@ describe("sign-up", () => {
       spaces.map((s) => [s.ownerId, s.name]),
       [[user.id, "Notes"]],
     );
+  });
+
+  it("seeds the onboarding notes once, for new accounts only (invite or ALLOWED_USERS)", async () => {
+    const token = generateInviteToken();
+    const { service, seeded } = setup({ allowedUsers: "github:boss", invites: [inviteRow(token)] });
+    const { user: invited } = await service.signInWithIdentity(identity(), token);
+    const { user: boss } = await service.signInWithIdentity(identity({ providerId: "9", login: "boss" }));
+    assert.deepEqual(seeded, [invited.id, boss.id]);
+    await service.signInWithIdentity(identity());
+    await service.signInWithIdentity(identity({ providerId: "9", login: "boss" }));
+    assert.deepEqual(seeded, [invited.id, boss.id], "an existing account is never re-seeded");
   });
 
   it("fails a single-use invite the second time", async () => {

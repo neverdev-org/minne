@@ -115,6 +115,10 @@ Minne advertises `/.well-known/oauth-authorization-server` and supports dynamic 
 so the client registers itself, sends you through sign-in once, and gets a token scoped to your
 account. OAuth tokens last 30 days.
 
+Then run `/setup` (or `/minne:setup`; in other clients ask "help me set up Minne"): the model asks
+a few questions, proposes spaces and notes, and creates them once you agree. New accounts also start
+with a *Start here* note and an *Example project*.
+
 The component guide every model reads is the MCP resource `minne://guide/components`.
 
 ## Build it yourself

@@ -5,6 +5,7 @@ import { Op, Sequelize } from "sequelize";
 import type { Request, Response } from "express";
 import { ConfigService } from "../config/config.service";
 import { SpacesService } from "../spaces/spaces.service";
+import { OnboardingService } from "../onboarding/onboarding.service";
 import { AuthUser, WEB_CLIENT } from "./auth-user";
 import { adminEntries, isAllowed, parseAllowedUsers } from "./allowlist";
 import { checkAuthProviders } from "./provider-guard";
@@ -53,6 +54,7 @@ export class AuthService implements OnModuleInit {
     @InjectModel(InviteUse) private readonly inviteUseModel: typeof InviteUse,
     @InjectModel(ApiToken) private readonly apiTokenModel: typeof ApiToken,
     @InjectConnection() private readonly sequelize: Sequelize,
+    private readonly onboarding: OnboardingService,
   ) {}
 
   async onModuleInit(): Promise<void> {
@@ -94,6 +96,7 @@ export class AuthService implements OnModuleInit {
       isAdmin: true,
     });
     this.logger.log(`Created dev user ${user.id}`);
+    await this.onboarding.seed(user.id);
     return user;
   }
 
@@ -223,6 +226,8 @@ export class AuthService implements OnModuleInit {
       `Created user ${user.username} (${user.id}) via ${identity.provider}, ${via}${user.isAdmin ? ", admin" : ""}`,
     );
     if (inviteId) this.logger.log(`Invite used: ${inviteId} by user ${user.id}`);
+    // After the commit: the notes reference the new user and space. Only here, so never re-created.
+    await this.onboarding.seed(user.id);
     return { user, created: true };
   }
 

@@ -36,6 +36,8 @@ RUN npm ci --omit=dev --workspace=@minne/api && npm cache clean --force
 COPY --from=builder /app/packages/core/dist ./packages/core/dist
 COPY --from=builder /app/packages/api/dist ./packages/api/dist
 COPY --from=builder /app/frontend/dist ./frontend/dist
+# Onboarding notes (Start here, Example project) written into every new account.
+COPY templates ./templates
 # sequelize-cli (a prod dependency of the API) needs the JS migrations and its config.
 COPY packages/api/src/database/migrations ./packages/api/src/database/migrations
 COPY packages/api/src/database/config.js ./packages/api/src/database/config.js
