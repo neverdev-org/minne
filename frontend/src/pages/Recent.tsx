@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Bot, ChevronRight, Globe, MessageSquare } from "lucide-react";
 import { useActivity, useDeleteNote, useMe, usePrependActivity, usePruneActivity } from "@/api/hooks";
 import type { ActivityEvent, ActivityKind } from "@/api/types";
-import { cn, formatDate, timeAgo } from "@/lib/utils";
+import { cn, formatDate, formatDateTime, formatTime } from "@/lib/utils";
 import { useToast } from "@/lib/toast";
 import { EmptyState, ErrorState, SectionTitle } from "@/components/States";
 import { CaptureComposer, type CaptureComposerHandle } from "@/components/CaptureComposer";
@@ -213,8 +213,8 @@ function ActivityLine({ event: e, isMe }: { event: ActivityEvent; isMe: boolean 
           <ChevronRight className="size-4" />
         </Link>
       )}
-      <span className="shrink-0 text-xs text-muted-foreground" title={e.at}>
-        {timeAgo(e.at)}
+      <span className="shrink-0 text-xs text-muted-foreground tabular-nums" title={formatDateTime(e.at)}>
+        {formatTime(e.at)}
       </span>
     </div>
   );
