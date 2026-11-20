@@ -4,7 +4,7 @@
 # Stage 1: build everything from the workspace root (core → api → frontend).
 # --platform=$BUILDPLATFORM: the output is plain JavaScript, so compile natively on the
 # build machine even for a cross-platform image; only stage 2 runs under emulation.
-FROM --platform=$BUILDPLATFORM node:24-alpine AS builder
+FROM --platform=$BUILDPLATFORM node:26-alpine AS builder
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -21,7 +21,7 @@ RUN npm run build -w @minne/core \
  && npm run build -w @minne/web
 
 # Stage 2: production runtime with only the API's production dependencies.
-FROM node:24-alpine AS production
+FROM node:26-alpine AS production
 ARG APP_VERSION=dev
 ENV APP_VERSION=${APP_VERSION}
 WORKDIR /app
