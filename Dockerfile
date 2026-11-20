@@ -36,7 +36,8 @@ RUN npm ci --omit=dev --workspace=@minne/api && npm cache clean --force
 COPY --from=builder /app/packages/core/dist ./packages/core/dist
 COPY --from=builder /app/packages/api/dist ./packages/api/dist
 COPY --from=builder /app/frontend/dist ./frontend/dist
-# sequelize-cli (a prod dependency of the API) needs the JS migrations and its config.
+# The API migrates on start, so the JS migrations ship in the image. config.js + .sequelizerc
+# stay so `sequelize-cli db:migrate:undo` still works inside the running container.
 COPY packages/api/src/database/migrations ./packages/api/src/database/migrations
 COPY packages/api/src/database/config.js ./packages/api/src/database/config.js
 COPY packages/api/.sequelizerc ./packages/api/.sequelizerc

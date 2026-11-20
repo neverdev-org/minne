@@ -23,11 +23,9 @@
 services:
   api:
     image: ${REGISTRY_HOST}/minne:${APP_VERSION:-stable}
-    # Migrations run before the API starts. One replica, stop-first updates: they never race.
-    command:
-      - sh
-      - -c
-      - cd packages/api && npx sequelize-cli db:migrate && cd /app && exec node packages/api/dist/main.js
+    # The image migrates on start (MIGRATE_ON_START) before it listens, so no command here.
+    # One replica, stop-first updates: migrations never race (the runner also holds a
+    # Postgres advisory lock, so even a scaled-up service applies each one once).
     environment:
       NODE_ENV: production
       PORT: "4300"
