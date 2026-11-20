@@ -35,6 +35,14 @@ export function formatDateTime(dateStr: string | null | undefined): string {
   });
 }
 
+/** Clock time only (`16:30` or `4:30 PM` by locale), for lists already grouped by day. */
+export function formatTime(dateStr: string | null | undefined): string {
+  if (!dateStr) return "";
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+}
+
 export function formatDate(dateStr: string | null | undefined): string {
   if (!dateStr) return "";
   const d = new Date(dateStr);
