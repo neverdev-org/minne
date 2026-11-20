@@ -67,7 +67,7 @@ export function buildMigrations(
 export function migrationsDir(): string {
   const candidates = [
     join(__dirname, "migrations"), // tsx / dev: src/database
-    join(__dirname, "..", "src", "database", "migrations"), // compiled: dist/database
+    join(__dirname, "..", "..", "src", "database", "migrations"), // compiled: dist/database → src/database
   ];
   return candidates.find((c) => existsSync(c)) ?? candidates[candidates.length - 1];
 }

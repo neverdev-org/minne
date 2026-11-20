@@ -71,7 +71,8 @@ The image migrates itself: before the API starts listening it applies every pend
 (Umzug over the JS files in `packages/api/src/database/migrations`, recorded in the shared
 `SequelizeMeta` table), so `docker compose up -d api` on a fresh volume is enough. It takes a
 Postgres advisory lock for the run, so several replicas booting at once apply each migration exactly
-once. Set `MIGRATE_ON_START=false` to keep running migrations as a separate step instead.
+once. Set `MIGRATE_ON_START=false` to keep running migrations as a separate step instead; the API
+then exits at boot on a database that is behind, because start-up itself reads the schema.
 
 To undo the last migration inside a running container (where `sequelize-cli` still ships):
 
