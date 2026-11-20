@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ChevronRight, FileText, Plus, Search, X } from "lucide-react";
+import { ChevronRight, FileText, Plus, Search, Settings2, X } from "lucide-react";
 import { useSpace, useSpaceNotes, useSpaceTree } from "@/api/hooks";
 import type { NoteTreeNode } from "@/api/types";
 import { cn, timeAgo } from "@/lib/utils";
 import { PageHeader, EmptyState, ErrorState } from "@/components/States";
 import { NoteRow } from "@/components/NoteRow";
+import { SpaceSettingsDialog } from "@/components/SpaceSettingsDialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageSkeleton } from "@/components/ui/skeleton";
@@ -15,6 +16,7 @@ export default function SpacePage() {
   const space = useSpace(id);
   const [filter, setFilter] = useState("");
   const [debounced, setDebounced] = useState("");
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(filter.trim()), 200);
@@ -35,6 +37,20 @@ export default function SpacePage() {
       <PageHeader
         eyebrow="Space"
         title={s.name}
+        titleAction={
+          s.role === "owner" && (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="text-muted-foreground"
+              aria-label="Space settings"
+              title="Space settings"
+              onClick={() => setSettingsOpen(true)}
+            >
+              <Settings2 />
+            </Button>
+          )
+        }
         description={
           s.description || (noteCount !== undefined ? `${noteCount} ${noteCount === 1 ? "note" : "notes"}` : undefined)
         }
@@ -46,6 +62,7 @@ export default function SpacePage() {
           </Button>
         }
       />
+      {s.role === "owner" && <SpaceSettingsDialog space={s} open={settingsOpen} onOpenChange={setSettingsOpen} />}
 
       <div className="relative mb-4">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />

@@ -307,6 +307,8 @@ function applyToggle(note: Note, op: Extract<PatchOp, { op: "toggle_check" }>) {
   }
 }
 
+const mockWritingPreferences: { me: string | null; s1: string | null } = { me: null, s1: null };
+
 export async function handle(
   method: string,
   path: string,
@@ -317,6 +319,14 @@ export async function handle(
   const b = (body ?? {}) as Record<string, unknown>;
   let m: RegExpMatchArray | null;
 
+  if (path === "/auth/me/writing-preferences" && method === "PUT") {
+    mockWritingPreferences.me = String(b.writingPreferences ?? "").trim() || null;
+    return { writingPreferences: mockWritingPreferences.me };
+  }
+  if (path === "/spaces/s1/writing-preferences" && method === "PUT") {
+    mockWritingPreferences.s1 = String(b.writingPreferences ?? "").trim() || null;
+    return { id: "s1", name: "Notes", slug: "notes", role: "owner", writingPreferences: mockWritingPreferences.s1 };
+  }
   if (path === "/auth/me")
     return {
       id: "u1",
@@ -324,6 +334,7 @@ export async function handle(
       displayName: "Dev user",
       avatarUrl: null,
       isAdmin: true,
+      writingPreferences: mockWritingPreferences.me,
       authProviders: ["dev", "github", "oidc"],
     };
   if (path === "/auth/logout") return undefined;
@@ -349,7 +360,16 @@ export async function handle(
     ];
   if (path.startsWith("/auth/identities/") && method === "DELETE") return undefined;
   if (path === "/spaces") return [{ id: "s1", name: "Notes", slug: "notes" }];
-  if (path === "/spaces/s1") return { id: "s1", name: "Notes", slug: "notes", noteCount: 2, threadCount: 1 };
+  if (path === "/spaces/s1")
+    return {
+      id: "s1",
+      name: "Notes",
+      slug: "notes",
+      noteCount: 2,
+      threadCount: 1,
+      role: "owner",
+      writingPreferences: mockWritingPreferences.s1,
+    };
   if (path === "/spaces/s1/tree") return tree();
   if (path === "/spaces/s1/notes" && method === "GET") {
     const q = String(query?.q ?? "").toLowerCase();

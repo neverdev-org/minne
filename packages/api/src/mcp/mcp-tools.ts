@@ -8,7 +8,7 @@ import type { ThreadsService } from "../threads/threads.service";
 import type { SpacesService } from "../spaces/spaces.service";
 import { COMPONENT_GUIDE } from "../notes/core";
 import { captureMcpToolError } from "../sentry/sentry";
-import { serverInstructions } from "./instructions";
+import { serverInstructions, type WritingPreferences } from "./instructions";
 import { WRITING_GUIDE, WRITING_GUIDE_RESOURCE_URI } from "./writing-guide";
 import { blockIdMap } from "../notes/note-helpers";
 import { PatchOpSchema, describeZodError } from "../notes/patch-op.schema";
@@ -175,10 +175,15 @@ function invalidInput(error: z.ZodError): ToolResult {
   return errorResult({ error: `Invalid input: ${describeZodError(error)}` });
 }
 
-export function buildMcpServer(deps: McpDeps, user: AuthUser, spaceNames?: string[]): McpServer {
+export function buildMcpServer(
+  deps: McpDeps,
+  user: AuthUser,
+  spaceNames?: string[],
+  preferences?: WritingPreferences,
+): McpServer {
   const server = new McpServer(
     { name: MCP_NAME, version: MCP_VERSION },
-    { instructions: serverInstructions(spaceNames) },
+    { instructions: serverInstructions(spaceNames, preferences) },
   );
   const noteUrl = (id: string) => `${deps.frontendBaseUrl}/notes/${id}`;
 

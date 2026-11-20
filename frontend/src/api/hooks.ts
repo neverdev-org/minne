@@ -62,6 +62,15 @@ export function useUnlinkIdentity() {
   });
 }
 
+export function useSetMyWritingPreferences() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (text: string) => api.auth.setWritingPreferences(text),
+    onSuccess: (r) =>
+      qc.setQueryData<User | null>(keys.me, (me) => (me ? { ...me, writingPreferences: r.writingPreferences } : me)),
+  });
+}
+
 /** `/api/auth/<provider>/start` is a full-page redirect, not an XHR: the provider sets cookies on the way back. */
 export function signInUrl(provider: string, opts: { returnTo?: string; link?: boolean; invite?: string } = {}): string {
   const p = new URLSearchParams();
@@ -120,6 +129,14 @@ export function useCreateSpace() {
   return useMutation({
     mutationFn: (name: string) => api.spaces.create(name),
     onSuccess: () => qc.invalidateQueries({ queryKey: keys.spaces }),
+  });
+}
+
+export function useSetSpaceWritingPreferences(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (text: string) => api.spaces.setWritingPreferences(id, text),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.space(id), exact: true }),
   });
 }
 

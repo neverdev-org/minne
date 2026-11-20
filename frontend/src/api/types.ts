@@ -6,6 +6,8 @@ export interface User {
   displayName: string | null;
   avatarUrl: string | null;
   isAdmin: boolean;
+  /** How the user wants notes written and kept (sent to MCP clients at connect). */
+  writingPreferences?: string | null;
   /** Enabled sign-in methods on this server (dev, github, oidc). */
   authProviders: string[];
 }
@@ -43,6 +45,8 @@ export interface Space {
   threadCount?: number;
   counts?: { notes?: number; threads?: number };
   role?: "owner" | "editor" | "viewer";
+  /** How notes in this space should be written and kept; only returned to the owner. */
+  writingPreferences?: string | null;
 }
 
 /** POST /notes/:id/move */
