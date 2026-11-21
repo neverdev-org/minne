@@ -8,13 +8,8 @@ services:
     ports:
       - "4302:4300"
     environment:
-      DATABASE_URL: &container_db_url postgresql://minne:minne@db:5432/minne
+      DATABASE_URL: postgresql://minne:minne@db:5432/minne
       PORT: 4300
-  migrate:
-    build: .
-    image: minne:dev
-    environment:
-      DATABASE_URL: *container_db_url
   db:
     ports:
       - "5433:5432"

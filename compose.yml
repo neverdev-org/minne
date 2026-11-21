@@ -1,5 +1,5 @@
-# Environment-neutral stack definition: services, images, volumes, healthchecks and the
-# migrate gate — no host ports and no reverse-proxy labels. Layers add those:
+# Environment-neutral stack definition: services, images, volumes and healthchecks — no
+# host ports and no reverse-proxy labels. Layers add those:
 #   compose.override.yml  (tracked, auto-loaded)  dev: builds from source, host ports
 #   <deploy dir>/compose.prod.yml                 prod: Caddy labels/network, env, secrets
 # `just deploy <tag>` passes both files with -f, which disables the dev override.
@@ -12,22 +12,7 @@ services:
     env_file: .env
     environment:
       NODE_ENV: production
-    depends_on:
-      db:
-        condition: service_healthy
-      migrate:
-        condition: service_completed_successfully
-
-  # Runs every migration before the API starts. sequelize-cli is a production
-  # dependency of the API and `.sequelizerc` resolves paths from the cwd.
-  migrate:
-    image: ${REGISTRY_HOST:-local}/minne:${APP_VERSION:-stable}
-    env_file: .env
-    environment:
-      NODE_ENV: production
-    working_dir: /app/packages/api
-    command: ["npx", "sequelize-cli", "db:migrate"]
-    restart: "no"
+    # The API applies pending migrations itself before it starts listening (MIGRATE_ON_START).
     depends_on:
       db:
         condition: service_healthy

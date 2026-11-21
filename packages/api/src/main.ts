@@ -20,11 +20,14 @@ import { Logger, ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { HttpAdapterHost } from "@nestjs/core";
 import { ExpressAdapter, type NestExpressApplication } from "@nestjs/platform-express";
+import { getConnectionToken } from "@nestjs/sequelize";
+import type { Sequelize } from "sequelize";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import cookieParser from "cookie-parser";
 import type { Request, Response, NextFunction } from "express";
 import { AppModule } from "./app.module";
 import { ConfigService } from "./config/config.service";
+import { runMigrations } from "./database/migrate";
 import { MCP_RESOURCE_PATH } from "./mcp/mcp-resource";
 import { OAuthProvider } from "./oauth/oauth-provider";
 import { initSentry, sentryEnabled } from "./sentry/sentry";
@@ -55,6 +58,19 @@ async function bootstrap() {
 
   const config = app.get(ConfigService);
   initSentry(config);
+
+  // Migrate before anything queries the schema: `app.init()` (in listen()) fires every
+  // module's onModuleInit/onApplicationBootstrap, some of which read the database. A
+  // dedicated advisory lock lets replicas boot together; a failure exits so the
+  // orchestrator restarts rather than serving against a half-migrated schema.
+  if (config.migrateOnStart) {
+    try {
+      await runMigrations(app.get<Sequelize>(getConnectionToken()), new Logger("Migrations"));
+    } catch (error) {
+      logger.error(`migrations failed; refusing to start: ${error instanceof Error ? error.stack : String(error)}`);
+      process.exit(1);
+    }
+  }
 
   app.setGlobalPrefix("api");
   // Behind Caddy: trust X-Forwarded-* from the proxy so req.ip is the client and the

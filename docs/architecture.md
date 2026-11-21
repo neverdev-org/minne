@@ -144,6 +144,11 @@ type PatchOp =
 
 ## Data model (Postgres, `snake_case`, uuid PKs, `created_at/updated_at`)
 
+The schema comes from migrations only (`Sequelize synchronize` is off): the API applies the pending
+migrations in `packages/api/src/database/migrations` itself, before it starts listening, through Umzug
+over the shared `SequelizeMeta` ledger and a Postgres advisory lock (`MIGRATE_ON_START=false` opts out;
+`sequelize-cli` remains for undoing).
+
 ```
 users          id, username, display_name, avatar_url, auth_provider (dev|github|<oidc issuer host>: how the account was created), provider_id, is_admin, disabled_at
 user_identities id, user_id→users, provider (github|oidc), issuer, provider_id, login, email   -- unique (provider, issuer, provider_id)
