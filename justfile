@@ -25,7 +25,7 @@ image *COMMANDS:
 
 # Boot the production image locally on http://localhost:4302 (dev override layer)
 up-image:
-	docker compose up -d --build api migrate
+	docker compose up -d --build api
 
 logs *APPS:
 	docker compose logs -f {{APPS}}
@@ -52,8 +52,8 @@ deploy VERSION PROD_DIR="../minne-prod" CONTEXT="prod":
 	export APP_VERSION={{VERSION}}
 	compose=(docker --context {{CONTEXT}} compose --project-directory {{PROD_DIR}} \
 	  -f compose.yml -f {{PROD_DIR}}/compose.prod.yml)
-	"${compose[@]}" pull api migrate
-	"${compose[@]}" up -d api migrate
+	"${compose[@]}" pull api
+	"${compose[@]}" up -d api
 	"${compose[@]}" ps api
 
 # Deploy VERSION to a Docker Swarm. PROD_DIR holds stack.yml + stack.env (see deploy/

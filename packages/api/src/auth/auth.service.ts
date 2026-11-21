@@ -1,4 +1,11 @@
-import { ConflictException, ForbiddenException, Injectable, Logger, OnModuleInit } from "@nestjs/common";
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+  Logger,
+  OnModuleInit,
+} from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { InjectConnection, InjectModel } from "@nestjs/sequelize";
 import { Op, Sequelize } from "sequelize";
@@ -129,6 +136,15 @@ export class AuthService implements OnModuleInit {
 
   async findById(id: string): Promise<User | null> {
     return this.userModel.findByPk(id);
+  }
+
+  /** `text` is already normalised (trimmed, null when blank). */
+  async setWritingPreferences(userId: string, text: string | null): Promise<string | null> {
+    const user = await this.userModel.findByPk(userId);
+    if (!user) throw new NotFoundException("User not found");
+    user.writingPreferences = text;
+    await user.save();
+    return user.writingPreferences;
   }
 
   /* ---------------- external identities ---------------- */

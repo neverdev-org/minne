@@ -54,19 +54,30 @@ export function PageHeader({
   description,
   actions,
   eyebrow,
+  titleAction,
 }: {
   title: React.ReactNode;
   description?: React.ReactNode;
   actions?: React.ReactNode;
   eyebrow?: React.ReactNode;
+  /** Small control right after the title (outside the h1), e.g. a settings button. */
+  titleAction?: React.ReactNode;
 }) {
   return (
     <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div className="min-w-0">
+      {/* With a title action, the title block shrinks (basis-0) instead of pushing the actions onto their own line. */}
+      <div className={titleAction ? "min-w-48 flex-1 basis-0" : "min-w-0"}>
         {eyebrow && (
           <div className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">{eyebrow}</div>
         )}
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        {titleAction ? (
+          <div className="flex items-center gap-1">
+            <h1 className="min-w-0 break-words text-2xl font-semibold tracking-tight">{title}</h1>
+            {titleAction}
+          </div>
+        ) : (
+          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        )}
         {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}

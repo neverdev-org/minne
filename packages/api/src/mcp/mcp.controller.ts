@@ -5,11 +5,13 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { ConfigService } from "../config/config.service";
 import { NotesService } from "../notes/notes.service";
 import { SearchService } from "../search/search.service";
+import { AuthService } from "../auth/auth.service";
 import { SpacesService } from "../spaces/spaces.service";
 import { ThreadsService } from "../threads/threads.service";
 import type { AuthUser } from "../auth/auth-user";
 import { NoAutoLogin } from "../common/decorators/no-auto-login.decorator";
 import { McpAuthExceptionFilter } from "./mcp-auth.exception-filter";
+import type { WritingPreferences } from "./instructions";
 import { buildMcpServer } from "./mcp-tools";
 import { isInitialize, sessionKeyFor } from "./mcp-session";
 
@@ -32,6 +34,7 @@ export class McpController {
     private readonly threadsService: ThreadsService,
     private readonly spacesService: SpacesService,
     private readonly configService: ConfigService,
+    private readonly authService: AuthService,
   ) {}
 
   @Post()
@@ -43,6 +46,8 @@ export class McpController {
     const spaceNames = isInitialize(req.body)
       ? (await this.spacesService.list(req.user.id).catch(() => [])).map((s) => s.name)
       : undefined;
+    // Writing preferences too: only at initialize, read-only here (the web app is the only writer).
+    const preferences = isInitialize(req.body) ? await this.writingPreferences(req.user.id) : undefined;
     const server = buildMcpServer(
       {
         notesService: this.notesService,
@@ -54,6 +59,7 @@ export class McpController {
       },
       { ...req.user, sessionKey },
       spaceNames,
+      preferences,
     );
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     res.on("close", () => {
@@ -62,6 +68,14 @@ export class McpController {
     });
     await server.connect(transport);
     await transport.handleRequest(req, res, req.body);
+  }
+
+  private async writingPreferences(userId: string): Promise<WritingPreferences | undefined> {
+    const [user, spaces] = await Promise.all([
+      this.authService.findById(userId).catch(() => null),
+      this.spacesService.ownedWritingPreferences(userId).catch(() => []),
+    ]);
+    return { global: user?.writingPreferences ?? null, spaces };
   }
 
   @Get()

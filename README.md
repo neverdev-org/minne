@@ -39,13 +39,13 @@ You need Docker (for Postgres and, optionally, the container image) and, to buil
 
 ### Run the image you build locally
 
-`compose.yml` is an environment-neutral stack (api, migrate, Postgres + pgvector). The tracked
+`compose.yml` is an environment-neutral stack (api, Postgres + pgvector). The tracked
 `compose.override.yml` adds host ports and a local build, so two commands boot the production image
-on your machine:
+on your machine (the API applies pending migrations before it starts listening):
 
 ```bash
 cp .env.example .env        # then edit it — see below
-docker compose up -d --build api migrate
+docker compose up -d --build api
 ```
 
 Open **http://localhost:4302** (the dev override builds the image and maps the API, which serves the

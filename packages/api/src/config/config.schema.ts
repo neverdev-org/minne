@@ -9,6 +9,9 @@ export const configValidationSchema = Joi.object({
   PORT: Joi.number().integer().default(4301),
 
   DATABASE_URL: Joi.string().required(),
+  // Apply pending migrations before the API starts listening. Set false to keep running
+  // them as a separate step (sequelize-cli).
+  MIGRATE_ON_START: Joi.boolean().truthy("true", "1").falsy("false", "0").default(true),
 
   // Comma-separated sign-in methods: dev (fixed auto-signed-in user), github, oidc.
   // AUTH_MODE is the pre-login name of the same setting and still accepted.

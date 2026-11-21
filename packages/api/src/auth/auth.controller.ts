@@ -8,15 +8,18 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
   Req,
   Res,
+  Body,
 } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
 import { randomBytes } from "node:crypto";
 import type { CookieOptions, Request, Response } from "express";
 import { ConfigService } from "../config/config.service";
 import { Public } from "../common/decorators/public.decorator";
+import { normalizeWritingPreferences, WritingPreferencesDto } from "../common/dto/writing-preferences.dto";
 import { SessionAuthOnly } from "../common/decorators/session-auth-only.decorator";
 import { AccountDisabledError, AuthService, InviteRejectedError, NotAllowedError } from "./auth.service";
 import type { AuthUser } from "./auth-user";
@@ -68,8 +71,20 @@ export class AuthController {
       displayName: user?.displayName ?? null,
       avatarUrl: user?.avatarUrl ?? null,
       isAdmin: user?.isAdmin ?? false,
+      writingPreferences: user?.writingPreferences ?? null,
       authProviders: this.configService.authProviders,
     };
+  }
+
+  /** Settings → Writing. Cookie session only: an API token (and so an MCP client) can never change it. */
+  @SessionAuthOnly()
+  @Put("me/writing-preferences")
+  async setWritingPreferences(@Body() dto: WritingPreferencesDto, @CurrentUser() current: AuthUser) {
+    const text = await this.authService.setWritingPreferences(
+      current.id,
+      normalizeWritingPreferences(dto.writingPreferences),
+    );
+    return { writingPreferences: text };
   }
 
   /** What the sign-in page offers. Public so the page can render before any session exists. */

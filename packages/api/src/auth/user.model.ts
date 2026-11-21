@@ -28,6 +28,10 @@ export class User extends Model {
   @Column({ type: DataType.DATE, allowNull: true })
   declare disabledAt: Date | null;
 
+  /** How the user wants notes written and kept, everywhere. Web app only (never MCP); sent in the MCP instructions. */
+  @Column({ type: DataType.TEXT, allowNull: true })
+  declare writingPreferences: string | null;
+
   @CreatedAt
   declare createdAt: Date;
 

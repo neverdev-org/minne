@@ -43,6 +43,7 @@
     "sequelize": "^6.37.5",
     "sequelize-cli": "^6.6.2",
     "sequelize-typescript": "^2.1.6",
+    "umzug": "^3.8.3",
     "zod": "^4.6.7"
   },
   "devDependencies": {

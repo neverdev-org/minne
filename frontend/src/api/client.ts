@@ -131,12 +131,16 @@ export const api = {
     providers: () => request<SignInProviders>("GET", "/auth/providers"),
     identities: () => request<unknown>("GET", "/auth/identities").then((r) => asList<Identity>(r)),
     unlink: (id: string) => request<void>("DELETE", `/auth/identities/${id}`),
+    setWritingPreferences: (writingPreferences: string) =>
+      request<{ writingPreferences: string | null }>("PUT", "/auth/me/writing-preferences", { writingPreferences }),
   },
 
   spaces: {
     list: () => request<unknown>("GET", "/spaces").then((r) => asList<Space>(r)),
     get: (id: string) => request<Space>("GET", `/spaces/${id}`),
     create: (name: string) => request<Space>("POST", "/spaces", { name }),
+    setWritingPreferences: (id: string, writingPreferences: string) =>
+      request<Space>("PUT", `/spaces/${id}/writing-preferences`, { writingPreferences }),
     notes: (id: string, q?: { q?: string; limit?: number; cursor?: string }) =>
       request<unknown>("GET", `/spaces/${id}/notes`, undefined, q).then((r) => asList<NoteSummary>(r)),
     tree: (id: string) => request<unknown>("GET", `/spaces/${id}/tree`).then((r) => asList<NoteTreeNode>(r)),

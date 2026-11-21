@@ -144,10 +144,16 @@ type PatchOp =
 
 ## Data model (Postgres, `snake_case`, uuid PKs, `created_at/updated_at`)
 
+The schema comes from migrations only (`Sequelize synchronize` is off): the API applies the pending
+migrations in `packages/api/src/database/migrations` itself, before it starts listening, through Umzug
+over the shared `SequelizeMeta` ledger and a Postgres advisory lock (`MIGRATE_ON_START=false` opts out;
+`sequelize-cli` remains for undoing).
+
 ```
-users          id, username, display_name, avatar_url, auth_provider (dev|github|<oidc issuer host>: how the account was created), provider_id, is_admin, disabled_at
+users          id, username, display_name, avatar_url, auth_provider (dev|github|<oidc issuer host>: how the account was created), provider_id, is_admin, disabled_at,
+               writing_preferences text? (≤1000 chars)
 user_identities id, user_id→users, provider (github|oidc), issuer, provider_id, login, email   -- unique (provider, issuer, provider_id)
-spaces         id, owner_id→users, name, slug (unique per owner), description, created_at
+spaces         id, owner_id→users, name, slug (unique per owner), description, writing_preferences text? (≤1000 chars, owner sets), created_at
 space_members  space_id, user_id, role (owner|editor|viewer)           -- owner row created with the space
 notes          id, space_id, parent_id→notes (nullable, same space; nested pages), position int,
                title, markdown, blocks jsonb, outline jsonb, version int,
@@ -194,14 +200,16 @@ models; the relative `score` is only for the web.
 ## REST API (prefix `/api`, cookie or bearer auth; everything scoped to the current user)
 
 ```
-GET    /auth/me                              → { id, username, displayName, avatarUrl, isAdmin, authProviders[] }
+GET    /auth/me                              → { id, username, displayName, avatarUrl, isAdmin, writingPreferences, authProviders[] }
+PUT    /auth/me/writing-preferences { writingPreferences } → { writingPreferences }   (session only; blank clears)
 POST   /auth/logout
 GET    /auth/providers (public)              → { dev, providers[{id,name}] }
 GET    /auth/:provider/start?returnTo=&link=1&invite=  → 302 to the provider (signed state cookie)
 GET    /auth/:provider/callback              → 302 to returnTo, or /login?error=<code>
 GET    /auth/identities  DELETE /auth/identities/:id   (session only; 409 when removing the last)
 GET    /spaces                               → Space[]      POST /spaces { name }
-GET    /spaces/:id                           → Space + counts
+GET    /spaces/:id                           → Space + counts (writingPreferences only for the owner)
+PUT    /spaces/:id/writing-preferences { writingPreferences } → Space   (owner + session only; blank clears)
 GET    /spaces/:id/notes?q=&limit=&cursor=   → NoteSummary[] (id, title, parentId, position, updatedAt, updatedByClient, version, snippet)
 GET    /spaces/:id/tree                      → NoteTreeNode[] { id, title, parentId, position, updatedAt, children[] } (whole space, titles only)
 POST   /spaces/:id/notes { title?, markdown, parentId? } → Note
@@ -245,7 +253,13 @@ instructions. Server `instructions` (`mcp/instructions.ts`) teach any connecting
 to search vs. write (search before answering about past work; write only when asked or after offering once),
 how to write a good note (specific title, one-line purpose, the right component per structure), and end with
 the generated `COMPONENT_GUIDE_SUMMARY` cheat sheet. At `initialize` the user's space names are appended as
-a one-line fenced user-data block (sanitised: one line, capped length and count). Two resources:
+a one-line fenced user-data block (sanitised: one line, capped length and count). Then, only when set, the
+user's writing preferences: a section headed "How this user wants notes written and kept (…)" with an
+`Everywhere:` line (global) and one `In space "<name>":` line per owned space (the 20 most recently active), ending with
+`Precedence: what the user asks in the chat > space > everywhere > Minne's defaults above.` User text is
+fenced (no headings, code fences, control chars or blank lines; continuation lines indented; capped at 1000
+chars). With nothing set the instructions are unchanged. Preferences are edited only in the web app
+(Settings → Writing, Space settings) over a cookie session; no MCP tool reads or writes them. Two resources:
 `minne://guide/components` (generated syntax guide) and `minne://guide/writing` (`mcp/writing-guide.ts`:
 judgement + two worked examples). Three prompts (slash commands): `save-conversation` (summarise the chat's
 decisions and next steps into a note, name the thread), `catch-up` (recent threads and changed notes for

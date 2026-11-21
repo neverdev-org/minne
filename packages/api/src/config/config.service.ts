@@ -38,6 +38,16 @@ export class ConfigService {
     return this.str("DATABASE_URL");
   }
 
+  /** Apply pending migrations before the API starts listening. On by default; `false` opts out. */
+  get migrateOnStart(): boolean {
+    const v = this.nest.get<unknown>("MIGRATE_ON_START");
+    if (typeof v === "boolean") return v;
+    const raw = String(v ?? "true")
+      .trim()
+      .toLowerCase();
+    return !(raw === "false" || raw === "0");
+  }
+
   /**
    * Enabled sign-in methods, in the order they were listed. Unknown names are dropped.
    * Unset: `dev` in development, nothing in production (the API then refuses to start with a

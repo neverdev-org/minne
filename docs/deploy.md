@@ -8,8 +8,8 @@ and reverse-proxy wiring live in the example files under `deploy/`.
 ## Build the image
 
 `Dockerfile` builds core, API and frontend from the workspace root (Node 24) and ships a runtime image
-with only the API's production dependencies plus `frontend/dist`. `APP_VERSION` is baked in as a build
-arg and reported by `GET /api/health`.
+with only the API's production dependencies, `frontend/dist` and the JS migrations the API applies on
+start. `APP_VERSION` is baked in as a build arg and reported by `GET /api/health`.
 
 ```bash
 ./docker.sh build            # minne:<package.json version>, built for this machine's arch
@@ -20,7 +20,7 @@ image and maps host ports — this is the fastest way to test what a release wil
 
 ```bash
 cp .env.example .env         # set the required settings; API/FRONTEND base URLs → http://localhost:4302
-docker compose up -d --build api migrate   # http://localhost:4302
+docker compose up -d --build api   # http://localhost:4302
 ```
 
 For the settings a real instance needs (`AUTH_PROVIDERS`, `ALLOWED_USERS`, base URLs, HTTPS), see the
@@ -46,7 +46,7 @@ or a trailing `arm64` argument to cross-build).
 
 ## Run with compose
 
-`compose.yml` is the environment-neutral stack (api, migrate, db). A real deployment adds a layer in a
+`compose.yml` is the environment-neutral stack (api, db). A real deployment adds a layer in a
 directory **outside** the repo, for example `../minne-prod`, so the dev `.env` never reaches
 production:
 
@@ -65,8 +65,20 @@ docker compose --project-directory ../minne-prod \
   -f compose.yml -f ../minne-prod/compose.prod.yml up -d
 ```
 
-The `migrate` service runs every migration and gates `api`, so the API only starts on a migrated
-database. Preview the merged config by swapping `up -d` for `config`.
+### Migrations
+
+The image migrates itself: before the API starts listening it applies every pending migration
+(Umzug over the JS files in `packages/api/src/database/migrations`, recorded in the shared
+`SequelizeMeta` table), so `docker compose up -d api` on a fresh volume is enough. It takes a
+Postgres advisory lock for the run, so several replicas booting at once apply each migration exactly
+once. Set `MIGRATE_ON_START=false` to keep running migrations as a separate step instead; the API
+then exits at boot on a database that is behind, because start-up itself reads the schema.
+
+To undo the last migration inside a running container (where `sequelize-cli` still ships):
+
+```bash
+docker compose exec -w /app/packages/api api npx sequelize-cli db:migrate:undo
+```
 
 > **The `justfile` recipes are maintainer-only.** `just deploy <tag> <prod-dir> <context>` and
 > `just deploy-swarm <tag> <prod-dir>` are convenience wrappers around the compose/stack commands above,
