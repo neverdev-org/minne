@@ -28,7 +28,9 @@ export class ActivityService {
    * clients (created/patched/moved — the thread carries the client), `note_versions`
    * with client `web` for web edits (versions merge fast consecutive saves, and
    * only versions say who the person was), and `thread_notes` moved rows for web
-   * moves too. Reads are never shown. Deletions cascade their rows away, so the
+   * moves too, and `note_versions` with client `system: onboarding` for the notes
+   * Minne seeds into a new account (actor "Minne"; link rewrites from rename/move
+   * stay out of the feed). Reads are never shown. Deletions cascade their rows away, so the
    * feed cannot report them yet (`deleted` exists in the shape for later).
    */
   async list(
@@ -70,6 +72,17 @@ export class ActivityService {
          JOIN spaces s ON s.id = n.space_id
          LEFT JOIN users u ON u.id = nv.user_id
          WHERE nv.client_id = 'web'
+         UNION ALL
+         SELECT CASE WHEN nv.base_version = 0 THEN 'created' ELSE 'patched' END AS kind,
+                nv.created_at AS at, n.id AS "noteId", n.title AS "noteTitle",
+                n.space_id AS "spaceId", s.name AS "spaceName",
+                'client' AS "actorKind", nv.client_id AS "actorId",
+                'Minne' AS "actorName",
+                NULL::text AS "threadId"
+         FROM note_versions nv
+         JOIN notes n ON n.id = nv.note_id
+         JOIN spaces s ON s.id = n.space_id
+         WHERE nv.client_id = 'system: onboarding'
        ) e
        WHERE e."spaceId" IN (:spaceIds)
          ${before ? "AND e.at < :before" : ""}
