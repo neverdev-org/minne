@@ -182,6 +182,12 @@ cycles). `position` orders siblings (append at the end by default). `read_note` 
 Provenance: `client_id` comes from the authenticated API token (OAuth client id, or the PAT name for
 `pat` tokens), never from the MCP `clientInfo`. Every user gets a default space ("Notes") on first sign-in.
 
+Onboarding: when an account is created (first sign-in, invites included, and the dev user), its default
+space gets *Start here* and *Example project* (children *Overview*, *Decisions*, *Parked*) from the Markdown
+in `templates/onboarding/` (`api/src/onboarding/`; core's guide test validates every template and its links).
+They are ordinary notes written with provenance `system: onboarding` (no thread); seeding runs only on
+account creation, so deleting them is final. A failure is logged and never blocks sign-up.
+
 Threads: writes take optional `thread`. Passing one *claims* the thread (`threads.claimed_at`).
 Without one, reuse the caller's most recent **unclaimed** thread from the same user, client **and
 MCP session** (`threads.session_key`: the API issues an `Mcp-Session-Id` at `initialize`, hashed)
@@ -255,9 +261,11 @@ fenced (no headings, code fences, control chars or blank lines; continuation lin
 chars). With nothing set the instructions are unchanged. Preferences are edited only in the web app
 (Settings → Writing, Space settings) over a cookie session; no MCP tool reads or writes them. Two resources:
 `minne://guide/components` (generated syntax guide) and `minne://guide/writing` (`mcp/writing-guide.ts`:
-judgement + two worked examples). Two prompts (slash commands): `save-conversation` (summarise the chat's
-decisions and next steps into a note, name the thread) and `catch-up` (recent threads and changed notes for
-a space, read-only).
+judgement + two worked examples). Three prompts (slash commands): `save-conversation` (summarise the chat's
+decisions and next steps into a note, name the thread), `catch-up` (recent threads and changed notes for
+a space, read-only) and `setup` (`SETUP_PROMPT`: at most three questions, propose spaces with *Decisions* /
+*Overview* / *Parked* notes, create notes in existing spaces after a yes, list spaces for the user to create,
+print writing-preference text to paste, and finish with a "Minne setup" note; presets live in the text).
 
 | tool | input | output |
 |---|---|---|

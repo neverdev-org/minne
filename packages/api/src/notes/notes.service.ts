@@ -224,6 +224,54 @@ export class NotesService implements OnApplicationBootstrap {
     return { ...result, parsed };
   }
 
+  /**
+   * A note written by Minne itself (onboarding): no thread, no access check (the caller
+   * owns the space), provenance `system: <reason>` like rename/move rewrites. Links are
+   * resolved, and dangling links elsewhere in the space are re-pointed, as on `create`.
+   */
+  async createSystemNote(
+    spaceId: string,
+    userId: string,
+    input: { markdown: string; parentId?: string | null },
+    provenance: string,
+  ): Promise<Note> {
+    const { markdown } = assignIds(input.markdown);
+    const parsed = parseNote(markdown);
+    const title = (parsed.title ?? "Untitled").trim() || "Untitled";
+    const writer: AuthUser = {
+      id: userId,
+      username: "",
+      clientId: provenance,
+      clientName: "Minne",
+      tokenKind: "session",
+    };
+    const note = await this.sequelize.transaction(async (transaction) => {
+      const parentId = input.parentId ?? null;
+      const position = await this.nextPosition(spaceId, parentId, transaction);
+      const created = await this.notes.create(
+        {
+          spaceId,
+          parentId,
+          position,
+          title,
+          markdown,
+          blocks: parsed.blocks,
+          outline: parsed.outline,
+          version: 1,
+          createdBy: userId,
+          updatedBy: userId,
+          updatedByClient: provenance,
+        },
+        { transaction },
+      );
+      await this.index(created, parsed, transaction, writer, await this.spaceRow(spaceId));
+      await this.recordSystemVersion(created, "", markdown, 0, provenance, transaction);
+      return created;
+    });
+    this.embeddingQueue.enqueue(note.id);
+    return note;
+  }
+
   async patch(
     noteId: string,
     user: AuthUser,

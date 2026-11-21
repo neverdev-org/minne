@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { join } from "node:path";
 import {
   COMPONENT_GUIDE,
   COMPONENT_GUIDE_SUMMARY,
@@ -199,4 +201,35 @@ test("every component hint reaches the server instructions", () => {
     if (hint) assert.ok(COMPONENT_GUIDE_SUMMARY.includes(hint), `${name} hint missing from the summary`);
   }
   assert.match(COMPONENT_GUIDE_SUMMARY, /- decision .*`chosen` must match an option `id`/);
+});
+
+/** Every Markdown file under `templates/` at the repo root (onboarding notes), recursively. */
+function templateFiles(dir = join(import.meta.dirname, "..", "..", "..", "templates")): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) return templateFiles(path);
+    return name.endsWith(".md") ? [path] : [];
+  });
+}
+
+test("every note template parses with a title and no component errors, and its links hit other templates", () => {
+  const files = templateFiles();
+  assert.ok(files.length >= 5, "onboarding templates missing");
+  const notes = files.map((file) => ({ file, parsed: parseNote(readFileSync(file, "utf8")) }));
+  const byTitle = new Map(notes.map((n) => [n.parsed.title?.toLowerCase(), n.parsed]));
+  for (const { file, parsed } of notes) {
+    assert.deepEqual(parsed.errors, [], `${file} failed validation`);
+    assert.ok(parsed.title, `${file} has no H1 title`);
+    for (const block of walk(parsed.blocks)) {
+      if (block.type === "component") assert.equal(block.error, undefined, `${file}: ${block.name} has an error`);
+    }
+    for (const link of parsed.links) {
+      const target = byTitle.get(link.path.at(-1)?.toLowerCase());
+      assert.ok(target, `${file}: [[${link.raw}]] matches no template title`);
+      if (link.anchor) {
+        const ids = walk(target.blocks).map((b) => (b.type === "component" || b.type === "heading" ? b.id : null));
+        assert.ok(ids.includes(link.anchor), `${file}: [[${link.raw}]] anchor is not a block id`);
+      }
+    }
+  }
 });

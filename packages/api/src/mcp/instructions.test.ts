@@ -9,7 +9,7 @@ import {
   serverInstructions,
 } from "./instructions";
 import { WRITING_GUIDE, WRITING_GUIDE_RESOURCE_URI } from "./writing-guide";
-import { buildMcpServer, type McpDeps } from "./mcp-tools";
+import { buildMcpServer, SETUP_PROMPT, type McpDeps } from "./mcp-tools";
 import type { AuthUser } from "../auth/auth-user";
 
 describe("server instructions snapshot", () => {
@@ -289,8 +289,22 @@ describe("tool and prompt registrations", () => {
     }
   });
 
-  it("registers the save-conversation and catch-up prompts", async () => {
-    assert.deepEqual(Object.keys(prompts).sort(), ["catch-up", "save-conversation"]);
+  it("registers the setup prompt: three questions, confirm first, no spaces or preferences over MCP", async () => {
+    const result = await prompts.setup.callback({} as never);
+    const text = result.messages[0].content.text;
+    assert.equal(text, SETUP_PROMPT);
+    assert.ok(text.split(/\s+/).length <= 300, "setup prompt is over ~300 words");
+    assert.match(text, /at most three short questions/);
+    assert.match(text, /wait for my yes/);
+    assert.match(text, /create_note/);
+    assert.match(text, /cannot create spaces/);
+    assert.match(text, /paste into space settings/);
+    assert.match(text, /under 1000 characters/);
+    assert.match(text, /"Minne setup"/);
+  });
+
+  it("registers the save-conversation, catch-up and setup prompts", async () => {
+    assert.deepEqual(Object.keys(prompts).sort(), ["catch-up", "save-conversation", "setup"]);
     assert.ok(prompts["save-conversation"].description.includes("note"));
     assert.ok(prompts["save-conversation"].description.includes("thread"));
 
