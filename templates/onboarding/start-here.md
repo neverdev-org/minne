@@ -35,7 +35,7 @@ rationale: One place to read at the start of a session, and every line points to
 ## Try this
 
 ```checklist id=k-try
-- [ ] Connect a client (Settings → Connect)
+- [ ] Connect a client (Settings → Connect a client)
 - [ ] Ask a model to save something to Minne
 - [ ] Run /setup (or ask "help me set up Minne") to plan your spaces and notes
 - [ ] Add writing preferences in space settings

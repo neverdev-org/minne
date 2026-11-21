@@ -74,11 +74,17 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
+/** Provenance written by Minne itself (`system: onboarding`, `system: rename`, `system: move`). */
+export function isSystemClient(client: string | null | undefined): boolean {
+  return !!client && client.toLowerCase().startsWith("system:");
+}
+
 /** Human label for the provenance client id ("web", OAuth client id, PAT name). */
 export function clientLabel(client: string | null | undefined): string {
   if (!client) return "unknown";
   const c = client.toLowerCase();
   if (c === "web") return "Web";
+  if (isSystemClient(c)) return "Minne";
   if (c.includes("claude-code") || c.includes("claude code")) return "Claude Code";
   if (c.includes("claude")) return "Claude";
   if (c.includes("chatgpt") || c.includes("openai")) return "ChatGPT";

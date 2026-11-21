@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Bot, ChevronRight, Globe, MessageSquare } from "lucide-react";
+import { BookMarked, Bot, ChevronRight, Globe, MessageSquare } from "lucide-react";
 import { useActivity, useDeleteNote, useMe, usePrependActivity, usePruneActivity } from "@/api/hooks";
 import type { ActivityEvent, ActivityKind } from "@/api/types";
-import { cn, formatDate, formatDateTime, formatTime } from "@/lib/utils";
+import { cn, formatDate, formatDateTime, formatTime, isSystemClient } from "@/lib/utils";
 import { useToast } from "@/lib/toast";
 import { EmptyState, ErrorState, SectionTitle } from "@/components/States";
 import { CaptureComposer, type CaptureComposerHandle } from "@/components/CaptureComposer";
@@ -189,6 +189,8 @@ function ActivityLine({ event: e, isMe }: { event: ActivityEvent; isMe: boolean 
     <div className="flex min-w-0 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm hover:bg-muted/50">
       {e.actor.kind === "web" ? (
         <Globe className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+      ) : isSystemClient(e.actor.clientId) ? (
+        <BookMarked className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       ) : (
         <Bot className="size-4 shrink-0 text-muted-foreground" aria-hidden />
       )}
