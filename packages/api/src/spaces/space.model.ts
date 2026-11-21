@@ -23,6 +23,10 @@ export class Space extends Model {
   @Column({ type: DataType.TEXT, allowNull: true })
   declare description: string | null;
 
+  /** How notes in this space should be written and kept. Set by the owner from the web app only. */
+  @Column({ type: DataType.TEXT, allowNull: true })
+  declare writingPreferences: string | null;
+
   @CreatedAt
   declare createdAt: Date;
 

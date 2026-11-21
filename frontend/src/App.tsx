@@ -22,6 +22,7 @@ import NotFoundPage from "@/pages/NotFound";
 import InvitePage from "@/pages/Invite";
 import InvitesPage from "@/pages/SettingsInvites";
 import UsersPage from "@/pages/SettingsUsers";
+import WritingPage from "@/pages/SettingsWriting";
 
 function Authenticated() {
   const me = useMe();
@@ -68,6 +69,7 @@ export default function App() {
         <Route path="/components" element={<ComponentsDocsPage />} />
         <Route path="/settings" element={<Navigate to="/settings/account" replace />} />
         <Route path="/settings/account" element={<AccountPage />} />
+        <Route path="/settings/writing" element={<WritingPage />} />
         <Route path="/settings/tokens" element={<TokensPage />} />
         <Route path="/settings/connect" element={<ConnectPage />} />
         <Route path="/settings/invites" element={<InvitesPage />} />

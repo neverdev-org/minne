@@ -11,6 +11,8 @@ export interface SpaceDto {
   description: string | null;
   ownerId: string;
   role: SpaceRole;
+  /** Only filled in for the owner (the only one who can edit it); null otherwise. */
+  writingPreferences: string | null;
   createdAt: string;
 }
 
@@ -117,6 +119,33 @@ export class SpacesService {
     return { ...this.toDto(space, role), noteCount: counts.note_count, threadCount: counts.thread_count };
   }
 
+  /** Owner only (403 for members, 404 when inaccessible). `text` is already normalised. */
+  async setWritingPreferences(spaceId: string, userId: string, text: string | null): Promise<SpaceDto> {
+    const space = await this.assertAccess(spaceId, userId);
+    if (space.ownerId !== userId) throw new ForbiddenException("Only the owner can change space settings");
+    space.writingPreferences = text;
+    await space.save();
+    return this.toDto(space, "owner");
+  }
+
+  /**
+   * Writing preferences of the spaces the user owns, for the MCP instructions. Only owned
+   * spaces: a space someone else owns carries their text, which must not steer this user's model.
+   * Most recently active first (latest note change, or the space's own last change), so the
+   * instructions' cap on listed spaces keeps the ones the user is working in.
+   */
+  async ownedWritingPreferences(userId: string): Promise<{ name: string; text: string }[]> {
+    const rows = (await this.sequelize.query(
+      `SELECT s.name, s.writing_preferences AS text
+       FROM spaces s
+       WHERE s.owner_id = :userId AND s.writing_preferences IS NOT NULL
+       ORDER BY GREATEST(s.updated_at, COALESCE((SELECT MAX(n.updated_at) FROM notes n WHERE n.space_id = s.id), s.updated_at)) DESC,
+                s.created_at DESC`,
+      { type: QueryTypes.SELECT, replacements: { userId } },
+    )) as { name: string; text: string }[];
+    return rows.filter((r) => r.text);
+  }
+
   /** The user's default space: the oldest one they own (created at sign-up as "Notes"). */
   async defaultSpace(userId: string): Promise<Space> {
     const space = await this.spaces.findOne({ where: { ownerId: userId }, order: [["createdAt", "ASC"]] });
@@ -153,6 +182,7 @@ export class SpacesService {
       description: space.description ?? null,
       ownerId: space.ownerId,
       role,
+      writingPreferences: role === "owner" ? (space.writingPreferences ?? null) : null,
       createdAt: space.createdAt.toISOString(),
     };
   }
