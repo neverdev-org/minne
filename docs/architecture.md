@@ -244,7 +244,7 @@ how to write a good note (specific title, one-line purpose, the right component 
 the generated `COMPONENT_GUIDE_SUMMARY` cheat sheet. At `initialize` the user's space names are appended as
 a one-line fenced user-data block (sanitised: one line, capped length and count). Then, only when set, the
 user's writing preferences: a section headed "How this user wants notes written and kept (…)" with an
-`Everywhere:` line (global) and one `In space "<name>":` line per owned space (max 20), ending with
+`Everywhere:` line (global) and one `In space "<name>":` line per owned space (the 20 most recently active), ending with
 `Precedence: what the user asks in the chat > space > everywhere > Minne's defaults above.` User text is
 fenced (no headings, code fences, control chars or blank lines; continuation lines indented; capped at 1000
 chars). With nothing set the instructions are unchanged. Preferences are edited only in the web app
