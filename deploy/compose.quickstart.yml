@@ -1,0 +1,46 @@
+# Try Minne on your own machine with the published image. No checkout needed: this file and a
+# .env holding JWT_SECRET are enough (see "Run it" in the README).
+#
+# Everyone who reaches the port is signed in as admin, so it only listens on localhost.
+# For a real instance, use compose.prod.example.yml and a real sign-in instead.
+name: minne-quickstart
+
+services:
+  api:
+    image: ghcr.io/neverdev-org/minne:${APP_VERSION:-stable}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4302:4300"
+    environment:
+      DATABASE_URL: postgresql://minne:minne@db:5432/minne
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env, for example with openssl rand -hex 32}
+      API_BASE_URL: http://localhost:4302
+      FRONTEND_BASE_URL: http://localhost:4302
+      AUTH_PROVIDERS: dev
+      ALLOW_INSECURE_DEV_LOGIN: "true"
+      TRUST_PROXY: "0"
+      # Optional semantic search: any OpenAI-compatible embeddings endpoint.
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+      EMBED_MODEL: ${EMBED_MODEL:-text-embedding-3-small}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: minne
+      POSTGRES_USER: minne
+      POSTGRES_PASSWORD: minne
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U minne -d minne"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres-data:

@@ -7,7 +7,7 @@ and reverse-proxy wiring live in the example files under `deploy/`.
 
 ## Build the image
 
-`Dockerfile` builds core, API and frontend from the workspace root (Node 24) and ships a runtime image
+`Dockerfile` builds core, API and frontend from the workspace root (Node 26) and ships a runtime image
 with only the API's production dependencies, `frontend/dist` and the JS migrations the API applies on
 start. `APP_VERSION` is baked in as a build arg and reported by `GET /api/health`.
 
@@ -29,14 +29,17 @@ For the settings a real instance needs (`AUTH_PROVIDERS`, `ALLOWED_USERS`, base 
 ## Publish
 
 Publishing a GitHub release (`release: published`) runs `.github/workflows/release.yml`, which builds
-the image from the release tag and pushes it as `<REGISTRY_HOST>/minne:<tag>` and `:stable` (`stable`
-only moves on non-prerelease releases). Configure the repository:
+the image from the release tag for `linux/amd64` and `linux/arm64` and pushes it as
+`ghcr.io/neverdev-org/minne:<tag>` and `:stable` (`stable` only moves on non-prerelease releases). The
+workflow signs in to GHCR with its own `GITHUB_TOKEN`, so that needs no secrets. It runs in the
+`publish` environment.
 
-- environment `publish`
+To push the same tags to a second registry as `<REGISTRY_HOST>/minne`, configure the repository:
+
 - variable `REGISTRY_HOST`
-- variable `IMAGE_PLATFORMS` (optional, default `linux/amd64`; e.g. `linux/arm64` or
-  `linux/amd64,linux/arm64` for a multi-arch manifest, built through QEMU)
 - secrets `REGISTRY_USERNAME`, `REGISTRY_PASSWORD`
+
+The first push creates the GHCR package as private. Make it public once, under the package's settings.
 
 `workflow_dispatch` with a `tag` input builds and pushes that tag without touching `stable`. Pull
 requests run `.github/workflows/pr-verify.yml` (build, tests, image build).
