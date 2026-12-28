@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
-import { Github, KeyRound, RefreshCw } from "lucide-react";
+import { KeyRound, RefreshCw } from "lucide-react";
 import { keys, signInUrl, useSignInProviders } from "@/api/hooks";
+import { GithubIcon } from "@/components/GithubIcon";
 import { Mark } from "@/components/Mark";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -71,7 +72,7 @@ export default function SignInPage({ returnTo: returnToProp }: { returnTo?: stri
               {list.map((p) => (
                 <Button key={p.id} asChild size="lg" variant={p.id === "github" ? "default" : "outline"}>
                   <a href={signInUrl(p.id, { returnTo })}>
-                    {p.id === "github" ? <Github /> : <KeyRound />} Sign in with {p.name}
+                    {p.id === "github" ? <GithubIcon /> : <KeyRound />} Sign in with {p.name}
                   </a>
                 </Button>
               ))}

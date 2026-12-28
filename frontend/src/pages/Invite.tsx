@@ -1,10 +1,11 @@
 import { useParams, useSearchParams } from "react-router-dom";
-import { Github, KeyRound } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import { signInUrl, useInviteLookup, useSignInProviders } from "@/api/hooks";
 import { errorMessage } from "@/api/client";
 import type { PublicInvite } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { GithubIcon } from "@/components/GithubIcon";
 import { Mark } from "@/components/Mark";
 import { formatDateTime } from "@/lib/utils";
 import { describeAuthError } from "./SignIn";
@@ -78,7 +79,7 @@ export default function InvitePage() {
                   {list.map((p) => (
                     <Button key={p.id} asChild size="lg" variant={p.id === "github" ? "default" : "outline"}>
                       <a href={signInUrl(p.id, { invite: token })}>
-                        {p.id === "github" ? <Github /> : <KeyRound />} Continue with {p.name}
+                        {p.id === "github" ? <GithubIcon /> : <KeyRound />} Continue with {p.name}
                       </a>
                     </Button>
                   ))}
