@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Github, KeyRound, Link2, Unlink } from "lucide-react";
+import { KeyRound, Link2, Unlink } from "lucide-react";
 import { signInUrl, useIdentities, useMe, useSignInProviders, useUnlinkIdentity } from "@/api/hooks";
 import { errorMessage } from "@/api/client";
 import type { Identity } from "@/api/types";
 import { timeAgo } from "@/lib/utils";
 import { useToast } from "@/lib/toast";
+import { GithubIcon } from "@/components/GithubIcon";
 import { PageHeader, ErrorState } from "@/components/States";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -102,7 +103,7 @@ export default function AccountPage() {
           {identities.data.map((i) => (
             <li key={i.id} className="flex items-center gap-3 px-4 py-3">
               {i.provider === "github" ? (
-                <Github className="size-4 shrink-0 text-muted-foreground" />
+                <GithubIcon className="size-4 shrink-0 text-muted-foreground" />
               ) : (
                 <KeyRound className="size-4 shrink-0 text-muted-foreground" />
               )}
