@@ -7,7 +7,7 @@ name: minne
 
 services:
   api:
-    image: ${REGISTRY_HOST:-local}/minne:${APP_VERSION:-stable}
+    image: ${REGISTRY_HOST:-ghcr.io/neverdev-org}/minne:${APP_VERSION:-stable}
     restart: unless-stopped
     env_file: .env
     environment:

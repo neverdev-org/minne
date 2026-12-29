@@ -6,11 +6,17 @@ Models — Claude, Claude Code, later ChatGPT — write Markdown through a small
 design, and every conversation leaves a *thread* you can find again. It is multi-tenant from the start
 (you own your spaces) but happiest as a personal tool: your notes, your database, your machine.
 
-- `packages/core` — domain core: parse, validate, assign block ids, patch, chunk (shared TypeScript, no I/O)
-- `packages/api` — NestJS API and MCP endpoint (`POST /api/mcp`) with a built-in OAuth 2.1 server
-- `frontend` — Vite + React web app: the renderer, spaces and nested pages, threads timeline, search
+![A note in Minne](docs/images/screenshot.png)
 
-The full architecture, data model and contracts are in [`docs/architecture.md`](docs/architecture.md).
+## Why
+
+Useful things come out of AI chats: a decision and the reasons behind it, a plan, the fix for that one
+bug. Then the chat scrolls away, and a week later you can't find it, or you solve the same problem
+again in another client that never saw the first conversation.
+
+Minne gives all your chats one place to write things down. The model saves the outcome as a note, you
+can read it like a proper document, and the next chat, in any client, can search it. The notes are
+plain Markdown in a database you run.
 
 ## What you get
 
@@ -28,14 +34,24 @@ The full architecture, data model and contracts are in [`docs/architecture.md`](
 
 ## Run it
 
-You need Docker (for Postgres and, optionally, the container image) and, to build from source,
-[Node 24 or newer](https://nodejs.org).
+### Try it in a minute
 
-### Run the published image
+All you need is Docker. This runs the published image and Postgres on your own machine:
 
-> **Coming soon.** Minne does not publish a container image yet — that is a work in progress. Until it
-> does, use one of the two paths below: build the image locally, or run from source. This section will
-> hold the exact `docker run` / compose snippet and image tag once the published image lands.
+```bash
+mkdir minne && cd minne
+curl -O https://raw.githubusercontent.com/neverdev-org/minne/main/deploy/compose.quickstart.yml
+echo "JWT_SECRET=$(openssl rand -hex 32)" > .env
+docker compose -f compose.quickstart.yml up -d
+```
+
+Open **http://localhost:4302**. You are signed in as admin straight away, with a *Start here* note
+waiting, and can [connect Claude Code](#connect-claude-and-claude-code) with a personal token. There is
+no login, so it only listens on localhost.
+
+For a real instance, use the image `ghcr.io/neverdev-org/minne` (`stable`, or a release tag) with the
+[settings below](#required-settings) and an HTTPS reverse proxy; [`docs/deploy.md`](docs/deploy.md)
+has the details.
 
 ### Run the image you build locally
 
@@ -135,6 +151,14 @@ npm run test       # core + api unit tests (node --test) and frontend tests (vit
 [`CONTRIBUTING.md`](CONTRIBUTING.md)). To run this build, start Postgres (`docker compose up -d db`),
 `npm run db:migrate -w @minne/api`, then `npm run start:dev -w @minne/api` and
 `npm run dev -w @minne/web`.
+
+## How the code is laid out
+
+- `packages/core` — domain core: parse, validate, assign block ids, patch, chunk (shared TypeScript, no I/O)
+- `packages/api` — NestJS API and MCP endpoint (`POST /api/mcp`) with a built-in OAuth 2.1 server
+- `frontend` — Vite + React web app: the renderer, spaces and nested pages, threads timeline, search
+
+The full architecture, data model and contracts are in [`docs/architecture.md`](docs/architecture.md).
 
 ## Develop
 
