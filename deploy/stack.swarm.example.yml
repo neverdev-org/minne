@@ -71,8 +71,10 @@ services:
         failure_action: rollback
       rollback_config:
         order: stop-first
+      # `any`, not `on-failure`: the API exits 0 on SIGTERM, so after a node or Docker restart
+      # `on-failure` would count it as finished and leave it down.
       restart_policy:
-        condition: on-failure
+        condition: any
         delay: 5s
       resources:
         limits:
